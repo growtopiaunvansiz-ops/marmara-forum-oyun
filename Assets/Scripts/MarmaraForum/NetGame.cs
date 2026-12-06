@@ -25,6 +25,10 @@ namespace MarmaraForum
         public static NetworkManager NM => NetworkManager.Singleton;
         public static bool Online => NM && (NM.IsServer || NM.IsClient);
 
+        /// <summary>Tum oyuncularda ayni olan saat (saniye). Cevrimiciyken sunucu saati, degilse yerel oyun saati.
+        /// Yayalar, trafik isiklari gibi "rastgele gorunen ama herkeste ayni olmasi gereken" seyler bunu kullanir.</summary>
+        public static double Clock => NM && NM.IsListening && (NM.IsServer || NM.IsConnectedClient) ? NM.ServerTime.Time : Time.timeAsDouble;
+
         /// <summary>Baglanti kesilince menunun gosterecegi mesaj (bos ise normal cikis).</summary>
         public static event System.Action<string> Disconnected;
         /// <summary>Baglanti kuruldu (host basladi veya istemci kabul edildi).</summary>

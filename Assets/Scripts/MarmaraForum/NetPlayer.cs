@@ -40,6 +40,15 @@ namespace MarmaraForum
             if (IsOwner)
             {
                 character.Value = PlayerAvatar.Selected;
+                // katilan oyuncular baslangic noktasinin etrafina dagilsin (herkes ayni noktada ust uste dogmasin)
+                var pc = PlayerController.Instance;
+                if (pc && OwnerClientId != 0)
+                {
+                    // kaldirim boyunca (x ekseni) sirayla saga-sola 1.5 m arayla: +1.5, -1.5, +3, -3 ...
+                    int n = (int)((OwnerClientId - 1) % 8);
+                    float dx = 1.5f * (n / 2 + 1) * (n % 2 == 0 ? 1f : -1f);
+                    pc.Teleport(pc.spawnPos + new Vector3(dx, 0, 0), pc.spawnYaw);
+                }
                 PushLocalState(true);
             }
             else

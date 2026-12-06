@@ -612,7 +612,8 @@ namespace MarmaraForum
             for (int k = 0; k < cards.Count; k++)
             {
                 cards[k].color = k == i ? new Color(Accent.r, Accent.g, Accent.b, 0.35f) : Card;
-                var o = cards[k].GetComponent<Outline>() ?? cards[k].gameObject.AddComponent<Outline>();
+                // Unity nesnelerinde "??" guvenilmez (silinmis/eksik bilesen null gibi gorunmeyebilir): TryGetComponent kullan
+                if (!cards[k].TryGetComponent<Outline>(out var o)) o = cards[k].gameObject.AddComponent<Outline>();
                 o.effectColor = k == i ? Accent : new Color(1, 1, 1, 0.1f); o.effectDistance = new Vector2(3, -3);
             }
             charName.text = CharacterBuilder.Presets[i].name;

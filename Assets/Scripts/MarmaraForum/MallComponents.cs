@@ -320,41 +320,61 @@ namespace MarmaraForum
         public Rect area;      // x,z area to wander in
         public float y;
         public Transform legL, legR, armL, armR;
-        float speed; Vector3 target; float t, wait;
+
+        // Cok oyunculu: her yaya, olusturulma sirasindan gelen sabit bir tohumla ve ortak ag saatiyle (NetGame.Clock)
+        // yurur. Boylece her bilgisayar ayni yayayi ayni anda ayni yerde gorur, aga hic veri gitmez.
+        static int counter;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCounter() => counter = 0;
+
+        int seed;
+        System.Random r;
+        Vector3 home, from, to;
+        float speed;
+        double segStart, moveDur, segEnd;
+
+        void Awake() { seed = 7919 + counter++; }
 
         void Start()
         {
-            speed = Random.Range(0.9f, 1.5f);
-            PickTarget();
+            home = transform.position;
+            Restart();
         }
 
-        void PickTarget()
+        /// <summary>Rotayi saat 0'dan bastan kurar (oyuna katilinca saat geri gidebilir).</summary>
+        void Restart()
         {
-            target = new Vector3(Random.Range(area.xMin, area.xMax), y, Random.Range(area.yMin, area.yMax));
+            r = new System.Random(seed);
+            speed = 0.9f + 0.6f * (float)r.NextDouble();
+            to = home; segEnd = 0;
+            NextSegment();
+        }
+
+        void NextSegment()
+        {
+            from = to;
+            to = new Vector3(Mathf.Lerp(area.xMin, area.xMax, (float)r.NextDouble()), y, Mathf.Lerp(area.yMin, area.yMax, (float)r.NextDouble()));
+            segStart = segEnd;
+            moveDur = Vector3.Distance(from, to) / speed;
+            double wait = r.NextDouble() < 0.4 ? 1.0 + 3.0 * r.NextDouble() : 0.0;
+            segEnd = segStart + moveDur + wait;
         }
 
         void Update()
         {
-            float dt = Time.deltaTime;
-            if (wait > 0)
-            {
-                wait -= dt;
-                Swing(0);
-                return;
-            }
-            Vector3 d = target - transform.position; d.y = 0;
-            if (d.magnitude < 0.3f)
-            {
-                PickTarget();
-                if (Random.value < 0.4f) wait = Random.Range(1f, 4f);
-                return;
-            }
-            Vector3 step = d.normalized * speed * dt;
-            transform.position += step;
-            var look = Quaternion.LookRotation(d.normalized);
-            transform.rotation = Quaternion.Slerp(transform.rotation, look, dt * 6);
-            t += dt * speed * 5.5f;
-            Swing(Mathf.Sin(t) * 28f);
+            double now = NetGame.Clock;
+            // r == null: oyun acikken kod yeniden derlendi (Unity bu alani koruyamaz) -> rotayi yeniden kur
+            if (r == null || now < segStart) Restart();
+            for (int guard = 0; now >= segEnd && guard < 200000; guard++) NextSegment();
+
+            double into = now - segStart;
+            if (into >= moveDur) { transform.position = to; Swing(0); return; }   // hedefte bekliyor
+
+            transform.position = Vector3.Lerp(from, to, (float)(into / moveDur));
+            Vector3 d = to - from; d.y = 0;
+            if (d.sqrMagnitude > 1e-4f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d.normalized), Time.deltaTime * 6);
+            Swing(Mathf.Sin((float)(into * speed * 5.5)) * 28f);
         }
 
         void Swing(float a)
@@ -418,19 +438,17 @@ namespace MarmaraForum
         public static Material GreenMat => Make(ref green, GreenOn);
         public static Material PedRedMat => Make(ref pedRed, RedOn);
         public static Material PedGreenMat => Make(ref pedGreen, GreenOn);
-        float t0;
-
-        void Start() { t0 = Time.time; }
-
         static void Set(Material m, Color on, bool lit) => m.SetColor("_BaseColor", lit ? on * 1.6f : Color.Lerp(on, Color.black, 0.82f));
 
         void Update()
         {
-            float t = (Time.time - t0) % Cycle;
+            // ortak ag saati: tum oyuncular isiklari ayni anda ayni renkte gorur
+            double clock = NetGame.Clock;
+            float t = (float)(clock % Cycle);
             CarState = t < Green ? 0 : t < Green + Amber ? 1 : 2;
             // pedestrians get green one second after the cars stop, and lose it two seconds before the cars go
             PedGo = t > Green + Amber + 1f && t < Cycle - 2f;
-            bool pedBlink = PedGo && t > Cycle - 6f && Mathf.Repeat(Time.time * 2f, 1f) < 0.5f;
+            bool pedBlink = PedGo && t > Cycle - 6f && (clock * 2.0) % 1.0 < 0.5;
             Set(RedMat, RedOn, CarState == 2);
             Set(AmberMat, AmberOn, CarState == 1);
             Set(GreenMat, GreenOn, CarState == 0);
@@ -479,14 +497,18 @@ namespace MarmaraForum
                     if (TrafficSignals.CarState == 1 && dist < 6f) continue;   // too close to stop on amber: go
                     if (dist > -0.5f && dist < 45f) target = Mathf.Min(target, Mathf.Max(0f, dist * 0.7f));
                 }
-            // player standing in the lane ahead
+            // any player (ours or another online player) standing in the lane ahead
             var pl = PlayerController.Instance;
-            if (pl)
-            {
-                Vector3 rel = pl.transform.position - pos;
-                if (Mathf.Abs(rel.z) < 2.2f && rel.x * dir > 0 && rel.x * dir < halfLen + 12f) target = 0;
-            }
+            if (pl && PlayerAhead(pl.transform.position, pos)) target = 0;
+            foreach (var np in NetPlayer.All)
+                if (np && !np.IsOwner && PlayerAhead(np.transform.position, pos)) target = 0;
             return target;
+        }
+
+        bool PlayerAhead(Vector3 player, Vector3 pos)
+        {
+            Vector3 rel = player - pos;
+            return Mathf.Abs(rel.z) < 2.2f && rel.x * dir > 0 && rel.x * dir < halfLen + 12f;
         }
 
         protected void Drive(float target)
