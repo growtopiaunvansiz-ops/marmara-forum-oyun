@@ -1,0 +1,107 @@
+using System.Collections.Generic;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using UnityEngine;
+
+namespace MarmaraForum
+{
+    /// <summary>
+    /// Agdaki her oyuncunun temsilcisi (her bilgisayarda her oyuncu icin bir tane).
+    /// Sahibi (kendi bilgisayari) konumunu, bakis yonunu ve sectigi karakteri yazar; digerleri okuyup karakteri ciziyor.
+    /// Kendi oyuncumuzun kontrolu (PlayerController + kamera) degismedi; bu nesne onun konumunu aga yansitir.
+    /// Hareket sahip-yetkili (owner authoritative): co-op icin akici his saglar. Hasar, envanter, zombiler ileride
+    /// sunucu-yetkili olacak.
+    /// </summary>
+    public class NetPlayer : NetworkBehaviour
+    {
+        public static readonly List<NetPlayer> All = new List<NetPlayer>();
+
+        const NetworkVariableReadPermission R = NetworkVariableReadPermission.Everyone;
+        const NetworkVariableWritePermission W = NetworkVariableWritePermission.Owner;
+        readonly NetworkVariable<int> character = new NetworkVariable<int>(0, R, W);
+        readonly NetworkVariable<Vector3> position = new NetworkVariable<Vector3>(Vector3.zero, R, W);
+        readonly NetworkVariable<float> yaw = new NetworkVariable<float>(0, R, W);
+        readonly NetworkVariable<float> pitch = new NetworkVariable<float>(0, R, W);
+
+        public int Character => character.Value;
+        public float Pitch => pitch.Value;
+        public string DisplayName => CharacterBuilder.Presets[Mathf.Clamp(character.Value, 0, CharacterBuilder.Presets.Length - 1)].name;
+
+        GameObject avatar;
+        bool snapNext = true;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => All.Clear();
+
+        public override void OnNetworkSpawn()
+        {
+            All.Add(this);
+            name = $"NetPlayer {OwnerClientId}";
+            if (IsOwner)
+            {
+                character.Value = PlayerAvatar.Selected;
+                PushLocalState(true);
+            }
+            else
+            {
+                character.OnValueChanged += (_, __) => BuildAvatar();
+                BuildAvatar();
+                snapNext = true;
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            All.Remove(this);
+            if (avatar) Destroy(avatar);
+        }
+
+        /// <summary>Kendi oyuncumuz menude karakter degistirince cagrilir.</summary>
+        public static void LocalCharacterChanged(int index)
+        {
+            foreach (var p in All) if (p && p.IsOwner) p.character.Value = index;
+        }
+
+        void BuildAvatar()
+        {
+            if (avatar) Destroy(avatar);
+            var rig = CharacterBuilder.Build(transform, CharacterBuilder.Presets[Mathf.Clamp(character.Value, 0, CharacterBuilder.Presets.Length - 1)]);
+            avatar = rig.root.gameObject;
+            var pa = avatar.AddComponent<PlayerAvatar>();
+            pa.rig = rig; pa.remote = this;
+        }
+
+        void Update()
+        {
+            if (!IsSpawned) return;
+            if (IsOwner) { PushLocalState(false); return; }
+
+            // digerleri: hedef konuma yumusakca yaklas (ag 30 Hz, ekran 60+ Hz). Uzak sicrama = isinlanma (AVM kapisi).
+            var target = position.Value;
+            var rot = Quaternion.Euler(0, yaw.Value, 0);
+            if (snapNext || (transform.position - target).sqrMagnitude > 25f)
+            {
+                transform.SetPositionAndRotation(target, rot);
+                snapNext = false;
+            }
+            else
+            {
+                float k = 1f - Mathf.Exp(-15f * Time.deltaTime);
+                transform.SetPositionAndRotation(Vector3.Lerp(transform.position, target, k), Quaternion.Slerp(transform.rotation, rot, k));
+            }
+        }
+
+        /// <summary>Yerel oyuncunun durumunu aga yazar; sadece gercekten degistiyse (gereksiz trafik yok).</summary>
+        void PushLocalState(bool force)
+        {
+            var pc = PlayerController.Instance;
+            if (!pc) return;
+            var t = pc.transform;
+            transform.SetPositionAndRotation(t.position, t.rotation);
+            if (force || (position.Value - t.position).sqrMagnitude > 0.0001f) position.Value = t.position;
+            float y = t.eulerAngles.y;
+            if (force || Mathf.Abs(Mathf.DeltaAngle(yaw.Value, y)) > 0.5f) yaw.Value = y;
+            if (force || Mathf.Abs(pitch.Value - pc.Pitch) > 1f) pitch.Value = pc.Pitch;
+        }
+    }
+}

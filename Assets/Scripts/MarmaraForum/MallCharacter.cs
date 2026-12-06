@@ -396,10 +396,13 @@ namespace MarmaraForum
         }
     }
 
-    /// <summary>Animates the player's character and hides it (shadows only) in first-person view.</summary>
+    /// <summary>Animates the player's character and hides it (shadows only) in first-person view.
+    /// For other players' characters (<see cref="remote"/> set) it is always visible and the head follows their network pitch.</summary>
     public class PlayerAvatar : MonoBehaviour
     {
         public CharacterBuilder.Rig rig;
+        /// <summary>Agdaki baska bir oyuncunun karakteri ise onun NetPlayer'i; kendi karakterimiz icin null.</summary>
+        public NetPlayer remote;
         Renderer[] rends;
         bool lastThird = true;
         float phase;
@@ -429,8 +432,8 @@ namespace MarmaraForum
         void LateUpdate()
         {
             var pc = PlayerController.Instance;
-            if (!pc || rig == null) return;
-            bool show = pc.ThirdPerson || PlayerController.InMenu;
+            if (rig == null || (!remote && !pc)) return;
+            bool show = remote || pc.ThirdPerson || PlayerController.InMenu;
             if (show != lastThird)
             {
                 lastThird = show;
@@ -449,7 +452,8 @@ namespace MarmaraForum
             rig.armL.localRotation = Quaternion.Euler(-sw * 0.8f, 0, -4f);
             rig.armR.localRotation = Quaternion.Euler(sw * 0.8f, 0, 4f);
             rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop + Mathf.Abs(Mathf.Cos(phase)) * amp * 0.0008f, 0);
-            rig.head.localRotation = Quaternion.Euler(Mathf.Clamp(pc.Pitch * 0.4f, -25f, 25f), 0, 0);
+            float headPitch = remote ? remote.Pitch : pc.Pitch;
+            rig.head.localRotation = Quaternion.Euler(Mathf.Clamp(headPitch * 0.4f, -25f, 25f), 0, 0);
         }
     }
 }
@@ -464,7 +468,9 @@ namespace MarmaraForum
     /// While it is open the camera frames the player's character so the selection is previewed live.</summary>
     public class MainMenu : MonoBehaviour
     {
-        GameObject mainPage, settingsPage, root;
+        GameObject mainPage, settingsPage, joinPage, root;
+        Text status;
+        InputField ipField;
         readonly System.Collections.Generic.List<Image> cards = new System.Collections.Generic.List<Image>();
         Text charName, charDesc;
         static readonly Color Accent = new Color(0.93f, 0.42f, 0.13f);
@@ -497,9 +503,21 @@ namespace MarmaraForum
             Label(band, "Bakırköy, İstanbul", new Vector2(76, -245), new Vector2(520, 36), 22, FontStyle.Italic, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.6f);
 
             mainPage = new GameObject("MainPage", typeof(RectTransform)); Stretch(mainPage.transform, band);
-            Button(mainPage.transform, "OYUNA BAŞLA", new Vector2(70, -360), new Vector2(440, 74), true, () => Show(true));
-            Button(mainPage.transform, "AYARLAR", new Vector2(70, -450), new Vector2(440, 64), false, () => Show(true));
-            Button(mainPage.transform, "ÇIKIŞ", new Vector2(70, -530), new Vector2(440, 64), false, Quit);
+            // OYUN KUR: bu bilgisayar sunucu olur ve oynar (tek basina oynamak da budur). OYUNA KATIL: IP ile baglan.
+            Button(mainPage.transform, "OYUN KUR", new Vector2(70, -330), new Vector2(440, 74), true, HostGame);
+            Button(mainPage.transform, "OYUNA KATIL", new Vector2(70, -418), new Vector2(440, 64), false, () => ShowPage(joinPage));
+            Button(mainPage.transform, "KARAKTER SEÇ", new Vector2(70, -496), new Vector2(440, 64), false, () => Show(true));
+            Button(mainPage.transform, "ÇIKIŞ", new Vector2(70, -574), new Vector2(440, 64), false, Quit);
+
+            joinPage = new GameObject("JoinPage", typeof(RectTransform)); Stretch(joinPage.transform, band);
+            Label(joinPage.transform, "OYUNA KATIL", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
+            Label(joinPage.transform, "Oyunu kuran arkadaşının IP adresi (aynı bilgisayarda test için 127.0.0.1):", new Vector2(70, -345), new Vector2(460, 50), 18, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
+            ipField = TextInput(joinPage.transform, "127.0.0.1", new Vector2(70, -405), new Vector2(440, 60));
+            Button(joinPage.transform, "‹  GERİ", new Vector2(70, -490), new Vector2(215, 58), false, () => ShowPage(mainPage));
+            Button(joinPage.transform, "KATIL  ›", new Vector2(300, -490), new Vector2(215, 58), true, JoinGame);
+
+            status = Label(band, "", new Vector2(70, -660), new Vector2(480, 90), 19, FontStyle.Bold, TextAnchor.UpperLeft);
+            status.color = new Color(1f, 0.78f, 0.45f);
 
             settingsPage = new GameObject("SettingsPage", typeof(RectTransform)); Stretch(settingsPage.transform, band);
             var st = settingsPage.transform;
@@ -525,16 +543,63 @@ namespace MarmaraForum
             charName.color = Accent;
             charDesc = Label(st, "", new Vector2(70, -726), new Vector2(480, 50), 19, FontStyle.Normal, TextAnchor.UpperLeft);
             Button(st, "‹  GERİ", new Vector2(70, -790), new Vector2(215, 58), false, () => Show(false));
-            Button(st, "BAŞLA  ›", new Vector2(300, -790), new Vector2(215, 58), true, StartGame);
+            Button(st, "TAMAM  ›", new Vector2(300, -790), new Vector2(215, 58), true, () => Show(false));
 
             Label(transform, "Karakter önizlemesi", new Vector2(-40, 40), new Vector2(400, 30), 18, FontStyle.Italic, TextAnchor.LowerRight, new Vector2(1, 0)).color = new Color(1, 1, 1, 0.55f);
 
             Select(PlayerAvatar.Selected, false);
             Show(false);
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+
+            NetGame.Connected += OnConnected;
+            NetGame.Disconnected += OnDisconnected;
         }
 
-        void Show(bool settings) { mainPage.SetActive(!settings); settingsPage.SetActive(settings); }
+        void OnDestroy()
+        {
+            NetGame.Connected -= OnConnected;
+            NetGame.Disconnected -= OnDisconnected;
+        }
+
+        void Show(bool settings) => ShowPage(settings ? settingsPage : mainPage);
+
+        void ShowPage(GameObject page)
+        {
+            mainPage.SetActive(page == mainPage); settingsPage.SetActive(page == settingsPage); joinPage.SetActive(page == joinPage);
+            if (status && page != joinPage && !NetGame.Online) status.text = "";
+        }
+
+        // ------------------------------------------------------------------ multiplayer
+
+        void HostGame()
+        {
+            if (NetGame.Online) { StartGame(); return; }
+            status.text = "Oyun kuruluyor...";
+            if (!NetGame.Instance.Host()) status.text = "Oyun kurulamadı. 7777 portu başka bir program tarafından kullanılıyor olabilir.";
+        }
+
+        void JoinGame()
+        {
+            if (NetGame.Online) return;
+            status.text = "Bağlanılıyor: " + ipField.text + " ...";
+            if (!NetGame.Instance.Join(ipField.text)) status.text = "Bağlantı başlatılamadı. " + NetGame.LastTransportHint;
+        }
+
+        void OnConnected()
+        {
+            status.text = "";
+            StartGame();
+        }
+
+        /// <summary>Baglanti koptu / reddedildi: menuyu tekrar ac ve nedenini goster.</summary>
+        void OnDisconnected(string reason)
+        {
+            root.SetActive(true);
+            PlayerController.InMenu = true;
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            ShowPage(mainPage);
+            status.text = string.IsNullOrEmpty(reason) ? "" : reason;
+        }
 
         void Select(int i, bool rebuild = true)
         {
@@ -542,6 +607,7 @@ namespace MarmaraForum
             {
                 PlayerAvatar.Selected = i;
                 PlayerAvatar.Spawn(PlayerController.Instance.transform);
+                NetPlayer.LocalCharacterChanged(i);   // cevrimiciyse diger oyuncular da yeni karakteri gorsun
             }
             for (int k = 0; k < cards.Count; k++)
             {
@@ -598,6 +664,23 @@ namespace MarmaraForum
             t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Wrap;
             go.GetComponent<Shadow>().effectDistance = new Vector2(2, -2);
             return t;
+        }
+
+        static InputField TextInput(Transform parent, string value, Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject("Input", typeof(RectTransform), typeof(Image), typeof(InputField));
+            go.transform.SetParent(parent, false);
+            var r = (RectTransform)go.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1);
+            r.anchoredPosition = pos; r.sizeDelta = size;
+            go.GetComponent<Image>().color = new Color(1, 1, 1, 0.1f);
+            go.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.35f);
+            var t = Label(go.transform, "", Vector2.zero, size, 26, FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f));
+            t.rectTransform.anchorMin = Vector2.zero; t.rectTransform.anchorMax = Vector2.one;
+            t.rectTransform.offsetMin = new Vector2(16, 0); t.rectTransform.offsetMax = new Vector2(-16, 0);
+            t.raycastTarget = true; t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var f = go.GetComponent<InputField>();
+            f.textComponent = t; f.text = value; f.characterLimit = 64;
+            return f;
         }
 
         static GameObject Button(Transform parent, string text, Vector2 pos, Vector2 size, bool primary, UnityEngine.Events.UnityAction onClick)
