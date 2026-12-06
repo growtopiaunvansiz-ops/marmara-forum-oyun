@@ -1,0 +1,256 @@
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace MarmaraForum
+{
+    /// <summary>
+    /// Normal zombi. SUNUCU-YETKILI: karar verme (dolas / fark et / kovala / saldir) ve yol bulma (NavMeshAgent)
+    /// sadece sunucuda (host) calisir. Konum/donus NetworkTransform ile, durum (state) NetworkVariable ile tum
+    /// oyunculara gider; her bilgisayar sadece gorunusu ve animasyonu cizer. Hile yapilamaz, herkes ayni zombiyi gorur.
+    ///
+    /// Hasar Asama 5'te: saldiri aninda <see cref="AttackLanded"/> olayi atilir, can sistemi oraya baglanacak.
+    /// </summary>
+    public class Zombie : NetworkBehaviour
+    {
+        public enum State : byte { Idle, Wander, Chase, Attack }
+
+        public static readonly List<Zombie> All = new List<Zombie>();
+        /// <summary>(Sunucu) Zombi bir oyuncuya vurdu. Asama 5'te hasar buraya baglanacak.</summary>
+        public static event System.Action<Zombie, NetPlayer> AttackLanded;
+
+        // ---- ayarlar (normal zombi)
+        const float WanderSpeed = 0.9f, ChaseSpeed = 3.4f;      // oyuncu yuruyusu 4.5, kosu 9 m/s: kacilabilir
+        const float SightRange = 22f, SightAngle = 70f;          // gorus: 22 m, onunde 140 derecelik koni
+        const float HearWalk = 6f, HearRun = 14f;                // yuruyen oyuncu 6 m, kosan 14 m'den duyulur
+        const float LoseRange = 35f;                             // bu mesafeden uzaklasan hedef birakilir
+        const float AttackRange = 1.6f, AttackCooldown = 1.4f, AttackHitDelay = 0.45f;
+        const float WanderRadius = 14f;
+
+        readonly NetworkVariable<byte> state = new NetworkVariable<byte>((byte)State.Idle);
+        /// <summary>Gorunus tohumu (kiyafet/ten/cinsiyet). Sunucu dogururken verir, herkes ayni zombiyi cizer.</summary>
+        public readonly NetworkVariable<int> look = new NetworkVariable<int>(0);
+
+        public State Current => (State)state.Value;
+        /// <summary>(Sunucu) Spawn'dan ONCE ayarlanir; ag degiskeni ancak spawn sirasinda yazilabildigi icin orada aktarilir.</summary>
+        [System.NonSerialized] public int pendingLook;
+
+        // ---- sunucu tarafi
+        NavMeshAgent agent;
+        Vector3 home;
+        NetPlayer target;
+        float nextThink, nextAttack, hitAt = -1f, idleUntil;
+        System.Random rnd;
+
+        // ---- gorunus / animasyon (her bilgisayarda)
+        CharacterBuilder.Rig rig;
+        Vector3 lastPos;
+        float phase, attackT = 10f;
+        State lastState;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { All.Clear(); AttackLanded = null; }
+
+        public override void OnNetworkSpawn()
+        {
+            All.Add(this);
+            name = "Zombie " + NetworkObjectId;
+            if (IsServer) look.Value = pendingLook;
+            else look.OnValueChanged += (_, __) => BuildAvatar();   // gorunus degeri gec gelirse yeniden ciz
+            BuildAvatar();
+            lastPos = transform.position;
+
+            if (IsServer)
+            {
+                rnd = new System.Random(look.Value);
+                home = transform.position;
+                agent = gameObject.AddComponent<NavMeshAgent>();
+                agent.radius = 0.35f; agent.height = 1.8f;
+                agent.speed = WanderSpeed; agent.acceleration = 12f; agent.angularSpeed = 300f;
+                agent.stoppingDistance = 0.2f;
+                agent.autoBraking = true;
+                agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;   // 50+ zombi icin ucuz
+                agent.avoidancePriority = 30 + rnd.Next(40);
+                agent.Warp(transform.position);
+                nextThink = Time.time + (float)rnd.NextDouble() * 0.3f;   // hepsi ayni karede dusunmesin
+            }
+        }
+
+        public override void OnNetworkDespawn() => All.Remove(this);
+
+        // =================================================================== sunucu: yapay zeka
+
+        void Update()
+        {
+            if (!IsSpawned || !IsServer || agent == null || !agent.isOnNavMesh) return;
+
+            // saldiri: vurus ani kol savrulmasinin ortasina denk gelir
+            if (hitAt > 0f && Time.time >= hitAt)
+            {
+                hitAt = -1f;
+                if (target && Flat(target.transform.position - transform.position) < AttackRange + 0.4f)
+                    AttackLanded?.Invoke(this, target);
+            }
+
+            if (Time.time < nextThink) return;
+            nextThink = Time.time + 0.2f;   // saniyede 5 karar: 50 zombi icin bile hafif
+            Think();
+        }
+
+        void Think()
+        {
+            // hedef hala gecerli mi?
+            if (target && (!target.IsSpawned || Flat(target.transform.position - transform.position) > LoseRange)) target = null;
+            if (!target) target = Detect();
+
+            if (target)
+            {
+                Vector3 tp = target.transform.position;
+                float d = Flat(tp - transform.position);
+                if (d <= AttackRange)
+                {
+                    agent.isStopped = true;
+                    agent.velocity = Vector3.zero;
+                    FaceTowards(tp);
+                    if (Time.time >= nextAttack)
+                    {
+                        nextAttack = Time.time + AttackCooldown;
+                        hitAt = Time.time + AttackHitDelay;
+                        Set(State.Attack);
+                    }
+                    else if (Time.time > nextAttack - AttackCooldown + 0.8f) Set(State.Chase);
+                    return;
+                }
+                agent.isStopped = false;
+                agent.speed = ChaseSpeed;
+                agent.SetDestination(tp);
+                Set(State.Chase);
+                return;
+            }
+
+            // hedef yok: rastgele dolas, arada dur
+            agent.speed = WanderSpeed;
+            agent.isStopped = false;
+            bool arrived = !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.3f;
+            if (Current == State.Chase || Current == State.Attack) { arrived = true; idleUntil = 0f; }
+            if (!arrived) { Set(State.Wander); return; }
+
+            if (Time.time < idleUntil) { Set(State.Idle); return; }
+            if (rnd.NextDouble() < 0.35) { idleUntil = Time.time + 2f + (float)rnd.NextDouble() * 4f; Set(State.Idle); return; }
+
+            var p = home + new Vector3(((float)rnd.NextDouble() * 2f - 1f) * WanderRadius, 0, ((float)rnd.NextDouble() * 2f - 1f) * WanderRadius);
+            if (NavMesh.SamplePosition(p, out var hit, 4f, NavMesh.AllAreas)) agent.SetDestination(hit.position);
+            Set(State.Wander);
+        }
+
+        /// <summary>En yakin fark edilen oyuncu: gorus konisinde ve arada duvar yoksa, ya da sesi duyuluyorsa.</summary>
+        NetPlayer Detect()
+        {
+            NetPlayer best = null; float bestD = float.MaxValue;
+            Vector3 eye = transform.position + Vector3.up * 1.6f;
+            foreach (var p in NetPlayer.All)
+            {
+                if (!p || !p.IsSpawned) continue;
+                Vector3 to = p.transform.position - transform.position;
+                float d = Flat(to);
+                if (d > SightRange && d > HearRun) continue;
+
+                bool heard = d < (p.Speed > 6f ? HearRun : p.Speed > 0.5f ? HearWalk : HearWalk * 0.4f);
+                bool seen = false;
+                if (!heard && d < SightRange && Vector3.Angle(transform.forward, new Vector3(to.x, 0, to.z)) < SightAngle)
+                {
+                    Vector3 chest = p.transform.position + Vector3.up * 1.2f;
+                    // arada bir sey varsa (duvar) goremez; carpan sey oyuncunun kendisiyse (host'un CharacterController'i) gorur
+                    seen = !Physics.Linecast(eye, chest, out var h, ~0, QueryTriggerInteraction.Ignore) || h.distance > Vector3.Distance(eye, chest) - 0.8f;
+                }
+                if ((heard || seen) && d < bestD) { bestD = d; best = p; }
+            }
+            return best;
+        }
+
+        void FaceTowards(Vector3 p)
+        {
+            Vector3 d = p - transform.position; d.y = 0;
+            if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), 60f);
+        }
+
+        void Set(State s) { if (state.Value != (byte)s) state.Value = (byte)s; }
+        static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+
+        /// <summary>(Sunucu) Zombiyi kaldirir; ZombieDirector uzaklasan zombiler icin cagirir.</summary>
+        public void ServerRemove() { if (IsServer && IsSpawned) NetworkObject.Despawn(true); }
+
+        // =================================================================== gorunus + animasyon (herkes)
+
+        void BuildAvatar()
+        {
+            if (rig != null && rig.root) Destroy(rig.root.gameObject);
+            var r = new System.Random(look.Value);
+            bool female = r.NextDouble() < 0.4;
+            var st = CharacterBuilder.RandomStyle(r, female);
+            Zombify(st, r);
+            rig = CharacterBuilder.Build(transform, st);
+            rig.root.name = "ZombieAvatar";
+            float s = 0.92f + 0.14f * (float)r.NextDouble();
+            rig.root.localScale = Vector3.one * s;
+        }
+
+        /// <summary>Siradan bir kiyafeti zombiye cevirir: solgun yesilimsi ten, soluk/kirli kiyafet, kizil goz.</summary>
+        static void Zombify(CharacterBuilder.Style st, System.Random r)
+        {
+            string[] skins = { "#8E9C83", "#9AA48C", "#7F8C78", "#A3A08A", "#8A9488" };
+            st.name = "Zombi";
+            st.skin = skins[r.Next(skins.Length)];
+            st.eye = "#B0201A";
+            st.jacket = Dirty(st.jacket, r); st.jacketHi = Dirty(st.jacketHi, r);
+            st.inner = Dirty(st.inner, r); st.pants = Dirty(st.pants, r); st.shoe = Dirty(st.shoe, r);
+            st.hair = Dirty(st.hair, r);
+        }
+
+        static string Dirty(string hex, System.Random r)
+        {
+            ColorUtility.TryParseHtmlString(hex, out var c);
+            Color.RGBToHSV(c, out var h, out var s, out var v);
+            c = Color.HSVToRGB(h, s * 0.45f, v * 0.62f);                                   // soluk ve koyu
+            c = Color.Lerp(c, new Color(0.30f, 0.24f, 0.17f), 0.25f + 0.2f * (float)r.NextDouble());   // toprak/kir
+            if (r.NextDouble() < 0.3) c = Color.Lerp(c, new Color(0.35f, 0.04f, 0.03f), 0.35f);       // kan lekesi tonu
+            return "#" + ColorUtility.ToHtmlStringRGB(c);
+        }
+
+        void LateUpdate()
+        {
+            if (rig == null) return;
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            var v = (transform.position - lastPos) / dt; lastPos = transform.position;
+            float speed = Mathf.Min(new Vector2(v.x, v.z).magnitude, 6f);
+
+            var st = Current;
+            if (st == State.Attack && lastState != State.Attack) attackT = 0f;
+            lastState = st;
+            attackT += dt;
+
+            // aksak, surunen yuruyus: dusuk adim, sallanan govde
+            float amp = Mathf.Clamp01(speed / 3.5f) * 34f;
+            phase += dt * (1.8f + speed * 1.6f);
+            float sw = Mathf.Sin(phase) * amp;
+            rig.legL.localRotation = Quaternion.Euler(sw, 0, 0);
+            rig.legR.localRotation = Quaternion.Euler(-sw * 0.7f, 0, 0);   // bir bacak aksak
+            rig.kneeL.localRotation = Quaternion.Euler(Mathf.Max(0f, -Mathf.Cos(phase)) * amp * 0.9f, 0, 0);
+            rig.kneeR.localRotation = Quaternion.Euler(Mathf.Max(0f, Mathf.Cos(phase)) * amp * 0.6f + 6f, 0, 0);
+
+            // kollar one uzanmis (kovalarken daha yukarida); saldiri: iki kol hizla asagi savrulur
+            float reach = st == State.Chase || st == State.Attack ? -82f : -55f;
+            float strike = attackT < 0.7f ? Mathf.Sin(attackT / 0.7f * Mathf.PI) : 0f;
+            float armX = Mathf.Lerp(reach, -120f, strike) + (st == State.Attack ? 0 : Mathf.Sin(phase * 0.5f) * 6f);
+            rig.armL.localRotation = Quaternion.Euler(armX + sw * 0.15f, 0, -8f);
+            rig.armR.localRotation = Quaternion.Euler(armX - sw * 0.15f, 0, 8f);
+
+            // kambur govde, yana dusuk bas
+            float bob = Mathf.Abs(Mathf.Cos(phase)) * amp * 0.0007f;
+            rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop - 0.03f + bob, 0);
+            rig.torso.localRotation = Quaternion.Euler(14f + strike * 18f, 0, Mathf.Sin(phase * 0.5f) * 4f);
+            rig.head.localRotation = Quaternion.Euler(10f, 0, 16f + Mathf.Sin(Time.time * 0.7f + look.Value) * 5f);
+        }
+    }
+}

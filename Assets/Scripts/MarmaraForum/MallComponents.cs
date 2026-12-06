@@ -444,6 +444,14 @@ namespace MarmaraForum
         {
             // ortak ag saati: tum oyuncular isiklari ayni anda ayni renkte gorur
             double clock = NetGame.Clock;
+            if (Outbreak.Enabled)
+            {
+                // kiyamet: sistem arizada, tum isiklar sonuk, sadece sari yanip soner
+                bool on = clock % 1.2 < 0.6;
+                Set(RedMat, RedOn, false); Set(GreenMat, GreenOn, false); Set(AmberMat, AmberOn, on);
+                Set(PedGreenMat, GreenOn, false); Set(PedRedMat, RedOn, false);
+                return;
+            }
             float t = (float)(clock % Cycle);
             CarState = t < Green ? 0 : t < Green + Amber ? 1 : 2;
             // pedestrians get green one second after the cars stop, and lose it two seconds before the cars go

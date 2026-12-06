@@ -1242,6 +1242,7 @@ namespace MarmaraForum
             foreach (var (bx, bd) in new[] { (XB + 120f, -1f), (EX - 150f, 1f) })
             {
                 var bus = CityBus(new Vector3(bx, 0.04f, 0));
+                if (Outbreak.Enabled) { bus.SetPositionAndRotation(new Vector3(bx, 0.04f, bd < 0 ? AV3 - 1.7f : AV0 + 1.7f), Quaternion.Euler(0, bd < 0 ? 0f : 180f, 0)); continue; }   // kiyamet: terk edilmis otobus
                 var bdv = bus.gameObject.AddComponent<BusDriver>();
                 bdv.dir = bd; bdv.maxSpeed = 10f; bdv.laneFar = AV3 - 1.7f; bdv.laneNear = AV0 + 1.7f;
                 bdv.stopsWest = new[] { XB + 14f + 1f };
@@ -1255,6 +1256,7 @@ namespace MarmaraForum
                 var col = taxi ? new Color(0.98f, 0.78f, 0.05f) : carColors[rng.Next(carColors.Length)];
                 var car = Car(dyn, new Vector3(Rnd(-300f, 300f), 0.04f, lane), east ? 90f : -90f, col, false);
                 if (taxi) B.Box(car, new Vector3(0, 1.55f, -0.2f), new Vector3(0.6f, 0.2f, 0.25f), B.Unlit(new Color(1f, 0.85f, 0.2f)), false, null, "TaxiSign", false);
+                if (Outbreak.Enabled) continue;   // kiyamet: araba yolun ortasinda terk edilmis durur
                 var ac = car.gameObject.AddComponent<AvenueCar>();
                 ac.dir = east ? 1f : -1f; ac.maxSpeed = Rnd(10f, 15f); ac.crossingX = EX;
             }
@@ -1859,6 +1861,7 @@ namespace MarmaraForum
                     var rig = CharacterBuilder.Build(bench, CharacterBuilder.RandomStyle(rng, female));
                     rig.root.localPosition = new Vector3(n == 1 ? Rnd(-0.4f, 0.4f) : (k == 0 ? -0.45f : 0.45f), 0, 0);
                     CharacterBuilder.Sit(rig, 0.48f, rng);
+                    if (Outbreak.Enabled) rig.root.gameObject.SetActive(false);   // kiyamet: sivil yok (uretim sirasi ayni kalsin diye yine olusturulur)
                 }
                 // a shade tree behind most benches
                 if (rng.NextDouble() < 0.7) Tree(bench.position + bench.rotation * new Vector3(Rnd(-1f, 1f), 0, -3.2f), Rnd(1f, 1.4f));
@@ -2082,6 +2085,7 @@ namespace MarmaraForum
             B.Sphere(root, new Vector3(0, 1.79f, -0.02f), new Vector3(0.28f, 0.2f, 0.29f), hair, false, "Hair");
             if (Rnd() < 0.35f) B.Box(root, new Vector3(0.36f, 0.85f, 0), new Vector3(0.12f, 0.35f, 0.3f), B.Lit(Color.HSVToRGB(Rnd(), 0.6f, 0.9f), 0.3f), false, null, "Bag");
             w.area = area; w.y = y;
+            if (Outbreak.Enabled) root.gameObject.SetActive(false);   // kiyamet: sivil yok (rastgele sayi sirasi bozulmasin diye yine uretilir)
         }
 
         void BuildPeople()

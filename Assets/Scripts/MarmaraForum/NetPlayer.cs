@@ -27,8 +27,12 @@ namespace MarmaraForum
         public float Pitch => pitch.Value;
         public string DisplayName => CharacterBuilder.Presets[Mathf.Clamp(character.Value, 0, CharacterBuilder.Presets.Length - 1)].name;
 
+        /// <summary>Yatay hiz (m/s), her bilgisayarda olculur. Zombiler kosan oyuncuyu daha uzaktan duyar.</summary>
+        public float Speed { get; private set; }
+
         GameObject avatar;
         bool snapNext = true;
+        Vector3 speedRef;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => All.Clear();
@@ -83,6 +87,7 @@ namespace MarmaraForum
         void Update()
         {
             if (!IsSpawned) return;
+            MeasureSpeed();
             if (IsOwner) { PushLocalState(false); return; }
 
             // digerleri: hedef konuma yumusakca yaklas (ag 30 Hz, ekran 60+ Hz). Uzak sicrama = isinlanma (AVM kapisi).
@@ -98,6 +103,15 @@ namespace MarmaraForum
                 float k = 1f - Mathf.Exp(-15f * Time.deltaTime);
                 transform.SetPositionAndRotation(Vector3.Lerp(transform.position, target, k), Quaternion.Slerp(transform.rotation, rot, k));
             }
+        }
+
+        void MeasureSpeed()
+        {
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            Vector3 d = transform.position - speedRef; speedRef = transform.position;
+            float v = new Vector2(d.x, d.z).magnitude / dt;
+            if (v > 30f) v = 0f;                                                // isinlanma (AVM kapisi), hiz degil
+            Speed = Mathf.Lerp(Speed, v, 1f - Mathf.Exp(-8f * dt));
         }
 
         /// <summary>Yerel oyuncunun durumunu aga yazar; sadece gercekten degistiyse (gereksiz trafik yok).</summary>

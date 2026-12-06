@@ -20,6 +20,7 @@ namespace MarmaraForum
         public const int MaxPlayers = 9;
         public const ushort Port = 7777;
         const string PlayerPrefabPath = "Network/NetPlayer";   // Assets/Resources/Network/NetPlayer.prefab (editor otomatik olusturur)
+        const string ZombiePrefabPath = "Network/Zombie";      // Assets/Resources/Network/Zombie.prefab
 
         public static NetGame Instance { get; private set; }
         public static NetworkManager NM => NetworkManager.Singleton;
@@ -64,6 +65,15 @@ namespace MarmaraForum
                 if (!nm.NetworkConfig.Prefabs.Contains(prefab)) nm.AddNetworkPrefab(prefab);
             }
 
+            // zombi: sunucu dogurur, herkese otomatik gelir (Asama 4)
+            var zombie = Resources.Load<GameObject>(ZombiePrefabPath);
+            if (!zombie) Debug.LogError("NetGame: Resources/" + ZombiePrefabPath + " bulunamadi. Unity menusunden 'Marmara Forum > Ag Prefablarini Olustur' calistirin.");
+            else
+            {
+                if (!nm.NetworkConfig.Prefabs.Contains(zombie)) nm.AddNetworkPrefab(zombie);
+                ZombieDirector.Prefab = zombie;
+            }
+
             nm.ConnectionApprovalCallback = Approve;
             nm.OnClientConnectedCallback += OnClientConnected;
             nm.OnClientDisconnectCallback += OnClientDisconnected;
@@ -75,7 +85,9 @@ namespace MarmaraForum
         public bool Host()
         {
             transport.SetConnectionData("127.0.0.1", Port, "0.0.0.0");   // her ag kartindan baglantiyi dinle
-            return NM.StartHost();
+            bool ok = NM.StartHost();
+            if (ok) ZombieDirector.StartServer();   // yapay zeka sadece sunucuda calisir
+            return ok;
         }
 
         /// <summary>Verilen IP'deki oyuna katilir. Sonuc Connected / Disconnected olaylariyla gelir.</summary>
@@ -89,6 +101,7 @@ namespace MarmaraForum
         public void Leave()
         {
             if (Online) NM.Shutdown();
+            ZombieDirector.Stop();
             wasConnected = false;
             Disconnected?.Invoke("");
         }
