@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "face-preview",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "Assets/Models/Face3D"],
+      "port": 8765
+    },
+    {
+      "name": "face-preview-2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8766", "--directory", "Assets/Models/Face3D_2"],
+      "port": 8766
+    },
+    {
+      "name": "face-preview-3",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8767", "--directory", "Assets/Models/Face3D_3"],
+      "port": 8767
+    },
+    {
+      "name": "head-preview",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8768", "--directory", "C:/Users/VICTUS/AppData/Local/Temp/claude/s/464997868776/scratchpad"],
+      "port": 8768
+    }
+  ]
+}

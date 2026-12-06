@@ -1,0 +1,2102 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace MarmaraForum
+{
+    /// <summary>
+    /// Builds the whole Marmara Forum style mall procedurally when Play is pressed.
+    /// Layout (top view): building is a "stadium" (two straight sides + round ends) centred at origin,
+    /// main entrance on the +Z side, parking lot further along +Z.
+    /// </summary>
+    public partial class MallGenerator : MonoBehaviour
+    {
+        const float L = 45f;        // half length of the straight part
+        const float R = 30f;        // radius of the round ends / half depth
+        const float H = 14f;        // facade height
+        const float SLAB0 = 5.4f;   // underside of 1st floor slab
+        const float F1 = 6f;        // 1st floor walking height
+        const float ROOF0 = 12.2f, ROOF1 = 12.6f;
+        const float VX = 40f, VZ = 8f; // atrium void half sizes
+        const float EX = -30f;         // main entrance x. NOTE: seen from the parking lot (+z looking -z), -x is on the viewer's RIGHT
+
+        Transform stat, dyn;
+        readonly System.Random rng = new System.Random(2024);
+        float Rnd() => (float)rng.NextDouble();
+        float Rnd(float a, float b) => a + (b - a) * Rnd();
+
+        Material mInner, mMetal, mDark, mGlass, mFascia, mWood, mWoodDark, mHedge, mLeaf, mTrunk, mTile, mCeiling,
+                 mRoof, mLightPanel, mStone, mWater, mWhite, mTire, mCarGlass, mLine, mPaving, mAsphalt, mGrass, mRail;
+
+        struct ShopInfo
+        {
+            public string name, type; public Color color;
+            public ShopInfo(string n, string t, string hex) { name = n; type = t; ColorUtility.TryParseHtmlString(hex, out color); }
+        }
+
+        readonly List<ShopInfo> shops = new List<ShopInfo>
+        {
+            new ShopInfo("Moda Sokak","moda","#ff5c9a"), new ShopInfo("TeknoDünya","tekno","#ff4a3d"), new ShopInfo("Kahve Durağı","kafe","#c98b5b"),
+            new ShopInfo("Kitap Kurdu","kitap","#5ccf6a"), new ShopInfo("Oyuncak Adası","oyuncak","#ffd23f"), new ShopInfo("Işıltı Kozmetik","kozmetik","#ff8cc6"),
+            new ShopInfo("Adım Ayakkabı","ayakkabi","#ff7a3d"), new ShopInfo("Kuzey Giyim","moda","#5aa9ff"), new ShopInfo("Akıllı Telefon","tekno","#2fd4b5"),
+            new ShopInfo("Simit & Çay","kafe","#ff9d2e"), new ShopInfo("Parfüm Evi","kozmetik","#c77dff"), new ShopInfo("Spor Arena","ayakkabi","#3d9bff"),
+            new ShopInfo("Lacivert","moda","#8fa8ff"), new ShopInfo("PikselPro","tekno","#9b7bff"), new ShopInfo("Dondurma Evi","kafe","#ff7eb6"),
+            new ShopInfo("Mini Dünya","oyuncak","#4fd2ff"), new ShopInfo("Bella Butik","moda","#ff4f8b"), new ShopInfo("Saat & Takı","kozmetik","#e6c35c"),
+            new ShopInfo("Koşu Plus","ayakkabi","#25c6da"), new ShopInfo("Sayfa Kitabevi","kitap","#9fb3c8"), new ShopInfo("Oyun Merkezi","tekno","#5be37d"),
+            new ShopInfo("Urban Stil","moda","#f0f0f0"), new ShopInfo("Lokum Sarayı","kafe","#ff6fa3"), new ShopInfo("Altın Çarşı","kozmetik","#ffd34d"),
+            new ShopInfo("Mavi Jeans","moda","#4a90ff"), new ShopInfo("Elektro Ev","tekno","#38b6ff"), new ShopInfo("Bebek Dünyası","oyuncak","#ffa07a"),
+            new ShopInfo("Ev Dekor","kitap","#d2a679"), new ShopInfo("Gözlük Dünyası","tekno","#b0bec5"), new ShopInfo("Çanta Dükkanı","moda","#b388ff"),
+            new ShopInfo("Eczane","kozmetik","#4caf50"), new ShopInfo("Çiçekçi","kafe","#7ed957"), new ShopInfo("Pamuk","moda","#a5d66f"),
+            new ShopInfo("Zarif","moda","#d7a48a"), new ShopInfo("Ayakkabı Pazarı","ayakkabi","#ff8a50"), new ShopInfo("Optik","tekno","#90a4ae"),
+        };
+        int shopIdx;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (FindFirstObjectByType<MallGenerator>() == null)
+                new GameObject("Marmara Forum").AddComponent<MallGenerator>();
+        }
+
+        void Awake()
+        {
+            stat = new GameObject("Static").transform; stat.SetParent(transform, false);
+            dyn = new GameObject("Dynamic").transform; dyn.SetParent(transform, false);
+            MallHUD.Zones.Clear();
+
+            CreateMaterials();
+            SetupScene();
+            BuildGround();
+            BuildShell();
+            // the old two-level interior is replaced by the 4-floor interior from the real floor plans (MallInterior.cs);
+            // the shell keeps only its roof and an entrance vestibule whose inner doors lead there
+            foreach (var poly in SlabPieces(R - 0.3f)) B.Prism(stat, "Roof", poly, ROOF0, ROOF1, mRoof, mCeiling);
+            BuildEntrance();
+            BuildEntranceVestibule();
+            BuildInterior();
+            BuildFacadeSigns();
+            BuildRoadsAndParking();
+            BuildTreesAndLamps();
+            BuildSurroundings();
+            BuildPeople();
+            SpawnPlayer();
+
+            MallHUD.Fallback = Where;
+            new GameObject("HUD").AddComponent<MallHUD>().transform.SetParent(transform, false);
+
+            StaticBatchingUtility.Combine(stat.gameObject);
+        }
+
+        // =================================================================== setup
+
+        void CreateMaterials()
+        {
+            mInner = B.Lit(new Color(0.93f, 0.91f, 0.87f), 0.15f);
+            mWhite = B.Lit(new Color(0.96f, 0.96f, 0.95f), 0.4f);
+            mMetal = B.Lit(new Color(0.72f, 0.74f, 0.77f), 0.7f, 0.8f);
+            mDark = B.Lit(new Color(0.12f, 0.13f, 0.15f), 0.5f, 0.3f);
+            mRail = B.Lit(new Color(0.85f, 0.86f, 0.88f), 0.8f, 0.9f);
+            mGlass = B.Glass(new Color(0.75f, 0.88f, 0.95f), 0.22f);
+            mFascia = B.Lit(new Color(0.16f, 0.17f, 0.19f), 0.5f, 0.2f);
+            mWood = B.Lit(new Color(0.72f, 0.52f, 0.33f), 0.35f);
+            mWoodDark = B.Lit(new Color(0.36f, 0.24f, 0.15f), 0.4f);
+            mHedge = B.Lit(Color.white, 0.05f, 0, Tex.Noise("hedge", new Color(0.18f, 0.36f, 0.14f), 0.25f, 64, 7), new Vector2(3, 1));
+            mLeaf = B.Lit(new Color(0.24f, 0.45f, 0.18f), 0.1f);
+            mTrunk = B.Lit(new Color(0.35f, 0.25f, 0.17f), 0.1f);
+            mTile = B.Lit(Color.white, 0.75f, 0, Tex.Tiles());
+            mCeiling = B.Lit(new Color(0.95f, 0.95f, 0.94f), 0.1f);
+            mRoof = B.Lit(new Color(0.55f, 0.56f, 0.57f), 0.1f);
+            mLightPanel = B.Unlit(new Color(1f, 0.97f, 0.9f));
+            mStone = B.Lit(new Color(0.78f, 0.76f, 0.72f), 0.3f);
+            mWater = B.Glass(new Color(0.25f, 0.55f, 0.75f), 0.75f, 0.98f);
+            mTire = B.Lit(new Color(0.08f, 0.08f, 0.08f), 0.2f);
+            mCarGlass = B.Lit(new Color(0.12f, 0.15f, 0.19f), 0.95f, 0.3f);
+            mLine = B.Lit(new Color(0.95f, 0.95f, 0.95f), 0.2f);
+            mPaving = B.Lit(Color.white, 0.2f, 0, Tex.Paving());
+            mAsphalt = B.Lit(Color.white, 0.15f, 0, Tex.Noise("asphalt", new Color(0.24f, 0.24f, 0.25f), 0.18f, 128, 3));
+            mGrass = B.Lit(Color.white, 0.05f, 0, Tex.Noise("grass", new Color(0.32f, 0.50f, 0.20f), 0.2f, 128, 5), new Vector2(700, 700));
+        }
+
+        void SetupScene()
+        {
+            foreach (var c in FindObjectsByType<Camera>()) c.gameObject.SetActive(false);
+            foreach (var l in FindObjectsByType<Light>())
+                if (l.type == LightType.Directional) l.gameObject.SetActive(false);
+
+            var sunGo = new GameObject("Sun");
+            sunGo.transform.SetParent(transform, false);
+            sunGo.transform.rotation = Quaternion.Euler(48f, 155f, 0f);
+            var sun = sunGo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.6f;
+            sun.color = new Color(1f, 0.95f, 0.86f);
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.85f;
+            RenderSettings.sun = sun;
+
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.68f, 0.78f);
+            RenderSettings.ambientEquatorColor = new Color(0.58f, 0.57f, 0.54f);
+            RenderSettings.ambientGroundColor = new Color(0.38f, 0.35f, 0.31f);
+            RenderSettings.fog = false; // fog variants get stripped from builds
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = 200f;
+            RenderSettings.fogEndDistance = 950f;
+            RenderSettings.fogColor = new Color(0.74f, 0.82f, 0.90f);
+        }
+
+        void SpawnPlayer()
+        {
+            var p = new GameObject("Player");
+            p.transform.SetParent(transform, false);
+            p.AddComponent<CharacterController>();
+            var camGo = new GameObject("PlayerCamera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(p.transform, false);
+            camGo.transform.localPosition = new Vector3(0, 1.65f, 0);
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.08f; cam.farClipPlane = 1600f; cam.fieldOfView = 70f;
+            camGo.AddComponent<AudioListener>();
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.stopNaN = true;   // never let a bad pixel bloom into a white flare
+            data.renderPostProcessing = true;
+            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+
+            var pc = p.AddComponent<PlayerController>();
+            pc.spawnPos = new Vector3(EX - 26f, 0.4f, SW0 + 2.2f);
+            pc.spawnYaw = 80f;
+            pc.Respawn();
+            PlayerAvatar.Spawn(p.transform);
+            new GameObject("MainMenu").AddComponent<MainMenu>().transform.SetParent(transform, false);
+        }
+
+        string Where(Vector3 p)
+        {
+            int lv = p.y > 3 ? 1 : 0;
+            if (B.StadiumDist(L, p.x, p.z) < R - 0.3f)
+            {
+                if (p.x < -L) return lv == 0 ? "Hipermarket (Zemin Kat)" : "TeknoMarket (1. Kat)";
+                if (p.x > L) return lv == 0 ? "Çeşme Meydanı (Zemin Kat)" : "Yemek Katı (1. Kat)";
+                if (lv == 0 && p.z > 16f && Mathf.Abs(p.x - EX) < 5f) return "Ana Giriş";
+                return lv == 0 ? "Zemin Kat • Ana Koridor" : "1. Kat • Ana Koridor";
+            }
+            
+            return "Marmara Forum • Dış Alan";
+        }
+
+        void PLight(Vector3 p, float range, float intensity, Color? c = null)
+        {
+            var go = new GameObject("PointLight");
+            go.transform.SetParent(dyn, false);
+            go.transform.position = p;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.range = range;
+            l.intensity = intensity;
+            l.color = c ?? new Color(1f, 0.93f, 0.82f);
+            l.shadows = LightShadows.None;
+        }
+
+        // =================================================================== ground
+
+        static List<Vector2> StadiumPoly(float r)
+        {
+            var pts = B.StadiumPts(L, r, 24);
+            pts.RemoveAt(pts.Count - 1);
+            return pts;
+        }
+
+        void BuildGround()
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            g.name = "Grass";
+            g.transform.SetParent(stat, false);
+            g.transform.localScale = new Vector3(350, 1, 350);
+            g.GetComponent<MeshRenderer>().sharedMaterial = mGrass;
+
+            B.Prism(stat, "Paving", StadiumPoly(R + 3f), -0.2f, 0.03f, mPaving, mPaving);
+            B.Prism(stat, "EntrancePlaza", B.Rect(EX - 9f, R, EX + 13f, SW0), -0.2f, 0.15f, mPaving, mPaving);
+            B.Prism(stat, "GroundFloor", StadiumPoly(R - 0.05f), -0.2f, 0.06f, mTile, mTile);
+        }
+
+        // =================================================================== building shell
+
+        void FacadeSeg(Vector2 a, Vector2 b, float y0, float y1, string style, bool hedge = true)
+        {
+            Vector2 d = b - a; float len = d.magnitude; d /= len;
+            Vector2 n = new Vector2(-d.y, d.x);
+            var n3 = new Vector3(n.x, 0, n.y);
+            var mid = new Vector3((a.x + b.x) / 2, (y0 + y1) / 2, (a.y + b.y) / 2);
+            var rot = Quaternion.LookRotation(n3);
+            B.Box(stat, mid, new Vector3(len + 0.12f, y1 - y0, 0.6f), mInner, true, rot, "Facade");
+            bool shiny = style != "orange";
+            var skin = B.Lit(Color.white, shiny ? 0.6f : 0.2f, shiny ? 0.1f : 0f, Tex.FacadeStyle(style),
+                new Vector2(len / 12f, (y1 - y0) / H), new Vector2(0, y0 / H));
+            B.Quad(stat, mid + n3 * 0.305f, n3, new Vector2(len + 0.12f, y1 - y0), skin, "FacadeSkin");
+
+            if (!hedge) return;
+            var top = new Vector3(mid.x, H + 0.55f, mid.z) - n3 * 0.55f;
+            B.Box(stat, top, new Vector3(len + 0.1f, 1.1f, 1.3f), mHedge, false, rot, "Hedge");
+            for (float s = 1.2f; s < len; s += 2.6f)
+            {
+                Vector2 p = a + d * s;
+                float sc = Rnd(1.3f, 2.3f);
+                B.Sphere(stat, new Vector3(p.x, H + 1.0f, p.y) - n3 * Rnd(0.3f, 1.4f), new Vector3(sc, sc * 0.75f, sc), Rnd() < 0.5f ? mHedge : mLeaf, false, "Bush");
+            }
+            // ground level bushes outside
+            for (float s = 1.5f; s < len; s += 3.2f)
+            {
+                Vector2 p = a + d * s;
+                if (p.y > 0 && ((p.x > EX - 10f && p.x < EX + 14f) || (p.x > -14f && p.x < 0f))) continue;
+                float sc = Rnd(0.9f, 1.5f);
+                B.Sphere(stat, new Vector3(p.x, 0.35f, p.y) + n3 * Rnd(1.0f, 1.8f), new Vector3(sc, sc * 0.7f, sc), Rnd() < 0.5f ? mHedge : mLeaf, false, "Shrub");
+            }
+        }
+
+        void BuildShell()
+        {
+            // front: orange (left) -> grey glass with terracotta bands -> dark glass + entrance -> blue curtain wall (right)
+            // viewer (from the parking lot) sees, left -> right: orange (+x) ... glass ribbons ... dark glass + entrance ... blue (-x)
+            FacadeSeg(new Vector2(-L, R), new Vector2(EX - 4, R), 0, H, "drum");
+            FacadeSeg(new Vector2(EX - 4, R), new Vector2(EX + 4, R), 4.6f, H, "blue");
+            FacadeSeg(new Vector2(EX + 4, R), new Vector2(EX + 16, R), 0, H, "navy");
+            FacadeSeg(new Vector2(EX + 16, R), new Vector2(-10, R), 0, H, "band");
+            FacadeSeg(new Vector2(-10, R), new Vector2(0, R), 0, H, "orangeglass");
+            FacadeSeg(new Vector2(0, R), new Vector2(L, R), 0, H, "orange");
+
+            var pts = B.StadiumPts(L, R, 20);
+            for (int i = 1; i < pts.Count - 1; i++)
+            {
+                Vector2 a = pts[i], b = pts[i + 1], m = (a + b) * 0.5f;
+                string style = m.x < -L + 1f ? "drum" : "orange";
+                FacadeSeg(a, b, 0, H, style);
+            }
+            BuildRoofBlock();
+            BuildDrumEnd();
+        }
+
+        static IEnumerable<List<Vector2>> SlabPieces(float r)
+        {
+            yield return B.Rect(-L, VZ, L, r);
+            yield return B.Rect(-L, -r, L, -VZ);
+            yield return B.Rect(-L, -VZ, -VX, VZ);
+            yield return B.Rect(VX, -VZ, L, VZ);
+            yield return B.HalfDisk(-L, r, false);
+            yield return B.HalfDisk(L, r, true);
+        }
+
+        void BuildFloors()
+        {
+            foreach (var poly in SlabPieces(R - 0.3f)) B.Prism(stat, "Slab", poly, SLAB0, F1, mTile, mCeiling);
+            foreach (var poly in SlabPieces(R - 0.3f)) B.Prism(stat, "Roof", poly, ROOF0, ROOF1, mRoof, mCeiling);
+
+            // skylight over the atrium
+            B.Box(stat, new Vector3(0, ROOF1, 0), new Vector3(VX * 2, 0.05f, VZ * 2), B.Glass(new Color(0.8f, 0.92f, 1f), 0.15f), false, null, "Skylight", false);
+            for (float x = -VX; x <= VX + 0.01f; x += 5f)
+                B.Box(stat, new Vector3(x, ROOF1 - 0.1f, 0), new Vector3(0.2f, 0.3f, VZ * 2), mWhite, false, null, "SkyBeam");
+            B.Box(stat, new Vector3(0, ROOF1 - 0.1f, 0), new Vector3(VX * 2, 0.3f, 0.25f), mWhite, false, null, "SkyBeam");
+
+            // ceiling light panels in the corridors (both levels)
+            foreach (float y in new[] { SLAB0 - 0.02f, ROOF0 - 0.02f })
+                foreach (float z in new[] { -12.5f, 12.5f })
+                    for (float x = -42f; x <= 42f; x += 6f)
+                        B.Box(stat, new Vector3(x, y, z), new Vector3(3f, 0.03f, 0.6f), mLightPanel, false, null, "CeilingLight", false);
+
+            // corridor lights
+            foreach (float x in new[] { -36f, -18f, 0f, 18f, 36f })
+                foreach (float z in new[] { -12f, 12f })
+                {
+                    PLight(new Vector3(x, SLAB0 - 0.6f, z), 14f, 7f);
+                    PLight(new Vector3(x, ROOF0 - 0.7f, z), 14f, 7f);
+                }
+            foreach (float x in new[] { -30f, 0f, 30f })
+                PLight(new Vector3(x, 4.5f, 0f), 16f, 5f);
+        }
+
+        // =================================================================== shops
+
+        void BuildShops()
+        {
+            // shuffle shop list
+            for (int i = shops.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (shops[i], shops[j]) = (shops[j], shops[i]);
+            }
+            var full = new[] { -45f, -35f, -25f, -15f, -5f, 5f, 15f, 25f, 35f, 45f };
+            Row(full, -16f, -(R - 0.3f), 0);
+            Row(new[] { -45f, EX - 5f }, 16f, R - 0.3f, 0);
+            Row(new[] { EX + 5f, -15f, -5f, 5f, 15f, 25f, 35f, 45f }, 16f, R - 0.3f, 0);
+            Row(full, -16f, -(R - 0.3f), 1);
+            Row(full, 16f, R - 0.3f, 1);
+        }
+
+        void Row(float[] xs, float zF, float zB, int lv)
+        {
+            float s = Mathf.Sign(zB - zF);
+            float y0 = lv == 0 ? 0.06f : F1;
+            float h = (lv == 0 ? SLAB0 : ROOF0) - y0;
+            float depth = Mathf.Abs(zB - zF);
+            foreach (var xb in xs)
+                B.Box(stat, new Vector3(xb, y0 + h / 2, (zF + zB) / 2 - s * 0.15f), new Vector3(0.3f, h, depth + 0.3f), mInner, true, null, "ShopWall");
+            for (int i = 0; i < xs.Length - 1; i++)
+                Shop(xs[i], xs[i + 1], zF, zB, lv, shops[shopIdx++ % shops.Count]);
+        }
+
+        Material FloorMat(string type)
+        {
+            switch (type)
+            {
+                case "moda": return B.Lit(new Color(0.80f, 0.66f, 0.50f), 0.5f);
+                case "tekno": return B.Lit(new Color(0.95f, 0.95f, 0.96f), 0.8f);
+                case "kafe": return B.Lit(new Color(0.45f, 0.31f, 0.20f), 0.4f);
+                case "kitap": return B.Lit(new Color(0.62f, 0.45f, 0.30f), 0.35f);
+                case "oyuncak": return B.Lit(new Color(0.55f, 0.75f, 0.92f), 0.3f);
+                case "kozmetik": return B.Lit(new Color(0.97f, 0.94f, 0.95f), 0.85f);
+                default: return B.Lit(new Color(0.55f, 0.56f, 0.58f), 0.5f);
+            }
+        }
+
+        Material ProductMat(string kind, float len, int seed)
+        {
+            return B.Lit(Color.white, 0.2f, 0f, Tex.Products(kind, seed), new Vector2(Mathf.Max(1, Mathf.Round(len / 3f)), 1));
+        }
+
+        void Shop(float x0, float x1, float zF, float zB, int lv, ShopInfo info)
+        {
+            float y0 = lv == 0 ? 0.06f : F1;
+            float h = (lv == 0 ? SLAB0 : ROOF0) - y0;
+            float s = Mathf.Sign(zB - zF), w = x1 - x0, depth = Mathf.Abs(zB - zF);
+            Vector3 P(float u, float d, float yy) => new Vector3(x0 + u, y0 + yy, zF + s * d);
+            var toCorr = new Vector3(0, 0, -s);
+            int seed = shopIdx * 7 + 3;
+
+            MallHUD.Zones.Add(new Zone
+            {
+                name = $"{info.name} ({(lv == 0 ? "Zemin Kat" : "1. Kat")})",
+                rect = Rect.MinMaxRect(x0, Mathf.Min(zF, zB), x1, Mathf.Max(zF, zB)),
+                level = lv
+            });
+
+            // floor + storefront
+            B.Box(stat, P(w / 2, depth / 2, 0.005f), new Vector3(w - 0.3f, 0.012f, depth - 0.1f), FloorMat(info.type), false, null, "ShopFloor", false);
+            float gw = (w - 3f) / 2f - 0.15f;
+            B.Box(stat, P(0.15f + gw / 2, 0, 1.8f), new Vector3(gw, 3.6f, 0.06f), mGlass, true, null, "ShopGlass", false);
+            B.Box(stat, P(w - 0.15f - gw / 2, 0, 1.8f), new Vector3(gw, 3.6f, 0.06f), mGlass, true, null, "ShopGlass", false);
+            B.Box(stat, P(0.15f + gw / 2, 0, 0.06f), new Vector3(gw, 0.12f, 0.12f), mMetal, false, null, "Sill");
+            B.Box(stat, P(w - 0.15f - gw / 2, 0, 0.06f), new Vector3(gw, 0.12f, 0.12f), mMetal, false, null, "Sill");
+            B.Box(stat, P(w / 2 - 1.5f, 0, 1.8f), new Vector3(0.12f, 3.6f, 0.12f), mMetal, true, null, "Post");
+            B.Box(stat, P(w / 2 + 1.5f, 0, 1.8f), new Vector3(0.12f, 3.6f, 0.12f), mMetal, true, null, "Post");
+            float fh = h - 3.6f;
+            B.Box(stat, P(w / 2, 0, 3.6f + fh / 2), new Vector3(w, fh, 0.3f), mFascia, true, null, "Fascia");
+            B.Sign(stat, info.name, P(w / 2, -0.17f, 3.6f + fh / 2), toCorr, w - 1.4f, Mathf.Min(1.25f, fh - 0.3f),
+                new Color(0.08f, 0.08f, 0.1f, 1f), info.color);
+
+            // lighting
+            PLight(P(w / 2, depth * 0.45f, h - 0.7f), 11f, 6f, new Color(1f, 0.95f, 0.86f));
+            B.Box(stat, P(w / 2, depth * 0.3f, h - 0.02f), new Vector3(w - 2f, 0.03f, 0.7f), mLightPanel, false, null, "ShopLight", false);
+            B.Box(stat, P(w / 2, depth * 0.7f, h - 0.02f), new Vector3(w - 2f, 0.03f, 0.7f), mLightPanel, false, null, "ShopLight", false);
+
+            string t = info.type;
+            var accent = B.Lit(info.color * 0.85f, 0.4f);
+
+            // wall shelving
+            if (t != "tekno")
+            {
+                string kind = t == "kafe" ? "kafe" : t;
+                B.Box(stat, P(w / 2, depth - 0.7f, 1.35f), new Vector3(w - 1f, 2.7f, 0.6f), ProductMat(kind, w - 1f, seed), true, null, "Shelf");
+                if (t != "kafe")
+                {
+                    B.Box(stat, P(0.45f, depth / 2 + 0.5f, 1.35f), new Vector3(0.6f, 2.7f, 7f), ProductMat(kind, 7f, seed + 1), true, null, "Shelf");
+                    B.Box(stat, P(w - 0.45f, depth / 2 + 0.5f, 1.35f), new Vector3(0.6f, 2.7f, 7f), ProductMat(kind, 7f, seed + 2), true, null, "Shelf");
+                }
+            }
+
+            switch (t)
+            {
+                case "moda":
+                    foreach (float u in new[] { 3.3f, 6.7f })
+                    {
+                        var cm = B.Lit(Color.white, 0.1f, 0, Tex.Clothes(seed + (int)u), new Vector2(2, 1));
+                        B.Box(stat, P(u, 7.5f, 1.15f), new Vector3(0.45f, 1.3f, 3.5f), cm, true, null, "Rack");
+                        B.Box(stat, P(u, 7.5f, 1.85f), new Vector3(0.05f, 0.05f, 3.7f), mMetal, false, null, "Bar");
+                    }
+                    foreach (float u in new[] { 2.0f, w - 2.0f })
+                    {
+                        B.Cyl(stat, P(u, 1.4f, 0.03f), 0.3f, 0.06f, mDark, false);
+                        B.Cyl(stat, P(u, 1.4f, 0.75f), 0.2f, 1.3f, accent, true);
+                        B.Sphere(stat, P(u, 1.4f, 1.55f), Vector3.one * 0.26f, mWhite);
+                    }
+                    break;
+                case "tekno":
+                    B.Box(stat, P(w / 2, depth - 0.55f, 1.6f), new Vector3(w - 1f, 3f, 0.3f), mDark, true, null, "ScreenWall");
+                    var scr = B.Box(stat, P(w / 2, depth - 0.75f, 1.75f), new Vector3(w - 2f, 2.2f, 0.05f), B.Unlit(Color.white, Tex.Screen(seed), null, true), false, null, "Screen", false);
+                    scr.transform.SetParent(dyn, true);
+                    scr.AddComponent<TexScroll>();
+                    B.Box(stat, P(0.45f, depth / 2 + 0.5f, 1.35f), new Vector3(0.6f, 2.7f, 7f), ProductMat("tekno", 7f, seed + 1), true, null, "Shelf");
+                    B.Box(stat, P(w - 0.45f, depth / 2 + 0.5f, 1.35f), new Vector3(0.6f, 2.7f, 7f), ProductMat("tekno", 7f, seed + 2), true, null, "Shelf");
+                    foreach (float u in new[] { 3.2f, 6.8f })
+                    {
+                        B.Box(stat, P(u, 6.5f, 0.45f), new Vector3(1.6f, 0.9f, 3.2f), mWhite, true, null, "Table");
+                        B.Box(stat, P(u, 6.5f, 0.91f), new Vector3(1.5f, 0.02f, 3.1f), ProductMat("tekno", 3f, seed + 5), false, null, "Devices", false);
+                    }
+                    break;
+                case "kafe":
+                    B.Box(stat, P(w / 2, depth - 3.2f, 0.55f), new Vector3(w - 2.5f, 1.1f, 0.9f), mWoodDark, true, null, "Counter");
+                    B.Box(stat, P(w / 2, depth - 3.2f, 1.12f), new Vector3(w - 2.4f, 0.05f, 1.0f), mStone, false, null, "CounterTop");
+                    B.Box(stat, P(w / 2 - 2f, depth - 3.2f, 1.35f), new Vector3(0.8f, 0.45f, 0.5f), mMetal, false, null, "CoffeeMachine");
+                    foreach (var pos in new[] { new Vector2(2.5f, 3.5f), new Vector2(7.5f, 3.5f), new Vector2(5f, 6.8f), new Vector2(2.5f, 9f), new Vector2(7.5f, 9f) })
+                    {
+                        B.Cyl(stat, P(pos.x, pos.y, 0.75f), 0.5f, 0.04f, mWhite, false);
+                        B.Cyl(stat, P(pos.x, pos.y, 0.37f), 0.06f, 0.74f, mDark, true);
+                        B.Cyl(stat, P(pos.x - 0.75f, pos.y, 0.25f), 0.22f, 0.5f, accent, true);
+                        B.Cyl(stat, P(pos.x + 0.75f, pos.y, 0.25f), 0.22f, 0.5f, accent, true);
+                    }
+                    break;
+                case "kitap":
+                    foreach (float u in new[] { 3.5f, 6.5f })
+                        B.Box(stat, P(u, 7f, 0.9f), new Vector3(0.6f, 1.8f, 5f), ProductMat("kitap", 5f, seed + (int)u), true, null, "BookShelf");
+                    B.Box(stat, P(w / 2, 2.2f, 0.45f), new Vector3(2.2f, 0.9f, 1.2f), mWood, true, null, "Table");
+                    break;
+                case "oyuncak":
+                    B.Cyl(stat, P(w / 2, 7f, 0.2f), 1.7f, 0.4f, accent, true);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        var col = B.Lit(Color.HSVToRGB(Rnd(), 0.8f, 0.95f), 0.5f);
+                        float a = i * 0.7f, rr = Rnd(0.2f, 1.3f);
+                        var pp = P(w / 2 + Mathf.Cos(a) * rr, 7f + Mathf.Sin(a) * rr, 0.4f);
+                        float sz = Rnd(0.3f, 0.7f);
+                        if (i % 2 == 0) B.Box(stat, pp + Vector3.up * sz / 2, Vector3.one * sz, col, false, Quaternion.Euler(0, Rnd(0, 90), 0), "Toy");
+                        else B.Sphere(stat, pp + Vector3.up * sz / 2, Vector3.one * sz, col, false, "Ball");
+                    }
+                    B.Sphere(stat, P(2f, 2f, 0.9f), Vector3.one * 1.2f, B.Lit(new Color(0.9f, 0.3f, 0.3f), 0.6f), false, "BigBall");
+                    break;
+                case "kozmetik":
+                    foreach (float u in new[] { 3f, 7f })
+                    {
+                        B.Box(stat, P(u, 7f, 0.5f), new Vector3(1.4f, 1f, 3f), mWhite, true, null, "Island");
+                        B.Box(stat, P(u, 7f, 1.01f), new Vector3(1.3f, 0.02f, 2.9f), ProductMat("kozmetik", 3f, seed + 9), false, null, "IslandTop", false);
+                    }
+                    break;
+                default: // ayakkabi
+                    B.Box(stat, P(w / 2, 7.5f, 0.25f), new Vector3(3.2f, 0.45f, 0.9f), accent, true, null, "Bench");
+                    B.Box(stat, P(w / 2, 3.5f, 0.4f), new Vector3(2.2f, 0.8f, 1f), mWhite, true, null, "Display");
+                    B.Box(stat, P(w / 2, 3.5f, 0.81f), new Vector3(2.1f, 0.02f, 0.9f), ProductMat("ayakkabi", 2f, seed + 4), false, null, "DisplayTop", false);
+                    break;
+            }
+        }
+
+        // =================================================================== anchor areas (round ends)
+
+        void AnchorWall(int lv, string name, Color signCol)
+        {
+            float y0 = lv == 0 ? 0.06f : F1;
+            float h = (lv == 0 ? SLAB0 : ROOF0) - y0;
+            float x = -L;
+            B.Box(stat, new Vector3(x, y0 + h / 2, -10.5f), new Vector3(0.4f, h, 11f), mInner, true, null, "AnchorWall");
+            B.Box(stat, new Vector3(x, y0 + h / 2, 10.5f), new Vector3(0.4f, h, 11f), mInner, true, null, "AnchorWall");
+            B.Box(stat, new Vector3(x, y0 + 4.3f + (h - 4.3f) / 2, 0), new Vector3(0.4f, h - 4.3f, 10f), mFascia, true, null, "AnchorLintel");
+            B.Sign(stat, name, new Vector3(x + 0.25f, y0 + 4.3f + (h - 4.3f) / 2, 0), Vector3.right, 9.5f, Mathf.Min(1.6f, h - 4.6f), new Color(0.08f, 0.08f, 0.1f), signCol);
+            // glass entrance frame
+            B.Box(stat, new Vector3(x, y0 + 2.15f, -5f), new Vector3(0.3f, 4.3f, 0.3f), mMetal, true);
+            B.Box(stat, new Vector3(x, y0 + 2.15f, 5f), new Vector3(0.3f, 4.3f, 0.3f), mMetal, true);
+            MallHUD.Zones.Add(new Zone { name = name + (lv == 0 ? " (Zemin Kat)" : " (1. Kat)"), rect = Rect.MinMaxRect(-L - R, -R, -L, R), level = lv });
+        }
+
+        void BuildAnchors()
+        {
+            // ---- left ground: hypermarket
+            AnchorWall(0, "HİPERMARKET", new Color(0.35f, 0.6f, 1f));
+            float[] shelfX = { -51f, -56f, -61f, -66f };
+            for (int i = 0; i < shelfX.Length; i++)
+            {
+                float x = shelfX[i];
+                float halfLen = Mathf.Min(10f, Mathf.Sqrt(Mathf.Max(0, 27f * 27f - (x + L) * (x + L))) - 1f);
+                B.Box(stat, new Vector3(x, 1.16f, 0), new Vector3(1.4f, 2.2f, halfLen * 2), ProductMat("market", halfLen * 2, 40 + i), true, null, "MarketShelf");
+                B.Sign(stat, new[] { "MEYVE & SEBZE", "TEMEL GIDA", "İÇECEK", "TEMİZLİK" }[i], new Vector3(x, 3.4f, 0), Vector3.right, 4f, 0.7f, new Color(0.1f, 0.3f, 0.7f), Color.white);
+                B.Sign(stat, new[] { "MEYVE & SEBZE", "TEMEL GIDA", "İÇECEK", "TEMİZLİK" }[i], new Vector3(x - 0.02f, 3.4f, 0), Vector3.left, 4f, 0.7f, new Color(0.1f, 0.3f, 0.7f), Color.white);
+            }
+            foreach (float z in new[] { -12f, -8f, 8f, 12f })
+            {
+                B.Box(stat, new Vector3(-48.3f, 0.5f, z), new Vector3(0.9f, 0.9f, 2.6f), mWhite, true, null, "Checkout");
+                B.Box(stat, new Vector3(-48.3f, 0.96f, z), new Vector3(0.6f, 0.04f, 2.4f), mDark, false, null, "Belt");
+                B.Box(stat, new Vector3(-48.3f, 1.3f, z + 1.1f), new Vector3(0.3f, 0.3f, 0.05f), mDark, false, null, "Register");
+            }
+            // fruit stands
+            for (int i = 0; i < 4; i++)
+            {
+                var col = B.Lit(Color.HSVToRGB(new[] { 0.02f, 0.1f, 0.25f, 0.15f }[i], 0.85f, 0.85f), 0.5f);
+                var p = new Vector3(-70f, 0.06f, -6f + i * 4f);
+                B.Box(stat, p + Vector3.up * 0.4f, new Vector3(2f, 0.8f, 2.6f), mWood, true, null, "FruitStand");
+                for (int k = 0; k < 6; k++)
+                    B.Sphere(stat, p + new Vector3(Rnd(-0.7f, 0.7f), 0.85f, Rnd(-1f, 1f)), Vector3.one * 0.35f, col, false, "Fruit");
+            }
+            PLight(new Vector3(-55f, 4.5f, -8f), 16f, 8f, Color.white);
+            PLight(new Vector3(-55f, 4.5f, 8f), 16f, 8f, Color.white);
+            PLight(new Vector3(-67f, 4.5f, 0f), 16f, 8f, Color.white);
+            for (float x = -50f; x >= -68f; x -= 6f)
+                B.Box(stat, new Vector3(x, SLAB0 - 0.03f, 0), new Vector3(0.6f, 0.03f, 18f), mLightPanel, false, null, "MarketLight", false);
+
+            // ---- left 1st floor: electronics
+            AnchorWall(1, "TEKNOMARKET", new Color(1f, 0.35f, 0.3f));
+            foreach (float x in new[] { -52f, -60f })
+                foreach (float z in new[] { -8f, 0f, 8f })
+                {
+                    B.Box(stat, new Vector3(x, F1 + 0.45f, z), new Vector3(2.5f, 0.9f, 4f), mWhite, true, null, "TechTable");
+                    B.Box(stat, new Vector3(x, F1 + 0.91f, z), new Vector3(2.4f, 0.02f, 3.9f), ProductMat("tekno", 4f, (int)(x * z)), false, null, "Devices", false);
+                }
+            for (int i = 0; i < 6; i++)
+            {
+                float a = Mathf.Deg2Rad * (135f + i * 18f);
+                var p = new Vector3(-L + 27.5f * Mathf.Cos(a), F1 + 2.6f, 27.5f * Mathf.Sin(a));
+                var toC = new Vector3(-L, p.y, 0) - p; toC.y = 0;
+                var tv = B.Box(dyn, p, new Vector3(4.2f, 2.4f, 0.06f), B.Unlit(Color.white, Tex.Screen(i + 20), null, true), false, Quaternion.LookRotation(toC), "TV", false);
+                tv.AddComponent<TexScroll>().speed = new Vector2(0.2f + i * 0.03f, 0.05f);
+                B.Box(stat, p - toC.normalized * 0.08f, new Vector3(4.5f, 2.7f, 0.1f), mDark, false, Quaternion.LookRotation(toC), "TVFrame");
+            }
+            PLight(new Vector3(-56f, ROOF0 - 1f, -6f), 16f, 8f, Color.white);
+            PLight(new Vector3(-56f, ROOF0 - 1f, 6f), 16f, 8f, Color.white);
+
+            // ---- right ground: fountain plaza
+            var fc = new Vector3(63f, 0.06f, 0f);
+            B.Cyl(stat, fc + Vector3.up * 0.35f, 5f, 0.7f, mStone, true, null, "FountainBasin");
+            B.Cyl(stat, fc + Vector3.up * 0.62f, 4.7f, 0.05f, mWater, false, null, "Water", false);
+            B.Cyl(stat, fc + Vector3.up * 1.2f, 0.5f, 2.4f, mStone, true, null, "FountainColumn");
+            B.Cyl(stat, fc + Vector3.up * 2.4f, 1.6f, 0.25f, mStone, false, null, "FountainBowl");
+            var jet = B.Cyl(dyn, fc + Vector3.up * 3.3f, 0.25f, 1.8f, mWater, false, null, "Jet", false);
+            jet.AddComponent<Pulse>().amount = 0.25f;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4;
+                var j = B.Cyl(dyn, fc + new Vector3(Mathf.Cos(a) * 3.6f, 1.1f, Mathf.Sin(a) * 3.6f), 0.08f, 1.0f, mWater, false, null, "Jet", false);
+                j.AddComponent<Pulse>().amount = 0.35f;
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float a = Mathf.PI / 4 + i * Mathf.PI / 2;
+                var p = fc + new Vector3(Mathf.Cos(a) * 9f, 0, Mathf.Sin(a) * 9f);
+                Bench(stat, p, Quaternion.LookRotation(fc - p));
+                Planter(stat, fc + new Vector3(Mathf.Cos(a + 0.4f) * 12f, 0, Mathf.Sin(a + 0.4f) * 12f), 1.3f);
+            }
+            PLight(new Vector3(63f, 4.6f, 0f), 18f, 8f);
+            PLight(new Vector3(52f, 4.6f, -10f), 14f, 6f);
+            PLight(new Vector3(52f, 4.6f, 10f), 14f, 6f);
+
+            // ---- right 1st floor: food court
+            string[] food = { "Döner Ustası", "Pizza Fırını", "Burger Durağı", "Köfteci", "Tatlıcı", "Çay Bahçesi" };
+            for (int i = 0; i < 6; i++)
+            {
+                float a = Mathf.Deg2Rad * (-60f + i * 24f);
+                var p = new Vector3(L + 25.5f * Mathf.Cos(a), F1, 25.5f * Mathf.Sin(a));
+                var toC = new Vector3(L, F1, 0) - p; toC.y = 0; toC.Normalize();
+                var rot = Quaternion.LookRotation(toC);
+                var col = Color.HSVToRGB(i / 6f, 0.75f, 0.95f);
+                B.Box(stat, p + Vector3.up * 0.55f, new Vector3(6f, 1.1f, 1f), B.Lit(col * 0.8f, 0.5f), true, rot, "FoodCounter");
+                B.Box(stat, p + Vector3.up * 1.12f, new Vector3(6.1f, 0.05f, 1.1f), mStone, false, rot, "FoodCounterTop");
+                B.Box(stat, p - toC * 1.6f + Vector3.up * 2f, new Vector3(6.5f, 4f, 0.3f), mFascia, true, rot, "FoodBack");
+                B.Sign(stat, food[i], p - toC * 1.4f + Vector3.up * 3.3f, toC, 6f, 1.1f, new Color(0.08f, 0.08f, 0.1f), col);
+                B.Box(stat, p - toC * 1.42f + Vector3.up * 2.0f, new Vector3(5f, 1.1f, 0.03f), B.Unlit(Color.white, Tex.Screen(i + 40)), false, rot, "Menu", false);
+                PLight(p + toC * 1.5f + Vector3.up * 4.5f, 10f, 5f);
+            }
+            for (float x = 52f; x <= 66f; x += 4.6f)
+                for (float z = -12f; z <= 12f; z += 4.6f)
+                {
+                    if (B.StadiumDist(L, x, z) > 20.5f) continue;
+                    var p = new Vector3(x, F1, z);
+                    B.Cyl(stat, p + Vector3.up * 0.75f, 0.6f, 0.05f, mWhite, false);
+                    B.Cyl(stat, p + Vector3.up * 0.37f, 0.07f, 0.74f, mDark, true);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float a = k * Mathf.PI / 2;
+                        B.Box(stat, p + new Vector3(Mathf.Cos(a) * 0.95f, 0.24f, Mathf.Sin(a) * 0.95f), new Vector3(0.45f, 0.48f, 0.45f), mWood, true, null, "Chair");
+                    }
+                }
+            PLight(new Vector3(58f, ROOF0 - 1f, 0f), 18f, 8f);
+            MallHUD.Zones.Add(new Zone { name = "Yemek Katı (1. Kat)", rect = Rect.MinMaxRect(L, -R, L + R, R), level = 1 });
+        }
+
+        void Bench(Transform parent, Vector3 p, Quaternion rot)
+        {
+            B.Box(parent, p + Vector3.up * 0.45f, new Vector3(2f, 0.1f, 0.6f), mWood, true, rot, "Bench");
+            B.Box(parent, p + Vector3.up * 0.2f + rot * new Vector3(-0.8f, 0, 0), new Vector3(0.1f, 0.4f, 0.5f), mDark, false, rot);
+            B.Box(parent, p + Vector3.up * 0.2f + rot * new Vector3(0.8f, 0, 0), new Vector3(0.1f, 0.4f, 0.5f), mDark, false, rot);
+        }
+
+        void Planter(Transform parent, Vector3 p, float size)
+        {
+            B.Box(parent, p + Vector3.up * 0.35f, new Vector3(size * 2, 0.7f, size * 2), mStone, true, null, "Planter");
+            B.Box(parent, p + Vector3.up * 0.71f, new Vector3(size * 2 - 0.2f, 0.02f, size * 2 - 0.2f), B.Lit(new Color(0.25f, 0.18f, 0.12f), 0.05f), false);
+            B.Cyl(parent, p + Vector3.up * 1.7f, 0.12f, 2f, mTrunk, false);
+            B.Sphere(parent, p + Vector3.up * 3f, new Vector3(2.2f, 1.8f, 2.2f) * size * 0.8f, mLeaf, false, "Foliage");
+        }
+
+        // =================================================================== atrium
+
+        void Railing(Vector2 a, Vector2 b, float y)
+        {
+            Vector2 d = b - a; float len = d.magnitude;
+            var mid = new Vector3((a.x + b.x) / 2, y, (a.y + b.y) / 2);
+            var rot = Quaternion.LookRotation(new Vector3(-d.y, 0, d.x));
+            B.Box(stat, mid + Vector3.up * 0.55f, new Vector3(len, 1.1f, 0.05f), mGlass, true, rot, "RailGlass", false);
+            B.Box(stat, mid + Vector3.up * 1.12f, new Vector3(len, 0.07f, 0.12f), mRail, false, rot, "Handrail");
+            B.Box(stat, mid - Vector3.up * 0.3f, new Vector3(len, 0.6f, 0.08f), mWhite, false, rot, "SlabEdge");
+        }
+
+        void BuildAtrium()
+        {
+            Railing(new Vector2(-VX, VZ), new Vector2(-21f, VZ), F1);
+            Railing(new Vector2(-19f, VZ), new Vector2(VX, VZ), F1);
+            Railing(new Vector2(-VX, -VZ), new Vector2(19f, -VZ), F1);
+            Railing(new Vector2(21f, -VZ), new Vector2(VX, -VZ), F1);
+            Railing(new Vector2(-VX, -VZ), new Vector2(-VX, VZ), F1);
+            Railing(new Vector2(VX, -VZ), new Vector2(VX, VZ), F1);
+
+            // info desk
+            B.Cyl(stat, new Vector3(0, 0.6f, 0), 1.6f, 1.1f, mWhite, true, null, "InfoDesk");
+            B.Cyl(stat, new Vector3(0, 1.17f, 0), 1.7f, 0.06f, mWoodDark, false);
+            B.Sign(stat, "DANIŞMA", new Vector3(0, 2.4f, 1.0f), Vector3.forward, 3f, 0.7f, new Color(0.85f, 0.33f, 0.18f), Color.white);
+            B.Sign(stat, "DANIŞMA", new Vector3(0, 2.4f, -1.0f), Vector3.back, 3f, 0.7f, new Color(0.85f, 0.33f, 0.18f), Color.white);
+            B.Box(stat, new Vector3(0, 1.8f, 0), new Vector3(0.08f, 1.3f, 0.08f), mMetal, false);
+
+            foreach (float x in new[] { -32f, -9f, 9f, 32f }) Planter(stat, new Vector3(x, 0.06f, 0), 1.4f);
+            Bench(stat, new Vector3(-13f, 0.06f, 4.5f), Quaternion.identity);
+            Bench(stat, new Vector3(13f, 0.06f, 4.5f), Quaternion.identity);
+            Bench(stat, new Vector3(-27f, 0.06f, -4.5f), Quaternion.identity);
+            Bench(stat, new Vector3(27f, 0.06f, 4.5f), Quaternion.identity);
+
+            // hanging banners
+            void Banner(float x, string text, Color c)
+            {
+                B.Sign(stat, text, new Vector3(x, 9.4f, 0.03f), Vector3.forward, 9f, 2.2f, c, Color.white);
+                B.Sign(stat, text, new Vector3(x, 9.4f, -0.03f), Vector3.back, 9f, 2.2f, c, Color.white);
+                B.Box(stat, new Vector3(x - 4f, 11.4f, 0), new Vector3(0.03f, 1.8f, 0.03f), mDark, false);
+                B.Box(stat, new Vector3(x + 4f, 11.4f, 0), new Vector3(0.03f, 1.8f, 0.03f), mDark, false);
+            }
+            Banner(0f, "HOŞ GELDİNİZ", new Color(0.85f, 0.33f, 0.18f));
+            Banner(-28f, "BÜYÜK İNDİRİM %50", new Color(0.8f, 0.1f, 0.25f));
+            Banner(28f, "YENİ SEZON", new Color(0.12f, 0.35f, 0.7f));
+        }
+
+        void BuildEscalator(float x, float zLow, float zHigh, bool up)
+        {
+            float dz = zHigh - zLow, dir = Mathf.Sign(dz), run = Mathf.Abs(dz);
+            float len = Mathf.Sqrt(run * run + F1 * F1);
+            var g = new GameObject(up ? "Escalator Up" : "Escalator Down").transform;
+            g.SetParent(dyn, false);
+            g.position = new Vector3(x, F1 / 2, (zLow + zHigh) / 2);
+            g.rotation = Quaternion.LookRotation(new Vector3(0, F1, dz).normalized, Vector3.up);
+
+            var stepMat = new Material(B.Lit(Color.white, 0.5f, 0.4f, Tex.Steps(), new Vector2(1, len / 0.4f)));
+            B.Box(g, new Vector3(0, -0.15f, 0), new Vector3(1.6f, 0.3f, len), stepMat, true, null, "Steps");
+            foreach (float sx in new[] { -0.86f, 0.86f })
+            {
+                B.Box(g, new Vector3(sx, 0.55f, 0), new Vector3(0.05f, 1.0f, len), mGlass, true, null, "Balustrade", false);
+                B.Box(g, new Vector3(sx, 1.07f, 0.15f), new Vector3(0.09f, 0.08f, len + 0.6f), mDark, false, null, "Handrail");
+                B.Box(g, new Vector3(sx, -0.1f, 0), new Vector3(0.12f, 0.35f, len), mMetal, false, null, "Skirt");
+            }
+            B.Box(g, new Vector3(0, -0.75f, 0), new Vector3(1.95f, 0.9f, len), mMetal, false, null, "Truss");
+            // block walking underneath + landing plate
+            B.Box(stat, new Vector3(x, 1.05f, zLow + dir * run * 0.675f), new Vector3(1.95f, 2.1f, run * 0.65f), mMetal, true, null, "EscBase");
+            B.Box(stat, new Vector3(x, 0.08f, zLow - dir * 0.8f), new Vector3(1.9f, 0.04f, 1.6f), mMetal, false, null, "Landing");
+            B.Sign(stat, up ? "▲ 1. KAT" : "▼ ZEMİN KAT", new Vector3(x, 2.6f, zLow - dir * 0.3f), new Vector3(0, 0, -dir), 1.8f, 0.45f, new Color(0.1f, 0.1f, 0.12f), Color.white);
+
+            var esc = g.gameObject.AddComponent<Escalator>();
+            esc.x0 = x - 0.8f; esc.x1 = x + 0.8f; esc.zLow = zLow; esc.zHigh = zHigh; esc.rise = F1;
+            esc.goesUp = up; esc.stepMat = stepMat;
+        }
+
+        // =================================================================== entrance + facade signs
+
+        void BuildEntrance()
+        {
+            BuildCanopy();
+
+            // automatic sliding doors
+            var doors = new GameObject("Doors").transform;
+            doors.SetParent(dyn, false);
+            doors.position = new Vector3(EX, 0, R + 0.42f);
+            var glass = B.Glass(new Color(0.7f, 0.85f, 0.95f), 0.3f);
+            Transform Panel(float x)
+            {
+                var p = new GameObject("DoorPanel").transform;
+                p.SetParent(doors, false);
+                p.localPosition = new Vector3(x, 0, 0);
+                B.Box(p, new Vector3(0, 2.25f, 0), new Vector3(3.95f, 4.4f, 0.05f), glass, false, null, "DoorGlass", false);
+                B.Box(p, new Vector3(0, 0.05f, 0), new Vector3(4f, 0.1f, 0.1f), mMetal, false);
+                B.Box(p, new Vector3(0, 4.45f, 0), new Vector3(4f, 0.1f, 0.1f), mMetal, false);
+                B.Box(p, new Vector3(-1.95f, 2.25f, 0), new Vector3(0.08f, 4.4f, 0.1f), mMetal, false);
+                B.Box(p, new Vector3(1.95f, 2.25f, 0), new Vector3(0.08f, 4.4f, 0.1f), mMetal, false);
+                return p;
+            }
+            var sd = doors.gameObject.AddComponent<SlidingDoor>();
+            sd.left = Panel(-2f); sd.right = Panel(2f);
+            sd.leftClosed = new Vector3(-2f, 0, 0); sd.rightClosed = new Vector3(2f, 0, 0);
+            sd.openOffset = new Vector3(3.8f, 0, 0);
+            B.Box(stat, new Vector3(EX, 4.55f, R + 0.42f), new Vector3(8.4f, 0.15f, 0.25f), mMetal, false, null, "DoorHeader");
+
+        }
+
+        /// <summary>Small lobby behind the main doors; walking through its inner doors takes you into the mall.</summary>
+        void BuildEntranceVestibule()
+        {
+            float z0 = R - 6f, z1 = R + 0.3f;
+            B.Box(stat, new Vector3(EX - 4.2f, 2.3f, (z0 + z1) / 2), new Vector3(0.3f, 4.6f, z1 - z0), mInner, true, null, "VestibuleWall");
+            B.Box(stat, new Vector3(EX + 4.2f, 2.3f, (z0 + z1) / 2), new Vector3(0.3f, 4.6f, z1 - z0), mInner, true, null, "VestibuleWall");
+            B.Box(stat, new Vector3(EX, 4.65f, (z0 + z1) / 2), new Vector3(8.7f, 0.3f, z1 - z0), mCeiling, true, null, "VestibuleCeiling");
+            B.Box(stat, new Vector3(EX, 2.3f, z0), new Vector3(8.7f, 4.6f, 0.3f), mInner, true, null, "VestibuleBack");
+            B.Box(stat, new Vector3(EX, 4.48f, (z0 + z1) / 2), new Vector3(5f, 0.03f, 0.8f), mLightPanel, false, null, "VestibuleLight", false);
+            // inner glass doors (always look open onto a bright mall) + welcome sign
+            B.Box(stat, new Vector3(EX, 2.2f, z0 + 0.2f), new Vector3(5f, 4.2f, 0.05f), B.Unlit(new Color(0.96f, 0.93f, 0.86f)), false, null, "MallGlow", false);
+            B.Box(stat, new Vector3(EX - 2.6f, 2.2f, z0 + 0.25f), new Vector3(0.12f, 4.4f, 0.12f), mMetal, false);
+            B.Box(stat, new Vector3(EX + 2.6f, 2.2f, z0 + 0.25f), new Vector3(0.12f, 4.4f, 0.12f), mMetal, false);
+            B.Sign(stat, "MARMARA FORUM'A HOŞ GELDİNİZ", new Vector3(EX, 4.1f, z0 + 0.3f), Vector3.forward, 6f, 0.5f, new Color(0.12f, 0.13f, 0.16f), new Color(0.95f, 0.55f, 0.2f));
+            PLight(new Vector3(EX, 4f, (z0 + z1) / 2), 9f, 4f);
+            var portal = new GameObject("EnterPortal").AddComponent<MallPortal>();
+            portal.transform.SetParent(dyn, false);
+            portal.area = new Bounds(new Vector3(EX, 1.5f, z0 + 1.6f), new Vector3(8f, 4f, 2.4f));
+            portal.target = InteriorSpawn; portal.targetYaw = 0f;
+        }
+
+        // ---- the rounded +x end rises above the roof line: the white bands sweep up and a round roof disc overhangs (street view)
+        void BuildCrown()
+        {
+            const float EH = 4.5f;
+            float E(float a) => a > 65f ? EH * Mathf.SmoothStep(0f, 1f, (90f - a) / 25f) : (a < -60f ? EH * Mathf.SmoothStep(0f, 1f, (a + 90f) / 30f) : EH);
+            var mat = B.DoubleSided(B.Lit(Color.white, 0.3f, 0, Tex.Facade(false)));
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            float rr = R + 0.3f, y0 = H - 0.75f; int n = 0;
+            for (float a = 90f; a >= -90f; a -= 2f, n++)
+            {
+                var d = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), 0, Mathf.Sin(a * Mathf.Deg2Rad));
+                var p = new Vector3(L, 0, 0) + d * rr; float y1 = H + E(a) - 0.01f;
+                v.Add(new Vector3(p.x, y0, p.z)); v.Add(new Vector3(p.x, y1, p.z));
+                float u = (90f - a) * Mathf.Deg2Rad * rr / 12f;
+                uv.Add(new Vector2(u, (y0 - E(a)) / 14f)); uv.Add(new Vector2(u, 1f));   // the white top band rides up with the wall
+                if (n > 0) { int k = (n - 1) * 2; tri.AddRange(new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 }); }
+            }
+            var mesh = new Mesh { name = "Crown" };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var go = new GameObject("Crown"); go.transform.SetParent(stat, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            // overhanging round roof disc over the fully raised part
+            var poly = new List<Vector2> { new Vector2(L, 0) };
+            for (float a = -60f; a <= 65f; a += 5f) poly.Add(new Vector2(L, 0) + new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad)) * (R + 1.6f));
+            B.Prism(stat, "CrownRoof", poly, H + EH - 0.1f, H + EH + 0.35f, mRoof, mWhite, 0.25f, false);
+            for (float a = -55f; a <= 60f; a += 9f)
+            {
+                var d = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), 0, Mathf.Sin(a * Mathf.Deg2Rad));
+                B.Sphere(stat, new Vector3(L, H + EH + 0.7f, 0) + d * (R - 1.5f), new Vector3(2.6f, 1.2f, 2.2f), mHedge, false, "CrownGreen");
+            }
+            B.Cyl(stat, new Vector3(L + 8f, H + EH + 2.5f, -4f), 0.06f, 5f, mMetal, false, null, "CrownMast", false);
+        }
+
+        // ---- the -x end: bronze mesh-clad drum over a blue glass band, railing on top, sitting on a grass slope with trees
+        void BuildDrumEnd()
+        {
+            var rail = B.Lit(new Color(0.75f, 0.76f, 0.78f), 0.5f, 0.7f);
+            var grass = B.Lit(Color.white, 0.05f, 0, Tex.Noise("grass", new Color(0.32f, 0.50f, 0.20f), 0.2f, 128, 5));
+            var c = new Vector3(-L, 0, 0);
+            const float da = 4f;
+            for (float a = 90f; a < 270f; a += da)
+            {
+                float am = (a + da / 2) * Mathf.Deg2Rad;
+                var dir = new Vector3(Mathf.Cos(am), 0, Mathf.Sin(am));
+                var rot = Quaternion.LookRotation(dir);
+                // grass slope around the base (smooth: tilted slabs from the facade down to the ground)
+                if (a < 250f)
+                {
+                    float r0 = R + 0.2f, r1 = dir.z > 0.05f ? Mathf.Min(R + 9f, 35f / dir.z) : R + 9f, h0 = Mathf.Min(3.2f, (r1 - r0) * 0.55f);
+                    float len = Mathf.Sqrt((r1 - r0) * (r1 - r0) + h0 * h0);
+                    var mid = c + dir * ((r0 + r1) / 2) + Vector3.up * (h0 / 2);
+                    var srot = Quaternion.LookRotation(dir * (r1 - r0) - Vector3.up * h0, Vector3.up);
+                    B.Box(stat, mid - (srot * Vector3.up) * 0.5f, new Vector3((r1 + 0.5f) * da * Mathf.Deg2Rad + 0.1f, 1f, len), grass, true, srot, "DrumSlope");
+                    if (Mathf.Repeat(a, 12f) < 0.1f) Tree(c + dir * Mathf.Lerp(r0 + 1f, r1 - 1f, Rnd()) + Vector3.up * 0.8f, Rnd(1.1f, 1.6f));
+                    if (Mathf.Repeat(a, 8f) < 0.1f)
+                        B.Box(stat, c + dir * (r1 + 0.6f) + Vector3.up * 0.5f, new Vector3((r1 + 0.6f) * da * Mathf.Deg2Rad * 2f, 1.0f, 1.3f), mHedge, false, rot, "DrumHedge");
+                }
+            }
+            BuildDrumTower(rail);
+            // banner pole on the slope
+            var bp = new Vector3(-L - 6f, 0, R + 6.5f);
+            B.Cyl(stat, bp + Vector3.up * 5f, 0.12f, 10f, mMetal, true, null, "BannerPole");
+            B.Box(stat, bp + new Vector3(0.6f, 6f, 0.15f), new Vector3(1.4f, 3.2f, 0.04f), B.Lit(Color.white, 0.3f, 0, Tex.Screen(7)), false, null, "Banner");
+            // dense hedge + trees along the sidewalk in front of the drum and the entrance's right side
+            for (float x = -L - 8f; x < EX - 9f; x += 3f)
+                B.Box(stat, new Vector3(x, 0.75f, SW0 - 2.2f), new Vector3(3.1f, 1.2f, 1.6f), mHedge, false, null, "FrontHedge");
+        }
+
+        // ---- the tall round drum: a slightly flaring bronze-mesh cylinder rising well above the mall roof,
+        //      glass band under it, white soffit, roof disc and a fine railing around the top (street view)
+        const float DR0 = R + 0.35f, DR1 = R + 2.6f, DY0 = 5f, DY1 = 24f;
+        void BuildDrumTower(Material rail)
+        {
+            var c = new Vector2(-L, 0);
+            var mesh = B.DoubleSided(B.Lit(Color.white, 0.45f, 0.35f, Tex.BronzeMesh()));
+            float Rad(float y) => Mathf.Lerp(DR0, DR1, (y - DY0) / (DY1 - DY0));
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            const int segs = 120; float circ = 2 * Mathf.PI * DR1;
+            for (int i = 0; i <= segs; i++)
+            {
+                float a = i / (float)segs * Mathf.PI * 2f;
+                var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                // inside the main building the drum only starts above the roof, so it never cuts the interior
+                bool overMall = (c + d * DR1).x > -L + 0.5f;
+                float y0 = overMall ? ROOF1 : DY0;
+                var b = c + d * Rad(y0); var t = c + d * DR1;
+                v.Add(new Vector3(b.x, y0, b.y)); v.Add(new Vector3(t.x, DY1, t.y));
+                float u = i / (float)segs * circ / 4f;
+                uv.Add(new Vector2(u, y0 / 4f)); uv.Add(new Vector2(u, DY1 / 4f));
+                if (i < segs) { int k = i * 2; tri.AddRange(new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 }); }
+            }
+            var m = new Mesh { name = "DrumTower" };
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            var go = new GameObject("DrumTower"); go.transform.SetParent(stat, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mesh;
+            go.AddComponent<MeshCollider>().sharedMesh = m;
+
+            // roof disc + white top band
+            var disc = new List<Vector2>();
+            for (int i = 0; i < 48; i++) { float a = i / 48f * Mathf.PI * 2f; disc.Add(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (DR1 - 0.05f)); }
+            B.Prism(stat, "DrumRoof", disc, DY1 - 0.4f, DY1 - 0.1f, mRoof, mWhite, 0.25f, false);
+            // white soffit where the glass band meets the drum (outside part only)
+            var inn = new List<Vector2>(); var outr = new List<Vector2>();
+            for (float a = 90f; a <= 270f; a += 3f)
+            {
+                var d = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
+                inn.Add(c + d * (R - 0.05f)); outr.Add(c + d * (DR0 + 0.05f));
+            }
+            B.Strip(stat, "DrumSoffit", outr, inn, DY0, mWhite, 0.2f);
+            B.Strip(stat, "DrumSoffitTop", inn, outr, DY0 + 0.02f, mWhite, 0.2f);
+            // railing around the top: dense thin posts + two rails
+            const float da = 2f;
+            for (float a = 0; a < 360f; a += da)
+            {
+                float am = (a + da / 2) * Mathf.Deg2Rad;
+                var dir = new Vector3(Mathf.Cos(am), 0, Mathf.Sin(am));
+                var rot = Quaternion.LookRotation(dir);
+                var rp = new Vector3(c.x, 0, c.y) + dir * (DR1 - 0.15f);
+                float seg = (DR1 - 0.15f) * da * Mathf.Deg2Rad + 0.03f;
+                B.Box(stat, rp + Vector3.up * (DY1 + 1.3f), new Vector3(seg, 0.07f, 0.07f), rail, false, rot, "DrumRail", false);
+                B.Box(stat, rp + Vector3.up * (DY1 + 0.6f), new Vector3(seg, 0.05f, 0.05f), rail, false, rot, "DrumRail", false);
+                for (int k = 0; k < 3; k++)
+                    B.Box(stat, rp + Vector3.up * (DY1 + 0.65f) + rot * Vector3.right * ((k - 1) * seg / 3f), new Vector3(0.035f, 1.3f, 0.035f), rail, false, rot, "DrumRailPost", false);
+            }
+            // a mast on the roof
+            B.Cyl(stat, new Vector3(c.x + 4f, DY1 + 3f, c.y), 0.08f, 6f, mMetal, false, null, "RoofMast", false);
+        }
+
+        // ---- flat glass + steel canopy over the entrance, reaching out over the sidewalk (as in street view)
+        void BuildCanopy()
+        {
+            float x0 = EX - 9f, x1 = EX + 9f, zIn = R + 0.35f, zOut = R + 7.5f, yIn = 5.3f, yOut = 4.6f;
+            var steel = B.Lit(new Color(0.55f, 0.58f, 0.62f), 0.6f, 0.8f);
+            var cGlass = B.Glass(new Color(0.8f, 0.9f, 0.95f), 0.3f);
+            float run = zOut - zIn, drop = yIn - yOut, slope = Mathf.Sqrt(run * run + drop * drop);
+            var rot = Quaternion.LookRotation(new Vector3(0, -drop, run).normalized);
+            var mid = new Vector3(EX, (yIn + yOut) / 2, (zIn + zOut) / 2);
+            B.Box(stat, mid, new Vector3(x1 - x0, 0.35f, slope), mWhite, false, rot, "CanopySlab");
+            for (float x = x0; x <= x1 + 0.01f; x += 2.25f)
+                B.Box(stat, new Vector3(x, mid.y - 0.12f, mid.z), new Vector3(0.14f, 0.28f, slope), steel, false, rot, "CanopyBeam");
+            B.Box(stat, new Vector3(EX, yOut - 0.1f, zOut), new Vector3(x1 - x0 + 0.2f, 0.4f, 0.25f), steel, false, null, "CanopyFascia");
+            B.Box(stat, new Vector3(EX, yIn - 0.1f, zIn + 0.1f), new Vector3(x1 - x0, 0.3f, 0.2f), steel, false, null, "CanopyWallBeam");
+            foreach (float x in new[] { x0 + 1f, EX, x1 - 1f })
+            {
+                var a = new Vector3(x, 8.6f, R + 0.35f); var b = new Vector3(x, yOut + 0.1f, zOut - 0.3f);
+                B.Box(stat, (a + b) / 2, new Vector3(0.06f, 0.06f, (b - a).magnitude), steel, false, Quaternion.LookRotation(b - a), "TieRod");
+            }
+            for (float x = EX - 6f; x <= EX + 6.01f; x += 1.5f)
+                if (Mathf.Abs(x - EX) > 4.2f) B.Box(stat, new Vector3(x, 2.2f, R + 0.42f), new Vector3(0.08f, 4.4f, 0.12f), steel, false, null, "Mullion");
+            B.Box(stat, new Vector3(EX - 5.1f, 2.2f, R + 0.4f), new Vector3(1.8f, 4.4f, 0.05f), cGlass, true, null, "SideGlass", false);
+            B.Box(stat, new Vector3(EX + 5.1f, 2.2f, R + 0.4f), new Vector3(1.8f, 4.4f, 0.05f), cGlass, true, null, "SideGlass", false);
+            B.Sign(stat, "marmara forum", new Vector3(EX, yOut - 0.1f, zOut + 0.14f), Vector3.forward, 6f, 0.36f, new Color(0, 0, 0, 0), Color.white, true, 30);
+            PLight(new Vector3(EX, 4.2f, R + 4f), 12f, 5f);
+            B.Cyl(stat, new Vector3(EX + 11f, 7f, SW0 + 1f), 0.16f, 14f, mDark, true, null, "TallLamp");
+            B.Box(stat, new Vector3(EX + 11f, 13.9f, SW0 + 1f), new Vector3(0.5f, 0.25f, 1.6f), B.Unlit(new Color(1f, 0.96f, 0.85f)), false, null, "TallLampHead", false);
+        }
+
+        // ---- bronze glass block on the roof with greenery (behind the logo)
+        void BuildRoofBlock()
+        {
+            float x0 = -40f, x1 = -8f, zBack = 2f, zFront = R - 2.2f, y0 = ROOF1, y1 = 21.5f;
+            var bronzeBody = B.Lit(new Color(0.25f, 0.2f, 0.15f), 0.6f, 0.2f);
+            B.Box(stat, new Vector3((x0 + x1) / 2, (y0 + y1) / 2, (zBack + zFront) / 2), new Vector3(x1 - x0, y1 - y0, zFront - zBack), bronzeBody, true, null, "BronzeBlock");
+            var skinF = B.Lit(Color.white, 0.75f, 0.25f, Tex.Bronze(), new Vector2((x1 - x0) / 6f, (y1 - y0) / 6f));
+            var skinS = B.Lit(Color.white, 0.75f, 0.25f, Tex.Bronze(), new Vector2((zFront - zBack) / 6f, (y1 - y0) / 6f));
+            B.Quad(stat, new Vector3((x0 + x1) / 2, (y0 + y1) / 2, zFront + 0.02f), Vector3.forward, new Vector2(x1 - x0, y1 - y0), skinF, "BronzeSkin");
+            B.Quad(stat, new Vector3(x1 + 0.02f, (y0 + y1) / 2, (zBack + zFront) / 2), Vector3.right, new Vector2(zFront - zBack, y1 - y0), skinS, "BronzeSkin");
+            B.Quad(stat, new Vector3(x0 - 0.02f, (y0 + y1) / 2, (zBack + zFront) / 2), Vector3.left, new Vector2(zFront - zBack, y1 - y0), skinS, "BronzeSkin");
+            B.Box(stat, new Vector3((x0 + x1) / 2, y1 + 0.15f, (zBack + zFront) / 2), new Vector3(x1 - x0 + 0.3f, 0.3f, zFront - zBack + 0.3f), mWhite, false, null, "BronzeCap");
+            // greenery on top
+            for (float x = x0 + 1f; x < x1; x += 2.4f)
+                for (float z = zBack + 1f; z < zFront; z += 4f)
+                {
+                    float sc = Rnd(1.6f, 3f);
+                    B.Sphere(stat, new Vector3(x + Rnd(-0.6f, 0.6f), y1 + 0.6f + sc * 0.25f, z + Rnd(-1f, 1f)), new Vector3(sc, sc * 0.8f, sc), Rnd() < 0.5f ? mHedge : mLeaf, false, "RoofBush");
+                }
+            // small greenery tier on the left part of the roof (lower, like the photo)
+            for (float x = -4f; x < 40f; x += 2.8f)
+            {
+                float sc = Rnd(1.5f, 2.6f);
+                B.Sphere(stat, new Vector3(x, H + 1.3f, R - Rnd(2f, 4f)), new Vector3(sc, sc * 0.9f, sc), Rnd() < 0.5f ? mHedge : mLeaf, false, "RoofBush");
+            }
+        }
+
+        // ---- 8 pointed decorative star (gold outer, blue inner) facing +z
+        void Star(Vector3 pos, float size, Transform parent = null)
+        {
+            parent = parent ? parent : stat;
+            List<Vector2> StarPoly(float ro, float ri, int pts)
+            {
+                var l = new List<Vector2>();
+                for (int i = 0; i < pts * 2; i++)
+                {
+                    float a = Mathf.PI / 2 + i * Mathf.PI / pts;
+                    float r = i % 2 == 0 ? ro : ri;
+                    l.Add(new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r));
+                }
+                return l;
+            }
+            var gold = B.Lit(new Color(0.95f, 0.72f, 0.22f), 0.8f, 0.9f);
+            var blue = B.Unlit(new Color(0.25f, 0.65f, 1f));
+            var g1 = B.Prism(parent, "StarGold", StarPoly(size, size * 0.42f, 8), 0f, 0.12f, gold, gold, 1f, false);
+            g1.transform.localPosition = pos;
+            g1.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            var g2 = B.Prism(parent, "StarBlue", StarPoly(size * 0.68f, size * 0.3f, 8), 0f, 0.12f, blue, blue, 1f, false);
+            g2.transform.localPosition = pos + new Vector3(0, 0, 0.08f);
+            g2.transform.localRotation = Quaternion.Euler(90, 0, 0) * Quaternion.Euler(0, 22.5f, 0);
+            var g3 = B.Prism(parent, "StarCore", StarPoly(size * 0.22f, size * 0.1f, 4), 0f, 0.12f, B.Unlit(Color.white), B.Unlit(Color.white), 1f, false);
+            g3.transform.localPosition = pos + new Vector3(0, 0, 0.16f);
+            g3.transform.localRotation = Quaternion.Euler(90, 0, 0);
+        }
+
+        void BuildMainLogoAndStars(float zf)
+        {
+            // big "marmara forum" logo on the dark glass above the entrance
+            var light = new Color(0.86f, 0.89f, 0.93f);
+            var navyTxt = new Color(0.12f, 0.2f, 0.36f);
+            B.Cyl(stat, new Vector3(EX + 4.6f, 11.6f, zf + 0.02f), 1.35f, 0.14f, B.Lit(new Color(0.08f, 0.55f, 0.85f), 0.7f), false, Quaternion.Euler(90, 0, 0), "MainLogo");
+            Star(new Vector3(EX + 4.6f, 11.6f, zf + 0.1f), 1.0f);
+            B.Sign(stat, "marmara", new Vector3(EX + 0.4f, 12.2f, zf), Vector3.forward, 6f, 1.0f, new Color(0, 0, 0, 0), navyTxt, false, 90);
+            B.Sign(stat, "FORUM", new Vector3(EX + 0.4f, 11.0f, zf), Vector3.forward, 6f, 1.4f, new Color(0, 0, 0, 0), navyTxt, true, 130);
+
+            // decorative stars on the facade
+            var stars = new (float x, float y, float s)[]
+            {
+                (-6f, 8.4f, 1.1f), (-3f, 6.0f, 1.3f), (-8.5f, 6.4f, 1.6f),
+            };
+            foreach (var st in stars) Star(new Vector3(st.x, st.y, zf + 0.05f), st.s);
+            // a couple on the round corner (blue glass part)
+            foreach (float deg in new float[0])
+            {
+                float a = deg * Mathf.Deg2Rad;
+                var p = new Vector3(-L + (R + 0.4f) * Mathf.Cos(a), 9.5f, (R + 0.4f) * Mathf.Sin(a));
+                var holder = new GameObject("StarHolder").transform;
+                holder.SetParent(stat, false);
+                holder.position = p;
+                holder.rotation = Quaternion.LookRotation(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)));
+                Star(Vector3.zero, 1.4f, holder);
+            }
+        }
+
+        void BuildFacadeSigns()
+        {
+            float zf = R + 0.33f;
+            var navy = new Color(0.12f, 0.2f, 0.42f);
+            // logo on the orange part: blue circle with star, then the name (reads left->right for the viewer)
+            B.Cyl(stat, new Vector3(21f, 9.1f, zf), 1.45f, 0.12f, B.Lit(new Color(0.1f, 0.5f, 0.8f), 0.6f), false, Quaternion.Euler(90, 0, 0), "Logo");
+            Star(new Vector3(21f, 9.1f, zf + 0.08f), 1.1f);
+            B.Sign(stat, "marmara", new Vector3(12.5f, 9.85f, zf), Vector3.forward, 14f, 1.4f, new Color(0, 0, 0, 0), navy, false, 130);
+            B.Sign(stat, "FORUM", new Vector3(12.5f, 8.55f, zf), Vector3.forward, 14f, 1.6f, new Color(0, 0, 0, 0), navy, true, 160);
+            B.Sign(stat, "KAFE", new Vector3(31f, 9.2f, zf), Vector3.forward, 4f, 0.8f, new Color(0, 0, 0, 0), navy, true, 70);
+            B.Box(stat, new Vector3(26.5f, 9.2f, zf), new Vector3(2.6f, 0.7f, 0.1f), mWhite, false, null, "SmallSign");
+
+            // red electronics sign: top-left for the viewer
+            B.Box(stat, new Vector3(39f, 12.2f, zf), new Vector3(9.2f, 1.9f, 0.15f), B.Lit(new Color(0.85f, 0.05f, 0.08f), 0.4f), false, null, "SignBox");
+            B.Sign(stat, "MEGAMARKET", new Vector3(39f, 12.2f, zf + 0.09f), Vector3.forward, 8.6f, 1.6f, new Color(0, 0, 0, 0), Color.white, true, 120);
+
+            B.Sign(stat, "TRENDY   NOVA", new Vector3(26f, 12.2f, zf), Vector3.forward, 13f, 1.4f, new Color(0, 0, 0, 0), new Color(0.82f, 0.12f, 0.15f), true, 130);
+            // roll-up loading door at ground level near the +x end
+            B.Box(stat, new Vector3(41f, 1.8f, zf), new Vector3(5f, 3.4f, 0.1f), B.Lit(new Color(0.55f, 0.56f, 0.58f), 0.4f, 0.5f, Tex.Steps()), false, null, "LoadingDoor");
+            // hypermarket text + "S A" dots under the logo
+            B.Sign(stat, "HİPERMARKET", new Vector3(16f, 5.55f, zf), Vector3.forward, 16f, 2.3f, new Color(0, 0, 0, 0), new Color(0.12f, 0.28f, 0.72f), true, 180);
+            B.Cyl(stat, new Vector3(4.6f, 5.55f, zf), 1.0f, 0.1f, B.Lit(new Color(0.12f, 0.28f, 0.72f), 0.6f), false, Quaternion.Euler(90, 0, 0), "Dot");
+            B.Cyl(stat, new Vector3(2.2f, 5.55f, zf), 1.0f, 0.1f, B.Lit(new Color(0.12f, 0.28f, 0.72f), 0.6f), false, Quaternion.Euler(90, 0, 0), "Dot");
+            B.Sign(stat, "S", new Vector3(4.6f, 5.55f, zf + 0.07f), Vector3.forward, 1.6f, 1.6f, new Color(0, 0, 0, 0), Color.white, true, 120);
+            B.Sign(stat, "A", new Vector3(2.2f, 5.55f, zf + 0.07f), Vector3.forward, 1.6f, 1.6f, new Color(0, 0, 0, 0), Color.white, true, 120);
+
+            // store names on the orange part with glass ribbons
+            B.Sign(stat, "BUTİK   MODA   SPOR", new Vector3(-5f, 7.3f, zf), Vector3.forward, 9f, 0.55f, new Color(0, 0, 0, 0), new Color(0.75f, 0.12f, 0.12f), true, 50);
+
+            BuildMainLogoAndStars(zf);
+
+            // back + sides
+            B.Sign(stat, "marmara FORUM", new Vector3(0, 9.1f, -zf), Vector3.back, 26f, 2.6f, new Color(0, 0, 0, 0), navy, true, 220);
+            foreach (var cs in new[] { (46f, "marmara", 11.2f, 0f), (40f, "forum", 9.8f, 0f), (62f, "A", 7.6f, 1f), (56f, "S", 7.4f, 1f) })
+            {
+                float ang = cs.Item1 * Mathf.Deg2Rad; var d = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang));
+                var cp = new Vector3(L, cs.Item3, 0) + d * (R + 0.35f);
+                if (cs.Item4 > 0)
+                {
+                    B.Cyl(stat, cp, 1.25f, 0.12f, B.Lit(new Color(0.12f, 0.28f, 0.72f), 0.6f), false, Quaternion.LookRotation(d) * Quaternion.Euler(90, 0, 0), "Dot");
+                    B.Sign(stat, cs.Item2, cp + d * 0.08f, d, 2f, 2f, new Color(0, 0, 0, 0), Color.white, true, 150);
+                }
+                else B.Sign(stat, cs.Item2, cp, d, 9f, 1.5f, new Color(0, 0, 0, 0), Color.white, false, 140);
+            }
+            B.Sign(stat, "marmara FORUM", new Vector3(-L - R - 0.33f, 9.1f, 0), Vector3.left, 22f, 2.4f, new Color(0, 0, 0, 0), navy, true, 200);
+        }
+
+        // =================================================================== roads, parking, cars
+
+        Transform Car(Transform parent, Vector3 pos, float yaw, Color col, bool collider)
+        {
+            var g = new GameObject("Car").transform;
+            g.SetParent(parent, false);
+            g.localPosition = pos;
+            g.localRotation = Quaternion.Euler(0, yaw, 0);
+            B.Box(g, new Vector3(0, 0.62f, 0), new Vector3(1.8f, 0.62f, 4.2f), B.Lit(col, 0.75f, 0.5f), collider, null, "Body");
+            B.Box(g, new Vector3(0, 1.17f, -0.2f), new Vector3(1.6f, 0.52f, 2.2f), mCarGlass, false, null, "Cabin");
+            B.Box(g, new Vector3(0, 1.44f, -0.2f), new Vector3(1.5f, 0.04f, 2.0f), B.Lit(col, 0.75f, 0.5f), false, null, "RoofTop");
+            foreach (float sx in new[] { -0.82f, 0.82f })
+            {
+                foreach (float sz in new[] { -1.35f, 1.35f })
+                    B.Cyl(g, new Vector3(sx, 0.36f, sz), 0.36f, 0.26f, mTire, false, Quaternion.Euler(0, 0, 90), "Wheel");
+                B.Box(g, new Vector3(sx * 0.85f, 0.7f, 2.11f), new Vector3(0.35f, 0.15f, 0.03f), B.Unlit(new Color(1f, 0.98f, 0.85f)), false, null, "HeadLight", false);
+                B.Box(g, new Vector3(sx * 0.85f, 0.75f, -2.11f), new Vector3(0.35f, 0.12f, 0.03f), B.Unlit(new Color(0.8f, 0.05f, 0.05f)), false, null, "TailLight", false);
+            }
+            return g;
+        }
+
+        static readonly Color[] carColors =
+        {
+            new Color(0.9f,0.9f,0.9f), new Color(0.1f,0.1f,0.1f), new Color(0.55f,0.57f,0.6f), new Color(0.7f,0.08f,0.08f),
+            new Color(0.1f,0.25f,0.55f), new Color(0.95f,0.95f,0.95f), new Color(0.3f,0.32f,0.35f), new Color(0.8f,0.65f,0.2f),
+        };
+
+        void BuildRoadsAndParking()
+        {
+            BuildAvenue();
+            BuildEmbankment();
+            BuildEastEnd();
+        }
+
+        // ---------------------------------------------------------------------------------------------
+        // Koşuyolu Cd. runs right in front of the mall: landscaping/slope -> wide sidewalk -> 3 lanes ->
+        // wide median with railings -> 3 lanes -> far sidewalk.
+        static readonly float JunctionX = L + Mathf.Cos(59f * Mathf.Deg2Rad) * (R + 0.35f);   // under the "S A" letters
+        const float SW0 = 36f, AV0 = 40f, AV1 = 51f, AV2 = 66f, AV3 = 77f, XB = EX + 10f;
+
+        void Chunked(string name, float x0, float x1, float z0, float z1, float y1, Material top, Material side, float uv)
+        {
+            for (float x = x0; x < x1; x += 50f)
+                B.Prism(stat, name, B.Rect(x, z0, Mathf.Min(x + 50f, x1), z1), -0.3f, y1, top, side, uv);
+        }
+
+        void BuildAvenue()
+        {
+            var kerb = B.Lit(new Color(0.72f, 0.72f, 0.70f), 0.2f);
+            var grassTop = B.Lit(Color.white, 0.05f, 0, Tex.Noise("grass", new Color(0.32f, 0.50f, 0.20f), 0.2f, 128, 5));
+            Chunked("Sidewalk", -400f, L + Mathf.Sqrt((SX1 - L) * (SX1 - L) - SW0 * SW0) + 0.5f, SW0, AV0, 0.15f, mPaving, kerb, 0.25f);
+            Chunked("Sidewalk", L + Mathf.Sqrt((SX2 - L + 4f) * (SX2 - L + 4f) - 38f * 38f), 400f, SW0, AV0, 0.15f, mPaving, kerb, 0.25f);
+            Chunked("SidewalkFar", -400f, 400f, AV3, AV3 + 4.4f, 0.15f, mPaving, kerb, 0.25f);
+            Chunked("Avenue", -400f, 400f, AV0, AV3, 0.04f, mAsphalt, mAsphalt, 0.1f);
+            // staggered (S-shaped) crossing: near half at EX, far half at XB; a railed path zig-zags through the median
+            float zm = (AV1 + AV2) / 2, hw = 2.5f, hp = 1.5f;
+            float sg = Mathf.Sign(XB - EX), XL = Mathf.Min(EX, XB), XR = Mathf.Max(EX, XB);
+            List<Vector2> RR(float xa, float za, float xb, float zb) => B.Rect(Mathf.Min(xa, xb), Mathf.Min(za, zb), Mathf.Max(xa, xb), Mathf.Max(za, zb));
+            Chunked("Median", -400f, XL - hw, AV1, AV2, 0.2f, grassTop, kerb, 0.2f);
+            // junction with İsmail Erez Blv.: the median opens for turning traffic, then a crossing refuge
+            // crossing lines up with the "S A" letters on the curve, the median opening is at the side road's mouth
+            float JCX = JunctionX, JX1 = SX2 + 2f;
+            Chunked("Median", XR + hw, JCX - 2.5f, AV1, AV2, 0.2f, grassTop, kerb, 0.2f);
+            B.Prism(stat, "Refuge", B.Rect(JCX - 2.5f, AV1, JCX + 2.5f, AV2), -0.3f, 0.15f, mPaving, kerb);
+            B.Cyl(stat, new Vector3(JCX + 2.5f, 0.075f, zm), (AV2 - AV1) / 2, 0.15f, mPaving, true, null, "RefugeNose");
+            B.Cyl(stat, new Vector3(JX1, 0.1f, zm), (AV2 - AV1) / 2, 0.2f, grassTop, true, null, "MedianNose");
+            Chunked("Median", JX1, 400f, AV1, AV2, 0.2f, grassTop, kerb, 0.2f);
+            B.Prism(stat, "Median", RR(EX + sg * hw, AV1, XB + sg * hw, zm - hp), -0.3f, 0.2f, grassTop, kerb, 0.2f);
+            B.Prism(stat, "Median", RR(EX - sg * hw, zm + hp, XB - sg * hw, AV2), -0.3f, 0.2f, grassTop, kerb, 0.2f);
+            B.Prism(stat, "Refuge", RR(EX - hw, AV1, EX + hw, zm - hp), -0.3f, 0.15f, mPaving, kerb);
+            B.Prism(stat, "Refuge", RR(XL - hw, zm - hp, XR + hw, zm + hp), -0.3f, 0.15f, mPaving, kerb);
+            B.Prism(stat, "Refuge", RR(XB - hw, zm + hp, XB + hw, AV2), -0.3f, 0.15f, mPaving, kerb);
+
+            // lane markings (3 lanes each way)
+            foreach (float z in new[] { AV0 + 3.33f, AV0 + 6.66f, AV2 + 3.33f, AV2 + 6.66f })
+                for (float x = -398f; x < 398f; x += 9f)
+                {
+                    if (Mathf.Abs(x - (z < AV1 ? EX : XB)) < 7f || Mathf.Abs(x - JunctionX) < 6f) continue;
+                    B.Box(stat, new Vector3(x, 0.05f, z), new Vector3(3f, 0.01f, 0.15f), mLine, false, null, "LaneDash", false);
+                }
+            foreach (float z in new[] { AV0 + 0.35f, AV1 - 0.35f, AV2 + 0.35f, AV3 - 0.35f })
+                for (float x = -395f; x < 395f; x += 50f)
+                    B.Box(stat, new Vector3(x + 25f, 0.05f, z), new Vector3(49.9f, 0.01f, 0.15f), mLine, false, null, "EdgeLine", false);
+
+            // pedestrian crossing: white blocks with red paint between them, stop lines
+            var redPaint = B.Lit(new Color(0.62f, 0.22f, 0.2f), 0.15f);
+            foreach (var cw3 in new[] { new Vector3(AV0, AV1, EX), new Vector3(AV2, AV3, XB), new Vector3(AV0, AV1, JunctionX), new Vector3(AV2, AV3, JunctionX) })
+            {
+                var cw = new Vector2(cw3.x, cw3.y); float cx = cw3.z;
+                if (Mathf.Abs(cx - JunctionX) < 0.1f)
+                {
+                    // signalised junction crossing: two dashed white lines (street view), no zebra blocks
+                    foreach (float ox in new[] { -2.2f, 2.2f })
+                        for (float z = cw.x + 0.3f; z < cw.y - 0.3f; z += 1.0f)
+                            B.Box(stat, new Vector3(cx + ox, 0.052f, z + 0.25f), new Vector3(0.25f, 0.01f, 0.5f), mLine, false, null, "CrossDash", false);
+                    B.Box(stat, new Vector3(cx - 3.6f, 0.05f, (cw.x + cw.y) / 2), new Vector3(0.4f, 0.01f, cw.y - cw.x - 0.4f), mLine, false, null, "StopLine", false);
+                    continue;
+                }
+                B.Box(stat, new Vector3(cx, 0.045f, (cw.x + cw.y) / 2), new Vector3(5f, 0.01f, cw.y - cw.x - 0.2f), redPaint, false, null, "CrossingPaint", false);
+                for (float z = cw.x + 0.5f; z < cw.y - 0.3f; z += 1.0f)
+                {
+                    B.Box(stat, new Vector3(cx - 1.9f, 0.052f, z), new Vector3(1.2f, 0.01f, 0.5f), mLine, false, null, "Zebra", false);
+                    B.Box(stat, new Vector3(cx + 1.9f, 0.052f, z), new Vector3(1.2f, 0.01f, 0.5f), mLine, false, null, "Zebra", false);
+                }
+                B.Box(stat, new Vector3(cx - 4f, 0.05f, (cw.x + cw.y) / 2), new Vector3(0.4f, 0.01f, cw.y - cw.x - 0.4f), mLine, false, null, "StopLine", false);
+                B.Box(stat, new Vector3(cx + 4f, 0.05f, (cw.x + cw.y) / 2), new Vector3(0.4f, 0.01f, cw.y - cw.x - 0.4f), mLine, false, null, "StopLine", false);
+            }
+
+            // railings: both edges of the median and the far sidewalk (gaps at the crossing)
+            var rail = B.Lit(new Color(0.6f, 0.62f, 0.64f), 0.5f, 0.7f);
+            void RailLine(Vector3 p0, Vector3 p1)
+            {
+                var d = p1 - p0; float len = d.magnitude; if (len < 0.3f) return;
+                var dirN = d / len; var rot = Quaternion.LookRotation(Vector3.Cross(Vector3.up, dirN));
+                var mid = (p0 + p1) / 2;
+                B.Box(stat, mid + Vector3.up * 1.1f, new Vector3(len, 0.06f, 0.06f), rail, true, rot, "Railing");
+                B.Box(stat, mid + Vector3.up * 0.35f, new Vector3(len, 0.05f, 0.05f), rail, false, rot, "Railing");
+                for (float t = 0; t <= len + 0.01f; t += 2f)
+                    B.Box(stat, p0 + dirN * t + Vector3.up * 0.65f, new Vector3(0.06f, 1.0f, 0.06f), rail, false, rot, "RailPost");
+                for (float t = 0.12f; t < len; t += 0.14f)
+                    B.Box(stat, p0 + dirN * t + Vector3.up * 0.72f, new Vector3(0.02f, 0.72f, 0.02f), rail, false, rot, "RailBar", false);
+            }
+            Vector3 V(float x, float z) => new Vector3(x, 0.2f, z);
+            float zA = AV1 + 0.4f, zB = AV2 - 0.4f;
+            // the S path inside the median
+            float hs = sg * hw;
+            RailLine(V(EX + hs, zA), V(EX + hs, zm - hp)); RailLine(V(EX + hs, zm - hp), V(XB + hs, zm - hp));
+            RailLine(V(XB + hs, zm - hp), V(XB + hs, zB));
+            RailLine(V(EX - hs, zA), V(EX - hs, zm + hp)); RailLine(V(EX - hs, zm + hp), V(XB - hs, zm + hp));
+            RailLine(V(XB - hs, zm + hp), V(XB - hs, zB));
+
+            // traffic lights with long curved arms over the lanes (near sidewalk, median, far side)
+            TrafficLight(new Vector3(EX - sg * 5.5f, 0.15f, AV0 - 0.8f), 1f);
+            TrafficLight(new Vector3(XB + sg * 5.5f, 0.2f, AV2 - 0.9f), 1f);
+            TrafficLight(new Vector3(EX - sg * 5.5f, 0.2f, AV1 + 0.9f), -1f);
+            TrafficLight(new Vector3(XB + sg * 5.5f, 0.15f, AV3 + 0.8f), -1f);
+            // junction signals: on the median nose (both directions) and on the park side
+            TrafficLight(new Vector3(JunctionX + 3.2f, 0.15f, AV1 + 1.2f), -1f);
+            TrafficLight(new Vector3(JunctionX + 3.2f, 0.15f, AV2 - 1.2f), 1f);
+            TrafficLight(new Vector3(JunctionX + 5.5f, 0.15f, AV3 + 0.8f), -1f);
+            TrafficLight(new Vector3(JunctionX - 3.5f, 0.15f, AV0 - 0.8f), 1f);
+            var palm = new Vector3(JunctionX - 12f, 0.2f, (AV1 + AV2) / 2 + 2f);
+            B.Cyl(stat, palm + Vector3.up * 3.5f, 0.28f, 7f, mTrunk, true, null, "PalmTrunk");
+            for (int i = 0; i < 8; i++)
+                B.Box(stat, palm + Vector3.up * 7f + Quaternion.Euler(0, i * 45f, 0) * new Vector3(0, 0, 1.4f), new Vector3(0.5f, 0.08f, 3f), mLeaf, false,
+                    Quaternion.Euler(25f, i * 45f, 0), "PalmLeaf", false);
+            var fy = new Vector3(JunctionX - 9f, 0.15f, AV3 + 1.4f);
+            B.Cyl(stat, fy + Vector3.up * 1.7f, 0.05f, 3.4f, mMetal, true, null, "StreetSignPole");
+            B.Sign(stat, "Fildamı Yolu", fy + new Vector3(0, 3.3f, -0.05f), Vector3.back, 1.6f, 0.4f, new Color(0.75f, 0.12f, 0.12f), Color.white, true, 28);
+            var nt = new Vector3(JunctionX + 7f, 0.2f, AV1 + 1.4f);
+            B.Cyl(stat, nt + Vector3.up * 1.4f, 0.05f, 2.8f, mMetal, true, null, "SignPole");
+            B.Cyl(stat, nt + new Vector3(0, 2.7f, -0.05f), 0.35f, 0.04f, B.Lit(new Color(0.85f, 0.1f, 0.1f), 0.4f), false, Quaternion.Euler(90, 0, 0), "NoTurnSign");
+            B.Cyl(stat, nt + new Vector3(0, 2.7f, -0.08f), 0.28f, 0.04f, mWhite, false, Quaternion.Euler(90, 0, 0), "NoTurnSign");
+            // street name sign at the corner
+            var sn = new Vector3(SX2 + 0.7f, 0.15f, SW0 + 0.7f);
+            B.Cyl(stat, sn + Vector3.up * 1.5f, 0.05f, 3f, mMetal, true, null, "StreetSignPole");
+            B.Sign(stat, "İSMAİL EREZ BLV.", sn + new Vector3(0.04f, 2.9f, 0), Vector3.right, 1.8f, 0.35f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 30);
+            B.Sign(stat, "İSMAİL EREZ BLV.", sn + new Vector3(-0.04f, 2.9f, 0), Vector3.left, 1.8f, 0.35f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 30);
+
+            // trees on the median and the far side, lamps on sidewalk + median
+            for (float x = -200f; x <= 200f; x += 14f)
+            {
+                if ((x < Mathf.Min(EX, XB) - 8f || x > Mathf.Max(EX, XB) + 8f) && (x < JunctionX - 8f || x > SX2 + 8f))
+                {
+                    // wide grass median with two rows of big plane trees
+                    Tree(new Vector3(x + Rnd(-2f, 2f), 0.2f, AV1 + 3.5f + Rnd(-0.8f, 0.8f)), Rnd(1.6f, 2.2f));
+                    Tree(new Vector3(x + 7f + Rnd(-2f, 2f), 0.2f, AV2 - 3.5f + Rnd(-0.8f, 0.8f)), Rnd(1.6f, 2.2f));
+                }
+            }
+            for (float x = -180f; x <= 180f; x += 45f)
+            {
+                if (x > Mathf.Min(EX, XB) - 12f && x < Mathf.Max(EX, XB) + 12f) continue;
+                if (x > JunctionX - 10f && x < SX2 + 10f) continue;
+                var bp = new Vector3(x, 0.2f, (AV1 + AV2) / 2);
+                B.Box(stat, bp + Vector3.up * 0.9f, new Vector3(0.4f, 1.8f, 0.25f), mDark, true, null, "AdLeg");
+                B.Box(stat, bp + Vector3.up * 2.4f, new Vector3(1.4f, 2.0f, 0.3f), mDark, false, null, "AdFrame");
+                B.Box(stat, bp + new Vector3(0, 2.4f, -0.16f), new Vector3(1.2f, 1.8f, 0.02f), B.Lit(Color.white, 0.4f, 0, Tex.Screen(30 + (int)x)), false, null, "AdFace", false);
+                B.Box(stat, bp + new Vector3(0, 2.4f, 0.16f), new Vector3(1.2f, 1.8f, 0.02f), B.Lit(Color.white, 0.4f, 0, Tex.Screen(60 + (int)x)), false, null, "AdFace", false);
+            }
+            var lampHead = B.Unlit(new Color(1f, 0.96f, 0.85f));
+            for (float x = -160f; x <= 160f; x += 26f)
+            {
+                if (Mathf.Abs(x - EX) < 9f) continue;
+                if (x < JunctionX - 6f || x > SX2 + 4f) StreetLamp(new Vector3(x, 0.15f, AV0 - 0.7f), 1f, lampHead);   // none in the side-road mouth
+                StreetLamp(new Vector3(x + 13f, 0.15f, AV3 + 0.9f), -1f, lampHead);
+            }
+
+            // signals cycle red/amber/green; avenue traffic stops at the crossings on red
+            dyn.gameObject.AddComponent<TrafficSignals>();
+            RoadVehicle.StopsEast = new[] { EX, JunctionX };
+            RoadVehicle.StopsWest = new[] { XB, JunctionX };
+            // the 93T buses: one starts on the park side heading -x, the other on the mall side heading +x
+            foreach (var (bx, bd) in new[] { (XB + 120f, -1f), (EX - 150f, 1f) })
+            {
+                var bus = CityBus(new Vector3(bx, 0.04f, 0));
+                var bdv = bus.gameObject.AddComponent<BusDriver>();
+                bdv.dir = bd; bdv.maxSpeed = 10f; bdv.laneFar = AV3 - 1.7f; bdv.laneNear = AV0 + 1.7f;
+                bdv.stopsWest = new[] { XB + 14f + 1f };
+            }
+            // traffic on the avenue (drive on the right: near carriageway -> +x, far -> -x)
+            for (int i = 0; i < 18; i++)
+            {
+                bool east = i % 2 == 0;
+                float lane = east ? AV0 + 1.66f + 3.33f * rng.Next(3) : AV2 + 1.66f + 3.33f * rng.Next(3);
+                bool taxi = Rnd() < 0.3f;
+                var col = taxi ? new Color(0.98f, 0.78f, 0.05f) : carColors[rng.Next(carColors.Length)];
+                var car = Car(dyn, new Vector3(Rnd(-300f, 300f), 0.04f, lane), east ? 90f : -90f, col, false);
+                if (taxi) B.Box(car, new Vector3(0, 1.55f, -0.2f), new Vector3(0.6f, 0.2f, 0.25f), B.Unlit(new Color(1f, 0.85f, 0.2f)), false, null, "TaxiSign", false);
+                var ac = car.gameObject.AddComponent<AvenueCar>();
+                ac.dir = east ? 1f : -1f; ac.maxSpeed = Rnd(10f, 15f); ac.crossingX = EX;
+            }
+        }
+
+        void StreetLamp(Vector3 p, float side, Material head)
+        {
+            B.Cyl(stat, p + Vector3.up * 5f, 0.12f, 10f, mDark, true, null, "LampPole");
+            B.Box(stat, p + new Vector3(0, 9.9f, side * 1.0f), new Vector3(0.1f, 0.1f, 2f), mDark, false, null, "LampArm");
+            B.Box(stat, p + new Vector3(0, 9.8f, side * 2.0f), new Vector3(0.35f, 0.14f, 0.8f), head, false, null, "LampHead", false);
+        }
+
+        /// <summary>Signal pole with a long curved arm reaching over the lanes (side = +1 arm towards +z).</summary>
+        void TrafficLight(Vector3 p, float side)
+        {
+            var pole = B.Lit(new Color(0.45f, 0.47f, 0.5f), 0.5f, 0.6f);
+            B.Cyl(stat, p + Vector3.up * 3.4f, 0.14f, 6.8f, pole, true, null, "SignalPole");
+            // curved arm: segments bending from vertical to horizontal
+            Vector3 prev = p + Vector3.up * 6.6f;
+            for (int i = 1; i <= 10; i++)
+            {
+                float t = i / 10f;
+                var pt = p + new Vector3(0, 6.6f + Mathf.Sin(t * Mathf.PI * 0.5f) * 1.4f, side * (t * 7.5f));
+                var d = pt - prev;
+                B.Box(stat, (pt + prev) / 2, new Vector3(0.12f, 0.12f, d.magnitude + 0.05f), pole, false, Quaternion.LookRotation(d), "SignalArm");
+                prev = pt;
+            }
+            SignalHead(prev + new Vector3(0, -0.75f, 0), -side);
+            SignalHead(p + new Vector3(0, 6.6f + 0.7f * 1.4f - 0.8f, side * 3.8f), -side);
+            SignalHead(p + new Vector3(0.25f, 3.2f, 0), -side);
+            // pedestrian signal + push button, facing the crossing
+            var ped = p + new Vector3(side > 0 ? -0.25f : 0.25f, 2.4f, 0);
+            B.Box(stat, ped, new Vector3(0.3f, 0.55f, 0.28f), mDark, false, null, "PedSignal");
+            B.Box(stat, ped + new Vector3(side > 0 ? -0.16f : 0.16f, 0.12f, 0), new Vector3(0.02f, 0.18f, 0.16f), TrafficSignals.PedRedMat, false, null, "PedRed", false);
+            B.Box(stat, ped + new Vector3(side > 0 ? -0.16f : 0.16f, -0.12f, 0), new Vector3(0.02f, 0.18f, 0.16f), TrafficSignals.PedGreenMat, false, null, "PedGreen", false);
+            B.Box(stat, p + new Vector3(0, 1.1f, -side * 0.18f), new Vector3(0.18f, 0.28f, 0.14f), B.Lit(new Color(0.9f, 0.75f, 0.1f), 0.4f), false, null, "PushButton");
+        }
+
+        void SignalHead(Vector3 c, float faceZ)
+        {
+            // faces traffic coming along x in both directions: lamps on the +x and -x sides
+            B.Box(stat, c, new Vector3(0.4f, 1.15f, 0.42f), mDark, false, null, "SignalHead");
+            foreach (float sx in new[] { -0.21f, 0.21f })
+            {
+                B.Box(stat, c + new Vector3(sx, 0.35f, 0), new Vector3(0.02f, 0.26f, 0.26f), TrafficSignals.RedMat, false, null, "Red", false);
+                B.Box(stat, c + new Vector3(sx, 0f, 0), new Vector3(0.02f, 0.26f, 0.26f), TrafficSignals.AmberMat, false, null, "Amber", false);
+                B.Box(stat, c + new Vector3(sx, -0.35f, 0), new Vector3(0.02f, 0.26f, 0.26f), TrafficSignals.GreenMat, false, null, "Green", false);
+            }
+        }
+
+        // ---- the mall sits on a grass embankment above the sidewalk: stone steps, bollards, flags, vents
+        void BuildEmbankment()
+        {
+            const float zTop = R + 0.6f, zBot = SW0 - 0.9f, yTop = 2.6f, yBot = 0.75f;
+            var grass = B.Lit(Color.white, 0.05f, 0, Tex.Noise("grass", new Color(0.32f, 0.50f, 0.20f), 0.2f, 128, 5), new Vector2(20, 2));
+            var stone = B.Lit(Color.white, 0.15f, 0, Tex.Noise("stone", new Color(0.62f, 0.60f, 0.55f), 0.12f, 64, 9), new Vector2(30, 1));
+            var bollard = B.Lit(new Color(0.55f, 0.36f, 0.32f), 0.3f);
+            float slopeLen = Mathf.Sqrt((zBot - zTop) * (zBot - zTop) + (yTop - yBot) * (yTop - yBot));
+            var fwd = new Vector3(0, yTop - yBot, zTop - zBot).normalized;
+            var up = Vector3.Cross(fwd, Vector3.right).normalized; if (up.y < 0) up = -up;
+            var rot = Quaternion.LookRotation(fwd, up);
+            foreach (var seg in new[] { new Vector2(-L, EX - 9f), new Vector2(EX + 13f, L) })
+            {
+                float len = seg.y - seg.x, cx = (seg.x + seg.y) / 2;
+                var mid = new Vector3(cx, (yTop + yBot) / 2, (zTop + zBot) / 2) - up * 1.5f;
+                B.Box(stat, mid, new Vector3(len, 3f, slopeLen + 0.3f), grass, true, rot, "Embankment");
+                // three stone step tiers down to the sidewalk
+                for (int i = 0; i < 3; i++)
+                {
+                    float h = yBot - i * 0.22f, z = zBot + 0.15f + i * 0.33f;
+                    B.Box(stat, new Vector3(cx, h / 2, z), new Vector3(len, h, 0.33f), stone, true, null, "StoneStep");
+                }
+                // hedge along the facade base
+                B.Box(stat, new Vector3(cx, yTop + 0.4f, R + 1.0f), new Vector3(len - 0.5f, 1.1f, 1.1f), mHedge, false, null, "BaseHedge");
+                // bollards along the kerb
+                for (float x = seg.x + 1f; x < seg.y; x += 3f)
+                    B.Sphere(stat, new Vector3(x, 0.32f, AV0 - 0.45f), new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
+                // white ventilation boxes on the slope
+                for (float x = seg.x + 6f; x < seg.y - 3f; x += 17f)
+                {
+                    var vp = new Vector3(x, 0, R + 2.6f);
+                    B.Box(stat, vp + Vector3.up * 2.4f, new Vector3(4.5f, 1.2f, 1.6f), mWhite, true, null, "Vent");
+                    for (float vx = -2f; vx <= 2f; vx += 0.3f)
+                        B.Box(stat, vp + new Vector3(vx, 2.4f, 0.81f), new Vector3(0.05f, 0.9f, 0.02f), B.Lit(new Color(0.75f, 0.75f, 0.75f), 0.2f), false, null, "VentSlat", false);
+                }
+                // lamps on the slope
+                for (float x = seg.x + 9f; x < seg.y - 2f; x += 15f)
+                    B.Cyl(stat, new Vector3(x, yBot + 3.5f, zBot - 1.2f), 0.09f, 7f, mDark, true, null, "SlopeLamp");
+            }
+            // flags on the slope: Marmara Forum logo flags + Turkish flag
+            var logoFlag = B.DoubleSided(B.Lit(Color.white, 0.2f, 0, Tex.LogoFlag()));
+            var trFlag = B.DoubleSided(B.Lit(Color.white, 0.2f, 0, Tex.TurkishFlag()));
+            float[] fx = { EX + 34f, EX + 38f, EX + 42f, EX + 46f, EX + 50f };
+            for (int i = 0; i < fx.Length; i++)
+            {
+                float zf = R + 3.5f;
+                float y0 = Mathf.Lerp(yTop, yBot, (zf - zTop) / (zBot - zTop));
+                B.Cyl(stat, new Vector3(fx[i], y0 + 5f, zf), 0.07f, 10f, mMetal, true, null, "FlagPole");
+                var f = new GameObject("Flag");
+                f.transform.SetParent(dyn, false);
+                f.transform.position = new Vector3(fx[i] + 0.08f, y0 + 8.9f, zf);
+                f.AddComponent<MeshFilter>().sharedMesh = FlagWave.MakeGrid(2.7f, 1.8f, 18, 8);
+                f.AddComponent<MeshRenderer>().sharedMaterial = i == fx.Length - 1 ? trFlag : logoFlag;
+                f.AddComponent<FlagWave>();
+            }
+            // colourful cartoon-like sculpture right beside the doors (red base, blue body, yellow head)
+            var sx0 = new Vector3(EX + 5.2f, 0.15f, R + 3.2f);
+            var red = B.Lit(new Color(0.85f, 0.12f, 0.12f), 0.85f, 0.2f);
+            var blue = B.Lit(new Color(0.12f, 0.35f, 0.85f), 0.85f, 0.2f);
+            var yellow = B.Lit(new Color(0.98f, 0.8f, 0.1f), 0.85f, 0.2f);
+            B.Sphere(stat, sx0 + Vector3.up * 0.9f, new Vector3(2.0f, 1.6f, 2.0f), red, false, "Sculpture");
+            B.Sphere(stat, sx0 + Vector3.up * 2.6f, new Vector3(1.0f, 2.0f, 1.0f), blue, false, "Sculpture");
+            B.Sphere(stat, sx0 + new Vector3(0.5f, 2.9f, 0), new Vector3(1.3f, 0.35f, 0.35f), blue, false, "Sculpture");
+            B.Sphere(stat, sx0 + Vector3.up * 4.0f, new Vector3(1.0f, 0.9f, 1.0f), yellow, false, "Sculpture");
+            B.Sphere(stat, sx0 + new Vector3(-0.35f, 4.5f, 0), Vector3.one * 0.35f, yellow, false, "Sculpture");
+            B.Sphere(stat, sx0 + new Vector3(0.35f, 4.5f, 0), Vector3.one * 0.35f, yellow, false, "Sculpture");
+            B.Cyl(stat, sx0 + Vector3.up * 0.8f, 0.9f, 1.6f, red, true, null, "SculptureCollider", false).GetComponent<Renderer>().enabled = false;
+            // round raised planter with yellow flowers, shrubs, a palm and a weeping tree
+            var pc0 = new Vector3(EX + 9.5f, 0.15f, R + 4.5f);
+            B.Cyl(stat, pc0 + Vector3.up * 0.3f, 3.2f, 0.6f, B.Lit(new Color(0.8f, 0.79f, 0.75f), 0.2f), true, null, "Planter");
+            B.Cyl(stat, pc0 + Vector3.up * 0.62f, 3.0f, 0.06f, B.Lit(new Color(0.38f, 0.28f, 0.2f), 0.05f), false, null, "PlanterSoil", false);
+            var flower = B.Lit(new Color(0.95f, 0.85f, 0.15f), 0.3f);
+            for (int i = 0; i < 14; i++)
+            {
+                float a2 = i / 14f * Mathf.PI * 2f;
+                B.Sphere(stat, pc0 + new Vector3(Mathf.Cos(a2) * 2.5f, 0.85f, Mathf.Sin(a2) * 2.5f), new Vector3(0.9f, 0.45f, 0.9f), i % 3 == 0 ? mHedge : flower, false, "Flowers");
+            }
+            Tree(pc0 + new Vector3(-0.8f, 0.6f, -0.3f), 0.9f);
+            var palm2 = pc0 + new Vector3(1.4f, 0.6f, 0.8f);
+            B.Cyl(stat, palm2 + Vector3.up * 1.2f, 0.15f, 2.4f, mTrunk, false, null, "PalmTrunk");
+            for (int i = 0; i < 7; i++)
+                B.Box(stat, palm2 + Vector3.up * 2.4f + Quaternion.Euler(0, i * 51f, 0) * new Vector3(0, 0, 0.7f), new Vector3(0.25f, 0.05f, 1.5f), mLeaf, false, Quaternion.Euler(30f, i * 51f, 0), "PalmLeaf", false);
+        }
+
+        // ---- the +x (orange) end: stepped stone retaining wall around the curve + İsmail Erez Blv. side road
+        const float SX0 = L + R + 5.5f, SX1 = L + R + 9f, SX2 = L + R + 23f;   // 14 m wide, 2 + 2 lanes   // sidewalk start, road start, road end
+
+        void BuildEastEnd()
+        {
+            var stone = B.Lit(Color.white, 0.15f, 0, Tex.Noise("stone", new Color(0.66f, 0.63f, 0.57f), 0.12f, 64, 9), new Vector2(3, 1));
+            var stoneDark = B.Lit(Color.white, 0.15f, 0, Tex.Noise("stone", new Color(0.66f, 0.63f, 0.57f), 0.12f, 64, 9), new Vector2(3, 1), new Vector2(0.5f, 0));
+            stoneDark.SetColor("_BaseColor", new Color(0.86f, 0.84f, 0.8f));
+            var grass = B.Lit(Color.white, 0.05f, 0, Tex.Noise("grass", new Color(0.32f, 0.50f, 0.20f), 0.2f, 128, 5));
+            BuildCrown();
+            var kerb = B.Lit(new Color(0.72f, 0.72f, 0.70f), 0.2f);
+            var bollard = B.Lit(new Color(0.55f, 0.36f, 0.32f), 0.3f);
+            // the ground east of the mall climbs: the side road goes uphill away from the avenue (street view)
+            // stepped wall: stone tiers stepping down from the grass terrace to the (rising) sidewalk
+            const int tiers = 7; const float da = 5f;
+            float swR0 = R + 1.6f + tiers * 0.5f;   // ~ R+5.1
+            for (float a = 90f; a > -95f; a -= da)
+            {
+                float am = (a - da / 2) * Mathf.Deg2Rad;
+                var dir = new Vector3(Mathf.Cos(am), 0, Mathf.Sin(am));
+                var rot = Quaternion.LookRotation(dir);
+                var c0 = new Vector3(L, 0, 0) + dir * swR0;
+                // low layered stone wall (~1.3 m) along the sidewalk, then a grass slope up to the building base
+                float g = Hill(c0.x, c0.z) + 0.15f, wallTop = g + 1.3f, top = Mathf.Max(2.6f, wallTop + 0.7f);
+                for (int i = 0; i < tiers; i++)
+                {
+                    float r0 = R + 1.6f + i * 0.5f, h = wallTop - i * (1.15f / tiers);
+                    B.Box(stat, new Vector3(L, 0, 0) + dir * (r0 + 0.25f) + Vector3.up * (h / 2),
+                        new Vector3((r0 + 0.5f) * da * Mathf.Deg2Rad + 0.06f, h, 0.5f), i % 2 == 0 ? stone : stoneDark, true, rot, "StoneTier");
+                }
+                {
+                    float r0 = R, r1 = R + 1.7f, rise = top - wallTop, len = Mathf.Sqrt((r1 - r0) * (r1 - r0) + rise * rise);
+                    var srot = Quaternion.LookRotation(dir * (r1 - r0) - Vector3.up * rise, Vector3.up);
+                    var mid = new Vector3(L, 0, 0) + dir * ((r0 + r1) / 2) + Vector3.up * ((top + wallTop) / 2);
+                    B.Box(stat, mid - (srot * Vector3.up) * 0.5f, new Vector3(r1 * da * Mathf.Deg2Rad + 0.1f, 1f, len), grass, true, srot, "GrassSlope");
+                    B.Box(stat, new Vector3(L, 0, 0) + dir * (R + 0.4f) + Vector3.up * ((top - 0.6f) / 2), new Vector3(R * da * Mathf.Deg2Rad + 0.1f, top - 0.6f, 0.8f), grass, true, rot, "SlopeCore");
+                    if (Mathf.Repeat(a, 10f) < 0.1f)
+                        B.Sphere(stat, new Vector3(L, 0, 0) + dir * (R + 0.9f) + Vector3.up * (top - 0.2f), new Vector3(2.4f, 1.2f, 1.6f), mHedge, false, "SlopeShrub");
+                }
+                if (Mathf.Repeat(a, 30f) < 0.1f)
+                {
+                    var lp = new Vector3(L, top, 0) + dir * (R + 0.9f);
+                    B.Cyl(stat, lp + Vector3.up * 4f, 0.09f, 8f, mDark, true, null, "TerraceLamp");
+                    B.Box(stat, lp + new Vector3(0, 8f, 0) + dir * 0.4f, new Vector3(0.3f, 0.12f, 0.8f), B.Unlit(new Color(1f, 0.96f, 0.85f)), false, rot, "LampHead", false);
+                }
+                else if (Mathf.Repeat(a + 15f, 30f) < 0.1f)
+                    Tree(new Vector3(L, top, 0) + dir * (R + 1.0f), Rnd(0.7f, 0.95f));
+            }
+            // sloped paving around the curve + along the side road, sloped asphalt, sidewalk and grass beyond
+            HillGrid("EastSidewalk", L, SX1, -150f, SW0, 0.15f, mPaving, 0.25f,
+                (x, z) => new Vector2(x - L, z).magnitude < swR0 - 1.2f || (z > -2f && new Vector2(x - L, z).magnitude > SX1 - L - 0.3f));
+            // the side road leaves the avenue in a wide sweep concentric with the mall's round end, then climbs (street view)
+            PathMesh("SideRoad", -7f, 7f, AV0, 0.04f, mAsphalt, 0.1f);
+            PathMesh("SideRoadWalk", 7f, 11f, SW0, 0.15f, mPaving, 0.25f);
+            PathMesh("HillGrass", 11f, 80f, SW0, 0.02f, grass, 0.1f);
+            // as the road bends away, a sidewalk keeps following its left kerb, with a grass verge behind it
+            RoadMesh("BendWalk", z => Mathf.Max(SX1, SX1 + Bend(z) - 3.5f), z => SX1 + Bend(z) + 0.001f, -150f, 12f, 0.15f, mPaving, 0.25f);
+            RoadMesh("BendVerge", z => SX1, z => Mathf.Max(SX1 + 0.001f, SX1 + Bend(z) - 3.5f), -150f, 12f, 0.1f, grass, 0.1f);
+            // retaining wall behind the mall where the raised ground meets the flat lot
+            for (float z = -150f; z < -R; z += 6f)
+            {
+                float h = Hill(L, z + 3f) + 0.15f;
+                B.Box(stat, new Vector3(L - 0.25f, h / 2, z + 3f), new Vector3(0.5f, h, 6.05f), stone, true, null, "BackWall");
+            }
+            {
+                var path = SidePath();
+                for (int i = 0; i < path.Count - 1; i++)
+                {
+                    var (c0, n0) = path[i]; var (c1, _) = path[i + 1];
+                    var t = c1 - c0; float len = t.magnitude; if (len < 0.01f) continue;
+                    var mid = (c0 + c1) / 2; float dy = Hill(L, c1.y) - Hill(L, c0.y);
+                    var rot = Quaternion.LookRotation(new Vector3(t.x, dy, t.y));
+                    foreach (float off in new[] { 0f, -3.5f, 3.5f })
+                    {
+                        var q = mid + n0 * off; if (q.y > AV0 - 1.5f) continue;
+                        if (off != 0f && i % 3 != 0) continue;
+                        B.Box(stat, new Vector3(q.x, Hill(L, q.y) + 0.05f, q.y), new Vector3(0.15f, 0.01f, off == 0f ? len + 0.05f : len * 0.9f), mLine, false, rot, off == 0f ? "CentreLine" : "LaneDash", false);
+                    }
+                }
+            }
+            // the far corner of the junction: billboards, direction signs, chevron, red delineators (street view)
+            var adRed = B.Lit(new Color(0.78f, 0.2f, 0.16f), 0.3f);
+            for (int i = 0; i < 4; i++)
+            {
+                float bz = SW0 - 6f - i * 4.2f, by = Hill(SX2, bz) + 0.15f;
+                var bp = new Vector3(SX2 + 5.5f, by, bz);
+                B.Box(stat, bp + Vector3.up * 0.6f, new Vector3(0.12f, 1.2f, 0.12f), mMetal, false, null, "BillboardLeg");
+                B.Box(stat, bp + Vector3.up * 2.1f, new Vector3(0.2f, 2.0f, 3.8f), adRed, true, null, "Billboard");
+                B.Box(stat, bp + new Vector3(-0.11f, 2.1f, 0), new Vector3(0.02f, 1.7f, 3.4f), B.Lit(Color.white, 0.3f, 0, Tex.Screen(80 + i)), false, null, "BillboardPoster", false);
+            }
+            var dsp = new Vector3(SX2 + 2.2f, 0.15f, SW0 - 1.5f);
+            B.Cyl(stat, dsp + Vector3.up * 2.2f, 0.07f, 4.4f, mMetal, true, null, "DirSignPole");
+            string[] dirs = { "↑ Bağlar Yolu", "→ Merter", "→ Bakırköy", "← Zeytinburnu" };
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                var sp2 = dsp + new Vector3(-0.1f, 4.0f - i * 0.5f, 0);
+                B.Box(stat, sp2, new Vector3(0.05f, 0.42f, 1.9f), B.Lit(new Color(0.1f, 0.3f, 0.75f), 0.4f), false, null, "DirSign", false);
+                B.Sign(stat, dirs[i], sp2 + new Vector3(-0.04f, 0, 0), Vector3.left, 1.8f, 0.36f, new Color(0, 0, 0, 0), Color.white, true, 26);
+            }
+            var chev = new Vector3(SX2 + 1.2f, Hill(SX2, SW0 - 4f) + 0.15f, SW0 - 4f);
+            B.Cyl(stat, chev + Vector3.up * 0.7f, 0.04f, 1.4f, mMetal, false, null, "ChevronPole");
+            B.Box(stat, chev + new Vector3(-0.05f, 1.6f, 0), new Vector3(0.04f, 0.6f, 0.8f), B.Lit(new Color(0.95f, 0.85f, 0.1f), 0.4f), false, null, "Chevron");
+            B.Sign(stat, "≫", chev + new Vector3(-0.08f, 1.6f, 0), Vector3.left, 0.7f, 0.55f, new Color(0, 0, 0, 0), Color.black, true, 40);
+            for (int i = 0; i < 5; i++)
+                B.Cyl(stat, new Vector3(SX2 + 0.5f, 0.6f, SW0 - 7f - i * 1.2f), 0.06f, 0.9f, B.Lit(new Color(0.85f, 0.15f, 0.1f), 0.4f), false, null, "Delineator");
+            // bollards along the kerb (round corner, then straight up the hill)
+            for (float a = 88f; a > 0f; a -= 4.2f)
+            {
+                var d = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), 0, Mathf.Sin(a * Mathf.Deg2Rad));
+                var bp = new Vector3(L, 0.32f, 0) + d * (SX1 - L - 0.45f);
+                if (bp.z > SW0 - 0.4f) continue;
+                B.Sphere(stat, bp, new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
+            }
+            for (float z = -2f; z > -150f; z -= 3f)
+                B.Sphere(stat, new Vector3(SX1 + Bend(z) - 0.45f, Hill(SX1, z) + 0.32f, z), new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
+            // lamps + posters along the climb
+            for (float z = 20f; z > -140f; z -= 24f)
+            {
+                float y = Hill(SX2, z) + 0.15f;
+                StreetLamp(new Vector3(SX2 + 0.8f + Bend(z), y, z), -1f, B.Unlit(new Color(1f, 0.96f, 0.85f)));
+            }
+            // corner traffic light where the side road meets the avenue
+            TrafficLight(new Vector3(SX2 + 1f, 0.15f, SW0 + 1.5f), 1f);
+
+            // 5-6 storey apartment blocks across the side road and across the avenue (like the street view)
+            for (float z = -130f; z < 20f; z += 30f)
+                Apartment(new Vector3(SX2 + 16f + Bend(z) + Rnd(-2f, 3f), Hill(SX2, z), z + Rnd(-3f, 3f)), Rnd(20f, 26f), Rnd(14f, 18f), 5 + rng.Next(2));
+            BuildParkAcross();
+        }
+
+        // across the avenue is a big public park: hedge wall along the sidewalk, dense trees, paths
+        void BuildParkAcross()
+        {
+            var path = B.Lit(new Color(0.78f, 0.74f, 0.66f), 0.1f);
+            // far side (street view): wide stone sidewalk | tree strip on bare earth | blue-grey bike lane | hedge + white pillars & iron fence with ivy
+            var earth = B.Lit(Color.white, 0.05f, 0, Tex.Noise("earth", new Color(0.55f, 0.42f, 0.3f), 0.15f, 64, 4));
+            var bike = B.Lit(Color.white, 0.2f, 0, Tex.Noise("bike", new Color(0.42f, 0.5f, 0.56f), 0.06f, 64, 8));
+            var kerbW = B.Lit(new Color(0.85f, 0.85f, 0.83f), 0.2f);
+            var iron = B.Lit(new Color(0.08f, 0.08f, 0.09f), 0.4f, 0.6f);
+            Chunked("TreeStrip", -400f, 400f, AV3 + 4.4f, AV3 + 7.4f, 0.1f, earth, kerbW, 0.2f);
+            Chunked("BikeLane", -400f, 400f, AV3 + 7.4f, AV3 + 10f, 0.12f, bike, kerbW, 0.2f);
+            const float GX = (SX1 + SX2) / 2, GW = 8f;   // park gate opposite the mall entrance ("KUTSAL MEKAN")
+            bool AtGate(float x) => Mathf.Abs(x - GX) < GW;
+            foreach (var seg in new[] { new Vector2(-400f, GX - GW), new Vector2(GX + GW, 400f) })
+                for (float x = seg.x; x < seg.y - 0.01f; x += 50f)
+                {
+                    float x1 = Mathf.Min(x + 50f, seg.y), cx = (x + x1) / 2, len = x1 - x;
+                    B.Box(stat, new Vector3(cx, 0.15f, AV3 + 4.45f), new Vector3(len, 0.12f, 0.15f), kerbW, false, null, "Kerb", false);
+                    B.Box(stat, new Vector3(cx, 0.17f, AV3 + 10.05f), new Vector3(len, 0.12f, 0.18f), kerbW, false, null, "Kerb", false);
+                    B.Box(stat, new Vector3(cx, 0.65f, AV3 + 10.7f), new Vector3(len, 1.0f, 1.0f), mHedge, true, null, "ParkHedge");
+                    B.Box(stat, new Vector3(cx, 1.35f, AV3 + 11.4f), new Vector3(len, 1.9f, 0.6f), mLeaf, true, null, "IvyFence");
+                    B.Box(stat, new Vector3(cx, 2.25f, AV3 + 11.2f), new Vector3(len, 0.05f, 0.05f), iron, false, null, "FenceRail", false);
+                }
+            for (float x = -300f; x < 300f; x += 6f)
+                if (!AtGate(x)) B.Box(stat, new Vector3(x, 1.2f, AV3 + 11.2f), new Vector3(0.5f, 2.4f, 0.5f), mWhite, false, null, "FencePillar");
+            BuildParkGate(GX, GW, iron);
+            parkClear.Clear();
+            BuildParkFurniture(GX, AV3 + 62f);
+            // street trees in the earth strip, lamps along it, bike symbols on the lane
+            for (float x = -300f; x < 300f; x += 9f)
+                if (!AtGate(x)) Tree(new Vector3(x + Rnd(-1.5f, 1.5f), 0.1f, AV3 + 5.9f), Rnd(0.8f, 1.15f));
+            for (float x = -290f; x < 290f; x += 30f)
+            {
+                if (AtGate(x)) continue;
+                B.Box(stat, new Vector3(x, 0.13f, AV3 + 8.7f), new Vector3(1.2f, 0.01f, 0.08f), mWhite, false, null, "BikeMark", false);
+                B.Box(stat, new Vector3(x - 0.45f, 0.13f, AV3 + 8.7f), new Vector3(0.35f, 0.01f, 0.35f), mWhite, false, null, "BikeMark", false);
+                B.Box(stat, new Vector3(x + 0.45f, 0.13f, AV3 + 8.7f), new Vector3(0.35f, 0.01f, 0.35f), mWhite, false, null, "BikeMark", false);
+            }
+            BusStop(XB + 14f);   // just past the far end of the S crossing
+            for (int i = 0; i < 260; i++)
+            {
+                float x = Rnd(-300f, 300f), z = AV3 + Rnd(13f, 110f);
+                if (Mathf.Abs(z - AV3 - 30f) < 3f) continue;
+                if (Mathf.Abs(x - (SX1 + SX2) / 2) < 4f || Mathf.Abs(z - (AV3 + 62f)) < 4f) continue;
+                if (new Vector2(x - (SX1 + SX2) / 2, z - (AV3 + 62f)).magnitude < 17f) continue;
+                if (parkClear.Exists(c => (new Vector2(c.x, c.y) - new Vector2(x, z)).magnitude < c.z)) continue;
+                Tree(new Vector3(x, 0, z), Rnd(0.9f, 1.6f));
+            }
+            // blue direction sign on the median
+            var sp = new Vector3(EX + 22f, 0.2f, (AV1 + AV2) / 2);
+            B.Cyl(stat, sp + Vector3.up * 1.6f, 0.07f, 3.2f, mMetal, true, null, "SignPost");
+            B.Sign(stat, "Bakırköy ->\nAdliye", sp + new Vector3(0, 3.6f, -0.05f), Vector3.back, 2.6f, 1.2f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 40);
+            B.Sign(stat, "Bakırköy ->\nAdliye", sp + new Vector3(0, 3.6f, 0.05f), Vector3.forward, 2.6f, 1.2f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 40);
+        }
+
+        // height of the hill east of the mall: flat by the avenue, climbing ~9% towards the back
+        const float HZ0 = 30f, HLEN = 70f, HTOP = 8f;   // climb starts just behind the junction: 8 m over 70 m (~11%)
+        static float Hill(float x, float z) => x < L - 0.01f ? 0f : Mathf.SmoothStep(0f, HTOP, Mathf.Clamp01((HZ0 - z) / HLEN));
+        static float HillSlope(float z) => (Hill(L, z - 0.5f) - Hill(L, z + 0.5f));
+        /// <summary>The side road bends to the left (+x) as it climbs (street view: Bağlar Yolu).</summary>
+        static float Bend(float z) => z > -10f ? 0f : Mathf.Min(45f, 0.011f * (-10f - z) * (-10f - z));
+        static float BendYaw(float z) => Mathf.Atan(Bend(z - 0.5f) - Bend(z + 0.5f)) * Mathf.Rad2Deg;
+
+        /// <summary>Centre line of the side road: an arc around the mall's +x end, then straight up the hill bending left.</summary>
+        static List<(Vector2 c, Vector2 n)> SidePath()
+        {
+            var list = new List<(Vector2, Vector2)>();
+            float rc = (SX1 + SX2) / 2 - L;
+            for (float a = 74f; a > 0.01f; a -= 2f)
+            {
+                var d = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
+                list.Add((new Vector2(L, 0) + d * rc, d));
+            }
+            for (float z = 0f; z >= -150f; z -= 2f)
+            {
+                var t = new Vector2(Bend(z - 1f) - Bend(z), -1f).normalized;
+                list.Add((new Vector2((SX1 + SX2) / 2 + Bend(z), z), new Vector2(-t.y, t.x)));
+            }
+            return list;
+        }
+
+        /// <summary>Replace NaN / zero / downward normals (from degenerate triangles) with up — they render as white bloom flares.</summary>
+        static void SanitizeNormals(Mesh mesh)
+        {
+            var nrm = mesh.normals;
+            for (int i = 0; i < nrm.Length; i++)
+            {
+                var q = nrm[i];
+                if (float.IsNaN(q.x) || float.IsNaN(q.y) || float.IsNaN(q.z) || q.sqrMagnitude < 0.25f || q.y < 0.2f) nrm[i] = Vector3.up;
+            }
+            mesh.normals = nrm;
+        }
+
+        /// <summary>Sloped strip between two lateral offsets of the side-road path (vertices clipped to z &lt;= zMax).</summary>
+        void PathMesh(string name, float offA, float offB, float zMax, float yOff, Material m, float uv)
+        {
+            var path = SidePath();
+            var v = new List<Vector3>(); var uvs = new List<Vector2>(); var tri = new List<int>();
+            for (int j = 0; j < path.Count; j++)
+            {
+                var (c, n) = path[j];
+                var a = c + n * offA; var b = c + n * offB;
+                a.y = Mathf.Min(a.y, zMax); b.y = Mathf.Min(b.y, zMax);
+                if ((b - a).sqrMagnitude < 0.04f) b = a + (b - a).normalized * 0.2f + new Vector2(0.2f, 0f);   // keep a little width: no zero-area triangles
+                v.Add(new Vector3(a.x, Hill(L, a.y) + yOff, a.y)); v.Add(new Vector3(b.x, Hill(L, b.y) + yOff, b.y));
+                uvs.Add(a * uv); uvs.Add(b * uv);
+                if (j < path.Count - 1) { int k = j * 2; tri.AddRange(new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 }); }
+            }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(v); mesh.SetUVs(0, uvs); mesh.SetTriangles(tri, 0);
+            mesh.RecalculateNormals();
+            // make sure the surface faces up whatever the winding
+            if (mesh.normals.Length > 0 && mesh.normals[0].y < 0) { tri.Reverse(); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); }
+            SanitizeNormals(mesh);
+            mesh.RecalculateBounds();
+            var go = new GameObject(name); go.transform.SetParent(stat, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = m;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
+        /// <summary>Sloped strip between two z-dependent x edges (for the bending, climbing side road).</summary>
+        void RoadMesh(string name, System.Func<float, float> xl, System.Func<float, float> xr, float z0, float z1, float yOff, Material m, float uv)
+        {
+            var v = new List<Vector3>(); var uvs = new List<Vector2>(); var tri = new List<int>();
+            int n = Mathf.CeilToInt((z1 - z0) / 1.5f);
+            for (int j = 0; j <= n; j++)
+            {
+                float z = Mathf.Lerp(z0, z1, j / (float)n), a = xl(z), b = Mathf.Max(xr(z), a + 0.001f), y = Hill(L, z) + yOff;
+                v.Add(new Vector3(a, y, z)); v.Add(new Vector3(b, y, z));
+                uvs.Add(new Vector2(a, z) * uv); uvs.Add(new Vector2(b, z) * uv);
+                if (j < n) { int k = j * 2; tri.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 }); }
+            }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(v); mesh.SetUVs(0, uvs); mesh.SetTriangles(tri, 0);
+            mesh.RecalculateNormals(); SanitizeNormals(mesh); mesh.RecalculateBounds();
+            var go = new GameObject(name); go.transform.SetParent(stat, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = m;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
+        /// <summary>Walkable sloped surface following Hill(), built as one grid mesh (cells where skip()==true are left out).</summary>
+        void HillGrid(string name, float x0, float x1, float z0, float z1, float yOff, Material m, float uv, System.Func<float, float, bool> skip)
+        {
+            const float st = 2f;
+            int nx = Mathf.CeilToInt((x1 - x0) / st), nz = Mathf.CeilToInt((z1 - z0) / st);
+            var v = new List<Vector3>(); var uvs = new List<Vector2>(); var tri = new List<int>();
+            for (int j = 0; j <= nz; j++)
+                for (int i = 0; i <= nx; i++)
+                {
+                    float x = Mathf.Min(x0 + i * st, x1), z = Mathf.Min(z0 + j * st, z1);
+                    v.Add(new Vector3(x, Hill(x, z) + yOff, z)); uvs.Add(new Vector2(x, z) * uv);
+                }
+            for (int j = 0; j < nz; j++)
+                for (int i = 0; i < nx; i++)
+                {
+                    float cx = x0 + (i + 0.5f) * st, cz = z0 + (j + 0.5f) * st;
+                    if (skip != null && skip(cx, cz)) continue;
+                    int a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+                    tri.AddRange(new[] { a, c, b, b, c, d });
+                }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(v); mesh.SetUVs(0, uvs); mesh.SetTriangles(tri, 0);
+            mesh.RecalculateNormals(); SanitizeNormals(mesh); mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(stat, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = m;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
+        // ---- park entrance: wide stone plaza, white stone piers with caps, black iron double gate, olive trees in round beds
+        void BuildParkGate(float gx, float gw, Material iron)
+        {
+            var granite = B.Lit(Color.white, 0.25f, 0, Tex.Noise("granite", new Color(0.62f, 0.63f, 0.64f), 0.08f, 64, 12), new Vector2(gw, 3f));
+            var marble = B.Lit(new Color(0.93f, 0.92f, 0.88f), 0.35f);
+            var olive = B.Lit(new Color(0.45f, 0.55f, 0.42f), 0.2f);
+            float z0 = AV3 + 4.4f, z1 = AV3 + 13.5f;
+            B.Box(stat, new Vector3(gx, 0.08f, (z0 + z1) / 2), new Vector3(gw * 2f, 0.16f, z1 - z0), granite, true, null, "GatePlaza");
+            float zg = AV3 + 12.2f;
+            // short white walls each side of the gate, then piers
+            foreach (float sd in new[] { -1f, 1f })
+            {
+                B.Box(stat, new Vector3(gx + sd * (gw - 2.2f), 0.75f, zg), new Vector3(4.4f, 1.2f, 0.6f), marble, true, null, "GateWall");
+                B.Box(stat, new Vector3(gx + sd * (gw - 2.2f), 1.4f, zg), new Vector3(4.6f, 0.12f, 0.75f), marble, false, null, "GateWallCap");
+                var pier = new Vector3(gx + sd * 2.3f, 0, zg);
+                B.Box(stat, pier + Vector3.up * 1.9f, new Vector3(0.9f, 3.8f, 0.9f), marble, true, null, "GatePier");
+                B.Box(stat, pier + Vector3.up * 3.9f, new Vector3(1.15f, 0.25f, 1.15f), marble, false, null, "PierCap");
+                B.Box(stat, pier + Vector3.up * 4.2f, new Vector3(0.7f, 0.35f, 0.7f), marble, false, null, "PierTop", false);
+                B.Box(stat, pier + Vector3.up * 0.25f, new Vector3(1.05f, 0.5f, 1.05f), marble, false, null, "PierBase", false);
+                // gate leaf (standing half open)
+                var leaf = new GameObject("GateLeaf").transform;
+                leaf.SetParent(stat, false);
+                leaf.position = pier + new Vector3(-sd * 0.45f, 0, 0);
+                leaf.rotation = Quaternion.Euler(0, sd * 55f, 0);
+                float lw = 1.8f;
+                B.Box(leaf, new Vector3(-sd * lw / 2, 0.2f, 0), new Vector3(lw, 0.06f, 0.06f), iron, false, null, "GateBar", false);
+                B.Box(leaf, new Vector3(-sd * lw / 2, 1.3f, 0), new Vector3(lw, 0.06f, 0.06f), iron, false, null, "GateBar", false);
+                B.Box(leaf, new Vector3(-sd * lw / 2, 2.6f, 0), new Vector3(lw, 0.06f, 0.06f), iron, false, null, "GateBar", false);
+                for (float t = 0.1f; t < lw; t += 0.15f)
+                {
+                    float top = 2.6f + Mathf.Sin(t / lw * Mathf.PI) * 0.35f;
+                    B.Box(leaf, new Vector3(-sd * t, top / 2 + 0.1f, 0), new Vector3(0.03f, top, 0.03f), iron, false, null, "GateSpindle", false);
+                    B.Box(leaf, new Vector3(-sd * t, top + 0.15f, 0), new Vector3(0.06f, 0.12f, 0.06f), iron, false, null, "GateSpike", false);
+                }
+            }
+            // name sign on the piers' lintel
+            B.Box(stat, new Vector3(gx, 3.7f, zg - 0.05f), new Vector3(3.8f, 0.55f, 0.12f), B.Lit(new Color(0.12f, 0.24f, 0.16f), 0.4f), false, null, "GateSign");
+            B.Sign(stat, "KUTSAL MEKAN", new Vector3(gx, 3.7f, zg - 0.13f), Vector3.back, 3.6f, 0.45f, new Color(0, 0, 0, 0), new Color(0.95f, 0.85f, 0.55f), true, 40);
+            // olive trees in round beds on the plaza
+            foreach (var op in new[] { new Vector2(gx - 5.5f, AV3 + 8.5f), new Vector2(gx + 5.8f, AV3 + 7.8f) })
+            {
+                var c = new Vector3(op.x, 0.16f, op.y);
+                B.Cyl(stat, c + Vector3.up * 0.04f, 1.1f, 0.08f, B.Lit(new Color(0.5f, 0.38f, 0.27f), 0.05f), false, null, "TreeBed", false);
+                B.Cyl(stat, c + Vector3.up * 0.9f, 0.18f, 1.8f, mTrunk, true, null, "OliveTrunk");
+                B.Sphere(stat, c + new Vector3(0, 2.6f, 0), new Vector3(3.4f, 2.4f, 3.2f), olive, false, "OliveCrown");
+                B.Sphere(stat, c + new Vector3(0.8f, 3.1f, 0.4f), new Vector3(2.2f, 1.8f, 2.2f), olive, false, "OliveCrown");
+            }
+            // path leading into the park
+            var sand = B.Lit(new Color(0.78f, 0.74f, 0.66f), 0.1f);
+            float fz = AV3 + 62f;   // fountain in the middle of the park, the path leads straight to it
+            B.Box(stat, new Vector3(gx, 0.03f, (AV3 + 13.5f + fz - 15f) / 2), new Vector3(4f, 0.06f, fz - 15f - AV3 - 13.5f), sand, false, null, "GatePath");
+            BuildFountain(new Vector3(gx, 0, fz), sand);
+            // ...and carries on straight through the park beyond the fountain
+            B.Box(stat, new Vector3(gx, 0.03f, (fz + 15f + AV3 + 180f) / 2), new Vector3(4f, 0.06f, AV3 + 180f - fz - 15f), sand, false, null, "ParkPathNorth");
+            // and left / right from the fountain square straight across the park
+            B.Box(stat, new Vector3((gx - 15f + gx - 300f) / 2, 0.03f, fz), new Vector3(285f, 0.06f, 4f), sand, false, null, "ParkPathWest");
+            B.Box(stat, new Vector3((gx + 15f + gx + 300f) / 2, 0.03f, fz), new Vector3(285f, 0.06f, 4f), sand, false, null, "ParkPathEast");
+        }
+
+        // ---- round "O" pool with a fountain at the centre of the park
+        void BuildFountain(Vector3 c, Material sand)
+        {
+            var stone = B.Lit(new Color(0.88f, 0.86f, 0.82f), 0.3f);
+            var water = B.Glass(new Color(0.25f, 0.55f, 0.75f), 0.72f, 0.97f);
+            var floor = B.DoubleSided(B.Lit(new Color(0.12f, 0.32f, 0.42f), 0.6f));
+            var jet = B.Glass(new Color(0.85f, 0.95f, 1f), 0.45f, 0.98f);
+            List<Vector2> Circle(float r, int n = 64)
+            {
+                var l = new List<Vector2>();
+                for (int i = 0; i <= n; i++) { float a = i / (float)n * Mathf.PI * 2f; l.Add(new Vector2(c.x, c.z) + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r); }
+                return l;
+            }
+            // sandy round plaza around the pool
+            B.Cyl(stat, c + Vector3.up * 0.03f, 15f, 0.06f, sand, false, null, "FountainPlaza", false);
+            // ring-shaped ("O") water channel between an outer and an inner stone rim, central island with the fountain
+            const float rOut = 10f, rIn = 5.5f;
+            B.Strip(stat, "PoolFloor", Circle(rIn), Circle(rOut), 0.08f, floor, 0.2f);
+            B.Strip(stat, "PoolWater", Circle(rIn), Circle(rOut), 0.42f, water, 0.2f);
+            const int seg = 48;
+            for (int i = 0; i < seg; i++)
+            {
+                float a = (i + 0.5f) / seg * 360f;
+                var d = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), 0, Mathf.Sin(a * Mathf.Deg2Rad));
+                var rot = Quaternion.LookRotation(d);
+                B.Box(stat, c + d * (rOut + 0.3f) + Vector3.up * 0.3f, new Vector3((rOut + 0.3f) * 2 * Mathf.PI / seg + 0.05f, 0.6f, 0.6f), stone, true, rot, "PoolRimOuter");
+                B.Box(stat, c + d * (rIn - 0.3f) + Vector3.up * 0.3f, new Vector3((rIn - 0.3f) * 2 * Mathf.PI / seg + 0.05f, 0.6f, 0.6f), stone, true, rot, "PoolRimInner");
+                // small arching jets from the outer rim into the channel
+                if (i % 4 == 0)
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float t = k / 5f;
+                        var jp = c + d * Mathf.Lerp(rOut, rOut - 3f, t) + Vector3.up * (0.6f + Mathf.Sin(t * Mathf.PI) * 1.2f);
+                        B.Sphere(stat, jp, Vector3.one * 0.18f, jet, false, "Jet", false);
+                    }
+            }
+            // island + tiered fountain
+            B.Cyl(stat, c + Vector3.up * 0.3f, rIn - 0.6f, 0.6f, stone, true, null, "Island");
+            B.Cyl(stat, c + Vector3.up * 0.75f, 2.6f, 0.3f, stone, true, null, "Basin1");
+            B.Cyl(stat, c + Vector3.up * 0.92f, 2.3f, 0.05f, water, false, null, "Basin1Water", false);
+            B.Cyl(stat, c + Vector3.up * 1.6f, 0.35f, 1.6f, stone, true, null, "Column");
+            B.Cyl(stat, c + Vector3.up * 2.45f, 1.3f, 0.22f, stone, false, null, "Basin2");
+            B.Cyl(stat, c + Vector3.up * 2.58f, 1.1f, 0.04f, water, false, null, "Basin2Water", false);
+            B.Cyl(stat, c + Vector3.up * 3.1f, 0.18f, 1.1f, stone, false, null, "Column2");
+            // central water jet + falling curtain
+            B.Cyl(stat, c + Vector3.up * 4.6f, 0.12f, 3f, jet, false, null, "CentralJet", false);
+            B.Sphere(stat, c + Vector3.up * 6.1f, new Vector3(0.7f, 0.4f, 0.7f), jet, false, "JetTop", false);
+            B.Cyl(stat, c + Vector3.up * 1.65f, 1.25f, 1.6f, jet, false, null, "WaterCurtain", false);
+            // benches around the plaza
+            var wood = B.Lit(new Color(0.55f, 0.36f, 0.2f), 0.3f);
+            for (int i = 0; i < 8; i++)
+            {
+                if (i == 6) continue;   // keep the path side open (path comes from -z)
+                float a = (i * 45f + 22.5f) * Mathf.Deg2Rad;
+                var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                var bp = c + d * 13.2f;
+                var rot = Quaternion.LookRotation(-d);
+                B.Box(stat, bp + Vector3.up * 0.45f, new Vector3(2f, 0.08f, 0.5f), wood, true, rot, "Bench");
+                B.Box(stat, bp + Vector3.up * 0.8f + d * 0.25f, new Vector3(2f, 0.5f, 0.06f), wood, false, rot, "BenchBack");
+                B.Box(stat, bp + Vector3.up * 0.22f, new Vector3(1.8f, 0.44f, 0.4f), mDark, false, rot, "BenchLeg");
+            }
+            PLight(c + Vector3.up * 3f, 14f, 1.2f, new Color(0.7f, 0.85f, 1f));
+        }
+
+        readonly List<Vector3> parkClear = new List<Vector3>();   // (x, z, radius) kept free of trees
+
+        /// <summary>Gazebos staggered along the park paths (one on the right, the next diagonally across on the left)
+        /// and benches out on the lawns with people sitting on them.</summary>
+        void BuildParkFurniture(float gx, float fz)
+        {
+            // gazebos along the west, east and north paths, alternating sides every 40 m
+            for (int i = 0; i < 6; i++)
+            {
+                float d = 32f + i * 40f, side = i % 2 == 0 ? 1f : -1f;
+                Gazebo(new Vector3(gx - d, 0, fz + side * 8.5f), side < 0 ? 0f : 180f);   // west path (walking -x: +z is on the right)
+                Gazebo(new Vector3(gx + d, 0, fz - side * 8.5f), side < 0 ? 180f : 0f);   // east path
+                if (i < 3) Gazebo(new Vector3(gx - side * 8.5f, 0, fz + d), side < 0 ? -90f : 90f);   // north path
+            }
+            // benches in the middle of the lawns with men and women sitting on them
+            var wood = B.Lit(new Color(0.62f, 0.4f, 0.22f), 0.3f);
+            var iron = B.Lit(new Color(0.12f, 0.13f, 0.14f), 0.4f, 0.5f);
+            int placed = 0;
+            for (int tries = 0; tries < 400 && placed < 22; tries++)
+            {
+                float x = Rnd(gx - 260f, gx + 260f), z = AV3 + Rnd(20f, 104f);
+                if (Mathf.Abs(z - fz) < 9f || Mathf.Abs(x - gx) < 9f) continue;                 // keep off the paths
+                if (new Vector2(x - gx, z - fz).magnitude < 24f) continue;                       // and the fountain plaza
+                if (parkClear.Exists(c => (new Vector2(c.x, c.y) - new Vector2(x, z)).magnitude < c.z + 6f)) continue;
+                parkClear.Add(new Vector3(x, z, 5f));
+                placed++;
+                float yaw = Rnd(0f, 360f);
+                var bench = new GameObject("ParkBench").transform;
+                bench.SetParent(stat, false); bench.position = new Vector3(x, 0, z); bench.rotation = Quaternion.Euler(0, yaw, 0);
+                B.Box(bench, new Vector3(0, 0.45f, 0), new Vector3(1.9f, 0.06f, 0.48f), wood, true, null, "BenchSeat");
+                B.Box(bench, new Vector3(0, 0.8f, -0.24f), new Vector3(1.9f, 0.4f, 0.05f), wood, false, Quaternion.Euler(-10f, 0, 0), "BenchBack");
+                foreach (float sx in new[] { -0.85f, 0.85f })
+                {
+                    B.Box(bench, new Vector3(sx, 0.22f, 0), new Vector3(0.06f, 0.44f, 0.46f), iron, false, null, "BenchLeg");
+                    B.Box(bench, new Vector3(sx, 0.62f, 0.02f), new Vector3(0.06f, 0.05f, 0.44f), iron, false, null, "BenchArm");
+                }
+                // a little worn patch of earth in front of the bench
+                B.Cyl(bench, new Vector3(0, 0.01f, 0.6f), 1.3f, 0.02f, B.Lit(new Color(0.55f, 0.45f, 0.33f), 0.05f), false, null, "BenchPatch", false);
+                int n = 1 + rng.Next(2);
+                for (int k = 0; k < n; k++)
+                {
+                    bool female = rng.NextDouble() < 0.5;
+                    var rig = CharacterBuilder.Build(bench, CharacterBuilder.RandomStyle(rng, female));
+                    rig.root.localPosition = new Vector3(n == 1 ? Rnd(-0.4f, 0.4f) : (k == 0 ? -0.45f : 0.45f), 0, 0);
+                    CharacterBuilder.Sit(rig, 0.48f, rng);
+                }
+                // a shade tree behind most benches
+                if (rng.NextDouble() < 0.7) Tree(bench.position + bench.rotation * new Vector3(Rnd(-1f, 1f), 0, -3.2f), Rnd(1f, 1.4f));
+            }
+        }
+
+        /// <summary>Octagonal wooden gazebo with a pointed roof, railing and benches inside; open towards `yaw`.</summary>
+        void Gazebo(Vector3 c, float yaw)
+        {
+            parkClear.Add(new Vector3(c.x, c.z, 7f));
+            var wood = B.Lit(new Color(0.55f, 0.34f, 0.18f), 0.3f);
+            var woodLight = B.Lit(new Color(0.78f, 0.6f, 0.4f), 0.3f);
+            var roof = B.Lit(new Color(0.35f, 0.18f, 0.14f), 0.25f);
+            var stone = B.Lit(new Color(0.72f, 0.7f, 0.66f), 0.15f);
+            var g = new GameObject("Gazebo").transform;
+            g.SetParent(stat, false); g.position = c; g.rotation = Quaternion.Euler(0, yaw, 0);
+            const float R0 = 3.2f, PH = 2.6f;
+            B.Cyl(g, new Vector3(0, 0.15f, 0), R0 + 0.4f, 0.3f, stone, true, null, "GazeboBase");
+            B.Cyl(g, new Vector3(0, 0.32f, 0), R0 + 0.2f, 0.04f, woodLight, false, null, "GazeboFloor");
+            // short path from the gazebo step to the park path
+            B.Box(g, new Vector3(0, 0.03f, 5.5f), new Vector3(1.8f, 0.06f, 4.6f), B.Lit(new Color(0.78f, 0.74f, 0.66f), 0.1f), false, null, "GazeboPath", false);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = (i * 45f + 22.5f) * Mathf.Deg2Rad, a2 = ((i + 1) * 45f + 22.5f) * Mathf.Deg2Rad;
+                var p0 = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * R0;
+                var p1 = new Vector3(Mathf.Sin(a2), 0, Mathf.Cos(a2)) * R0;
+                B.Box(g, p0 + Vector3.up * (0.34f + PH / 2), new Vector3(0.18f, PH, 0.18f), wood, true, null, "GazeboPost");
+                var mid = (p0 + p1) / 2; var rot = Quaternion.LookRotation(p1 - p0);
+                float len = (p1 - p0).magnitude;
+                // top beam with a little fretwork, railing + bench on every side but the entrance (+z)
+                B.Box(g, mid + Vector3.up * (0.34f + PH - 0.1f), new Vector3(0.12f, 0.2f, len), wood, false, rot, "GazeboBeam");
+                B.Box(g, mid + Vector3.up * (0.34f + PH - 0.4f), new Vector3(0.04f, 0.3f, len - 0.2f), woodLight, false, rot, "GazeboFret", false);
+                if (i == 7) continue;   // entrance (between posts 7 and 0, facing +z)
+                B.Box(g, mid + Vector3.up * 1.2f, new Vector3(0.08f, 0.08f, len), wood, false, rot, "GazeboRail");
+                for (int k = 1; k < 5; k++)
+                    B.Box(g, Vector3.Lerp(p0, p1, k / 5f) + Vector3.up * 0.77f, new Vector3(0.05f, 0.86f, 0.05f), woodLight, false, null, "Baluster", false);
+                var inward = -mid.normalized;
+                B.Box(g, mid + inward * 0.3f + Vector3.up * 0.8f, new Vector3(0.45f, 0.06f, len - 0.3f), woodLight, true, rot, "GazeboBench");
+            }
+            // pointed roof: tapering octagonal rings
+            for (int k = 0; k < 7; k++)
+            {
+                float t = k / 7f, rr = Mathf.Lerp(R0 + 0.9f, 0.35f, t);
+                B.Cyl(g, new Vector3(0, 0.34f + PH + 0.12f + k * 0.28f, 0), rr, 0.3f, roof, false, null, "GazeboRoof");
+            }
+            B.Cyl(g, new Vector3(0, 0.34f + PH + 2.3f, 0), 0.06f, 0.6f, wood, false, null, "Finial");
+            B.Sphere(g, new Vector3(0, 0.34f + PH + 2.65f, 0), Vector3.one * 0.18f, B.Lit(new Color(0.8f, 0.65f, 0.25f), 0.6f, 0.8f), false, "FinialBall");
+        }
+
+        // ---- bus stop on the park side of the avenue (dark steel shelter, glass, wooden bench, stop name)
+        void BusStop(float x)
+        {
+            float z = AV3 + 1.2f;
+            var steel = B.Lit(new Color(0.28f, 0.31f, 0.33f), 0.5f, 0.6f);
+            var glass = B.Glass(new Color(0.85f, 0.92f, 0.95f), 0.22f);
+            var wood = B.Lit(new Color(0.72f, 0.45f, 0.25f), 0.3f);
+            // raised boarding platform + bus bay marking
+            B.Box(stat, new Vector3(x, 0.2f, AV3 + 0.6f), new Vector3(16f, 0.1f, 1.2f), B.Lit(new Color(0.8f, 0.8f, 0.78f), 0.2f), true, null, "BusKerb");
+            B.Box(stat, new Vector3(x, 0.045f, AV3 - 1.6f), new Vector3(18f, 0.01f, 3f), B.Lit(new Color(0.85f, 0.7f, 0.1f), 0.2f), false, null, "BusBay", false);
+            B.Box(stat, new Vector3(x, 0.05f, AV3 - 1.6f), new Vector3(17.4f, 0.012f, 2.6f), mAsphalt, false, null, "BusBayIn", false);
+            // posts
+            foreach (float dx in new[] { -3.8f, 0f, 3.8f })
+            {
+                B.Box(stat, new Vector3(x + dx, 1.45f, z + 1.4f), new Vector3(0.12f, 2.6f, 0.12f), steel, true, null, "ShelterPost");
+                B.Box(stat, new Vector3(x + dx, 1.45f, z - 0.2f), new Vector3(0.1f, 2.6f, 0.1f), steel, false, null, "ShelterPost");
+            }
+            // sloped roof with the stop name on the fascia
+            B.Box(stat, new Vector3(x, 2.85f, z + 0.5f), new Vector3(8.4f, 0.12f, 2.6f), steel, false, Quaternion.Euler(-4f, 0, 0), "ShelterRoof");
+            B.Box(stat, new Vector3(x, 2.72f, z - 0.75f), new Vector3(8.4f, 0.35f, 0.08f), steel, false, null, "ShelterFascia");
+            B.Sign(stat, "ÇIRPICI PARK", new Vector3(x, 2.72f, z - 0.8f), Vector3.back, 4f, 0.28f, new Color(0, 0, 0, 0), Color.white, true, 30);
+            // back + side glass with frames
+            B.Box(stat, new Vector3(x, 1.4f, z + 1.4f), new Vector3(7.6f, 2.3f, 0.04f), glass, true, null, "ShelterGlass", false);
+            B.Box(stat, new Vector3(x + 3.8f, 1.4f, z + 0.6f), new Vector3(0.04f, 2.3f, 1.6f), glass, true, null, "ShelterGlass", false);
+            B.Box(stat, new Vector3(x - 3.8f, 1.4f, z + 0.6f), new Vector3(0.04f, 2.3f, 1.6f), glass, true, null, "ShelterGlass", false);
+            B.Box(stat, new Vector3(x, 0.3f, z + 1.4f), new Vector3(7.6f, 0.08f, 0.08f), steel, false, null, "Frame");
+            B.Box(stat, new Vector3(x, 2.5f, z + 1.4f), new Vector3(7.6f, 0.08f, 0.08f), steel, false, null, "Frame");
+            // municipal logos printed on the glass
+            foreach (float dx in new[] { -1.2f, 0.4f })
+                B.Cyl(stat, new Vector3(x + dx, 1.8f, z + 1.37f), 0.3f, 0.02f, mWhite, false, Quaternion.Euler(90, 0, 0), "GlassLogo", false);
+            // bench: concrete base + wooden seat
+            B.Box(stat, new Vector3(x - 0.5f, 0.35f, z + 0.8f), new Vector3(3.4f, 0.5f, 0.7f), B.Lit(new Color(0.75f, 0.74f, 0.7f), 0.2f), true, null, "BenchBase");
+            B.Box(stat, new Vector3(x - 0.5f, 0.64f, z + 0.8f), new Vector3(3.5f, 0.08f, 0.75f), wood, false, null, "BenchSeat");
+            // route map panel + digital arrival screen
+            B.Box(stat, new Vector3(x + 3.2f, 1.3f, z + 1.32f), new Vector3(1.1f, 1.7f, 0.06f), B.Lit(new Color(0.15f, 0.3f, 0.6f), 0.4f), false, null, "RouteMap");
+            B.Box(stat, new Vector3(x - 2.6f, 2.35f, z - 0.05f), new Vector3(1.3f, 0.3f, 0.08f), mDark, false, null, "ArrivalScreen");
+            B.Sign(stat, "93T ▸ 3 dk", new Vector3(x - 2.6f, 2.35f, z - 0.1f), Vector3.back, 1.2f, 0.24f, new Color(0, 0, 0, 0), new Color(1f, 0.6f, 0.1f), true, 20);
+            // bus stop pole sign
+            B.Cyl(stat, new Vector3(x - 6.5f, 1.6f, AV3 + 0.6f), 0.05f, 3.2f, steel, true, null, "StopPole");
+            B.Box(stat, new Vector3(x - 6.5f, 3.1f, AV3 + 0.6f), new Vector3(0.05f, 0.6f, 0.6f), B.Lit(new Color(0.1f, 0.35f, 0.75f), 0.4f), false, null, "StopSign");
+            B.Sign(stat, "D", new Vector3(x - 6.47f, 3.1f, AV3 + 0.6f), Vector3.left, 0.5f, 0.5f, new Color(0, 0, 0, 0), Color.white, true, 40);
+            B.Sign(stat, "D", new Vector3(x - 6.53f, 3.1f, AV3 + 0.6f), Vector3.right, 0.5f, 0.5f, new Color(0, 0, 0, 0), Color.white, true, 40);
+        }
+
+        /// <summary>A yellow İETT city bus on route 93T (front at local -x).</summary>
+        Transform CityBus(Vector3 pos)
+        {
+            var bus = new GameObject("CityBus").transform;
+            bus.SetParent(dyn, false); bus.position = pos;
+            B.Box(bus, new Vector3(0, 1.75f, 0), new Vector3(12f, 2.9f, 2.5f), B.Lit(new Color(0.95f, 0.75f, 0.1f), 0.5f), true, null, "BusBody");
+            B.Box(bus, new Vector3(0, 2.3f, 0), new Vector3(11.2f, 1.1f, 2.52f), mCarGlass, false, null, "BusWindows");
+            B.Box(bus, new Vector3(-6.01f, 2.0f, 0), new Vector3(0.04f, 1.6f, 2.2f), mCarGlass, false, null, "BusWindscreen");
+            B.Box(bus, new Vector3(-6.02f, 3.0f, 0), new Vector3(0.04f, 0.34f, 1.7f), mDark, false, null, "BusRouteLed", false);
+            var led = new Color(1f, 0.6f, 0.1f);
+            B.Sign(bus, "93T  ÇOBANÇEŞME", new Vector3(-6.05f, 3.0f, 0), Vector3.left, 1.6f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
+            // route number on the side + rear
+            B.Box(bus, new Vector3(-4.6f, 2.95f, 1.26f), new Vector3(1.4f, 0.32f, 0.02f), mDark, false, null, "SideLed", false);
+            B.Sign(bus, "93T", new Vector3(-4.6f, 2.95f, 1.28f), Vector3.forward, 1.3f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
+            B.Sign(bus, "93T", new Vector3(-4.6f, 2.95f, -1.28f), Vector3.back, 1.3f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
+            B.Box(bus, new Vector3(6.02f, 2.9f, 0), new Vector3(0.04f, 0.34f, 1.0f), mDark, false, null, "RearLed", false);
+            B.Sign(bus, "93T", new Vector3(6.05f, 2.9f, 0), Vector3.right, 0.9f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
+            foreach (float wx in new[] { -3.8f, 3.6f })
+                foreach (float wz in new[] { -1.15f, 1.15f })
+                    B.Cyl(bus, new Vector3(wx, 0.5f, wz), 0.5f, 0.3f, mTire, false, Quaternion.Euler(90, 0, 0), "BusWheel");
+            // the bus moves: give it a kinematic body so the player bumps into it
+            bus.Find("BusBody").gameObject.AddComponent<Rigidbody>().isKinematic = true;
+            return bus;
+        }
+
+        void Apartment(Vector3 p, float w, float d, int floors)
+        {
+            float h = floors * 3.1f + p.y; p.y = 0;
+            var col = Color.Lerp(new Color(0.93f, 0.88f, 0.78f), new Color(0.96f, 0.95f, 0.92f), Rnd());
+            var m = B.Lit(col, 0.3f, 0, Tex.Apartment(), new Vector2(Mathf.Round(w / 3.5f), floors));
+            B.Box(stat, p + Vector3.up * (h / 2), new Vector3(w, h, d), m, true, null, "Apartment");
+            B.Box(stat, p + Vector3.up * (h + 0.6f), new Vector3(w + 0.6f, 1.2f, d + 0.6f), B.Lit(new Color(0.72f, 0.3f, 0.22f), 0.3f), false, null, "AptRoof");
+            for (int f = 1; f < floors; f++)   // balcony slabs
+                B.Box(stat, p + new Vector3(0, h - f * 3.1f, 0), new Vector3(w + 1.2f, 0.18f, d + 1.2f), mWhite, false, null, "Balcony", false);
+        }
+
+        // =================================================================== nature + lamps
+
+        void Tree(Vector3 p, float size)
+        {
+            B.Cyl(stat, p + Vector3.up * 1.6f * size, 0.18f * size, 3.2f * size, mTrunk, true, null, "Trunk");
+            var leaf = B.Lit(Color.Lerp(new Color(0.2f, 0.4f, 0.14f), new Color(0.35f, 0.52f, 0.2f), Rnd()), 0.05f);
+            B.Sphere(stat, p + Vector3.up * 3.8f * size, new Vector3(3.2f, 2.8f, 3.2f) * size, leaf, false, "Leaves");
+            B.Sphere(stat, p + new Vector3(0.6f, 4.8f, 0.3f) * size, new Vector3(2.2f, 2f, 2.2f) * size, leaf, false, "Leaves");
+        }
+
+        void BuildTreesAndLamps()
+        {
+            // trees behind the building (front = embankment + avenue, +x end = stepped wall)
+            float P = 4 * L + 2 * Mathf.PI * 37f;
+            for (float s = 0; s < P; s += 11f)
+            {
+                B.StadiumAt(L, 37f, s, out var p, out _);
+                if (p.y > 20f || p.x > L) continue;
+                Tree(new Vector3(p.x, 0, p.y), Rnd(0.85f, 1.2f));
+            }
+            // random trees
+            int placed = 0, tries = 0;
+            while (placed < 90 && tries++ < 2000)
+            {
+                float x = Rnd(-230f, 230f), z = Rnd(-210f, 240f);
+                if (B.StadiumDist(L, x, z) < 52f) continue;
+                if (z > 25f && z < 110f) continue;
+                if (x > L - 2f && z < 40f && x < SX2 + 82f) continue;
+                if (x > -26f && x < 62f && z > -70f && z < -40f) continue;
+                                Tree(new Vector3(x, 0, z), Rnd(0.8f, 1.4f));
+                placed++;
+            }
+        }
+
+        // =================================================================== surroundings
+
+        void BuildSurroundings()
+        {
+            var winMat = B.Lit(Color.white, 0.5f, 0.1f, Tex.Windows(), new Vector2(10, 2));
+            // big grey block behind the mall (like the parking structure in the photo)
+            B.Box(stat, new Vector3(18f, 9f, -56f), new Vector3(80f, 18f, 18f), winMat, true, null, "BackBuilding");
+            B.Box(stat, new Vector3(18f, 18.4f, -56f), new Vector3(80.5f, 0.8f, 18.5f), mWhite, false, null, "BackRoof");
+            // roof-top parking deck frame (steel columns + slatted shade) like in the photo
+            for (float x = -20f; x <= 56f; x += 6f)
+                foreach (float z in new[] { -63f, -49f })
+                    B.Box(stat, new Vector3(x, 21f, z), new Vector3(0.25f, 4.4f, 0.25f), mMetal, false, null, "DeckColumn");
+            for (float x = -20f; x <= 56f; x += 1.5f)
+                B.Box(stat, new Vector3(x, 23.2f, -56f), new Vector3(0.12f, 0.12f, 15f), mMetal, false, null, "DeckSlat");
+            B.Box(stat, new Vector3(18f, 23.3f, -63f), new Vector3(77f, 0.3f, 0.3f), mMetal, false, null, "DeckBeam");
+            B.Box(stat, new Vector3(18f, 23.3f, -49f), new Vector3(77f, 0.3f, 0.3f), mMetal, false, null, "DeckBeam");
+
+            // distant city
+            for (int i = 0; i < 70; i++)
+            {
+                float a = Rnd(0, Mathf.PI * 2), d = Rnd(280f, 560f);
+                if (Mathf.Abs(Mathf.Sin(a) * d - 65f) < 30f || Mathf.Sin(a) * d > 40f) continue;
+                float w = Rnd(18f, 45f), dd = Rnd(18f, 45f), h = Rnd(12f, 75f);
+                var m = B.Lit(Color.Lerp(new Color(0.75f, 0.74f, 0.72f), new Color(0.95f, 0.93f, 0.9f), Rnd()), 0.3f, 0.05f, Tex.Windows(),
+                    new Vector2(Mathf.Round(w / 8f), Mathf.Round(h / 8f)));
+                B.Box(stat, new Vector3(Mathf.Cos(a) * d, h / 2, Mathf.Sin(a) * d), new Vector3(w, h, dd), m, false, Quaternion.Euler(0, Rnd(0, 90), 0), "CityBlock");
+            }
+        }
+
+        // =================================================================== shoppers
+
+        void Person(Rect area, float y)
+        {
+            var root = new GameObject("Shopper").transform;
+            root.SetParent(dyn, false);
+            root.position = new Vector3(Rnd(area.xMin, area.xMax), y, Rnd(area.yMin, area.yMax));
+            root.localScale = Vector3.one * Rnd(0.9f, 1.07f);
+            var shirt = B.Lit(Color.HSVToRGB(Rnd(), Rnd(0.2f, 0.8f), Rnd(0.3f, 0.95f)), 0.2f);
+            var pants = B.Lit(Color.HSVToRGB(Rnd(0.55f, 0.7f), Rnd(0.1f, 0.6f), Rnd(0.12f, 0.5f)), 0.2f);
+            var skin = B.Lit(Color.Lerp(new Color(0.96f, 0.8f, 0.68f), new Color(0.55f, 0.38f, 0.26f), Rnd() * Rnd()), 0.3f);
+            var hair = B.Lit(Color.Lerp(new Color(0.08f, 0.06f, 0.05f), new Color(0.6f, 0.45f, 0.25f), Rnd() * Rnd()), 0.3f);
+
+            Transform Limb(Vector3 pivot, Vector3 size, Material m)
+            {
+                var p = new GameObject("Limb").transform;
+                p.SetParent(root, false);
+                p.localPosition = pivot;
+                B.Box(p, new Vector3(0, -size.y / 2, 0), size, m, false, null, "Part");
+                return p;
+            }
+            var w = root.gameObject.AddComponent<NPCWalker>();
+            w.legL = Limb(new Vector3(-0.11f, 0.9f, 0), new Vector3(0.17f, 0.9f, 0.2f), pants);
+            w.legR = Limb(new Vector3(0.11f, 0.9f, 0), new Vector3(0.17f, 0.9f, 0.2f), pants);
+            w.armL = Limb(new Vector3(-0.3f, 1.5f, 0), new Vector3(0.12f, 0.62f, 0.14f), shirt);
+            w.armR = Limb(new Vector3(0.3f, 1.5f, 0), new Vector3(0.12f, 0.62f, 0.14f), shirt);
+            B.Box(root, new Vector3(0, 1.22f, 0), new Vector3(0.46f, 0.64f, 0.26f), shirt, false, null, "Torso");
+            B.Sphere(root, new Vector3(0, 1.72f, 0), Vector3.one * 0.27f, skin, false, "Head");
+            B.Sphere(root, new Vector3(0, 1.79f, -0.02f), new Vector3(0.28f, 0.2f, 0.29f), hair, false, "Hair");
+            if (Rnd() < 0.35f) B.Box(root, new Vector3(0.36f, 0.85f, 0), new Vector3(0.12f, 0.35f, 0.3f), B.Lit(Color.HSVToRGB(Rnd(), 0.6f, 0.9f), 0.3f), false, null, "Bag");
+            w.area = area; w.y = y;
+        }
+
+        void BuildPeople()
+        {
+            var lanes = new List<(Rect r, float y, int n)>
+            {
+                
+                (Rect.MinMaxRect(-120f, SW0 + 0.4f, 60f, AV0 - 1.2f), 0.15f, 7),
+                (Rect.MinMaxRect(Mathf.Min(EX, XB) - 1.5f, (AV1 + AV2) / 2 - 1f, Mathf.Max(EX, XB) + 1.5f, (AV1 + AV2) / 2 + 1f), 0.15f, 4),
+                (Rect.MinMaxRect(-120f, AV3 + 1f, 60f, AV3 + 4f), 0.15f, 5),
+                (Rect.MinMaxRect(-120f, AV3 + 7.8f, 60f, AV3 + 9.6f), 0.12f, 3),
+                (Rect.MinMaxRect(EX - 6f, R + 1f, EX + 6f, SW0 + 3f), 0.15f, 4),
+            };
+            foreach (var l in lanes)
+                for (int i = 0; i < l.n; i++) Person(l.r, l.y);
+        }
+    }
+}

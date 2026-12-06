@@ -1,0 +1,621 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace MarmaraForum
+{
+    /// <summary>
+    /// The player's character (from the design brief): early-20s man, swept-back dark hair, mustache + soul patch +
+    /// thin chinstrap beard, open black leather biker jacket with quilted shoulders and silver zips, black crew-neck tee.
+    /// Built from primitives in the same style as the rest of the scene; limbs are pivots so they can be animated.
+    /// </summary>
+    public static class CharacterBuilder
+    {
+        static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
+
+        public class Rig
+        {
+            public Transform root, legL, legR, kneeL, kneeR, armL, armR, head, torso;
+            /// <summary>Kisa bacak nedeniyle govdenin ne kadar asagida durdugu (m).</summary>
+            public float legDrop;
+        }
+
+        public enum Outfit { Biker, Hoodie, Suit, Puffer, Polo }
+        public enum Facial { None, Chinstrap, FullBeard }
+
+        public class Style
+        {
+            public string name, desc;
+            public string hair, skin, eye, jacket, jacketHi, inner, pants, shoe, trim;
+            public Outfit outfit; public Facial facial; public bool longHair;
+            /// <summary>Resources/Faces altindaki fotograftan uretilmis 3D yuz (mesh .txt + doku .png). Bos ise ilkel yuz.</summary>
+            public string face;
+            /// <summary>Govde genisligi: 1 = normal, &gt;1 = kilolu (gobek, kalin kol/bacak, genis kafa).</summary>
+            public float girth = 1f;
+            /// <summary>Bacak boyu carpani (1 = normal, &lt;1 = daha kisa boy).</summary>
+            public float legs = 1f;
+            /// <summary>Boyun uzunlugu carpani (1 = normal, &lt;1 = daha kisa boyun).</summary>
+            public float neck = 1f;
+            /// <summary>Bere rengi (hex). Bos ise bere yok, sac gorunur.</summary>
+            public string hat;
+        }
+
+        public static readonly Style[] Presets =
+        {
+            new Style { name = "Melih Efe Peker", desc = "Siyah kapüşonlu sweatshirt, gri kot, beyaz spor ayakkabı",
+                hair = "#3B2618", skin = "#E8BFA2", eye = "#4A3320", jacket = "#18181B", jacketHi = "#26262B", inner = "#18181B",
+                pants = "#5A5E66", shoe = "#EDEDED", trim = "#EDEDED", outfit = Outfit.Hoodie, facial = Facial.None },
+            new Style { name = "Enes Gül", desc = "Siyah deri motorcu ceketi, siyah tişört, bıyık ve ince sakal",
+                face = "EnesGul",
+                hair = "#2A1E18", skin = "#E0A088", eye = "#5C4328", jacket = "#141414", jacketHi = "#262626", inner = "#141414",
+                pants = "#22262E", shoe = "#141212", trim = "#A8A9AD", outfit = Outfit.Biker, facial = Facial.Chinstrap },
+            new Style { name = "Kayra Sağlam", desc = "Bordo kapüşonlu, gözlüklü, iri yapılı",
+                face = "KayraSaglam", girth = 1.35f, legs = 0.85f, neck = 0.4f,
+                hair = "#241A14", skin = "#C89E82", eye = "#3E6B4A", jacket = "#6E1E2A", jacketHi = "#82283A", inner = "#6E1E2A",
+                pants = "#2C3A55", shoe = "#141212", trim = "#F2F2F2", outfit = Outfit.Hoodie, facial = Facial.Chinstrap },
+            new Style { name = "Aybars Emir Arabul", desc = "Antrasit takım elbise, beyaz gömlek, siyah kravat",
+                hair = "#101010", skin = "#E0B092", eye = "#2A1D12", jacket = "#34363C", jacketHi = "#41444B", inner = "#F4F4F2",
+                pants = "#34363C", shoe = "#101010", trim = "#141414", outfit = Outfit.Suit, facial = Facial.FullBeard },
+            new Style { name = "Furkan İncel", desc = "Lacivert kapüşonlu, siyah eşofman, sakallı",
+                hair = "#1A1412", skin = "#C99272", eye = "#2A1D12", jacket = "#1E2A4A", jacketHi = "#28365C", inner = "#1E2A4A",
+                pants = "#141418", shoe = "#E8E8E8", trim = "#E8E8E8", outfit = Outfit.Hoodie, facial = Facial.FullBeard },
+            new Style { name = "Emir Varlı", desc = "Kahverengi polo triko, siyah pantolon, beyaz spor ayakkabı",
+                face = "EmirVarli",
+                hair = "#15100D", skin = "#AF7B66", eye = "#3B2A1C", jacket = "#3A2A24", jacketHi = "#45332C", inner = "#3A2A24",
+                pants = "#141416", shoe = "#E6E4DF", trim = "#8A8A88", outfit = Outfit.Polo, facial = Facial.Chinstrap },
+            new Style { name = "Utku Kaya", desc = "Kahverengi süet ceket, beyaz tişört, açık kumral saç",
+                hair = "#8A6239", skin = "#F2CDB4", eye = "#4A6A8A", jacket = "#7A4A2A", jacketHi = "#8C5834", inner = "#F4F1EA",
+                pants = "#3E5A80", shoe = "#5A3A22", trim = "#C9A66B", outfit = Outfit.Biker, facial = Facial.None },
+            new Style { name = "Ata Güler", desc = "Bej kapitone mont, siyah tişört, siyah pantolon, siyah bere, gözlüklü",
+                face = "AtaGuler", hat = "#1C1F26",
+                hair = "#1A1412", skin = "#B8948A", eye = "#3B2A1C", jacket = "#B8916A", jacketHi = "#A7825D", inner = "#151515",
+                pants = "#141416", shoe = "#121212", trim = "#262B38", outfit = Outfit.Puffer, facial = Facial.Chinstrap },
+        };
+
+        public static Rig Build(Transform parent) => Build(parent, Presets[DefaultIndex]);
+        public const int DefaultIndex = 5;   // Emir Varlı
+
+        static string H(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
+
+        /// <summary>Bir pivotun dogrudan cocuklarini (konum + olcek) x/z ekseninde genisletir.</summary>
+        static void Widen(Transform t, float sx, float sz)
+        {
+            foreach (Transform c in t)
+            {
+                var p = c.localPosition; p.x *= sx; p.z *= sz; c.localPosition = p;
+                var s = c.localScale; s.x *= sx; s.z *= sz; c.localScale = s;
+            }
+        }
+        static Color Pick(System.Random r, params string[] hex) => Hex(hex[r.Next(hex.Length)]);
+
+        /// <summary>A random everyday outfit for park visitors.</summary>
+        public static Style RandomStyle(System.Random r, bool female)
+        {
+            var jacket = Pick(r, "#2E4A7A", "#7A2E3A", "#3F5E3A", "#C9A66B", "#5A5A5E", "#E0DCD2", "#8A4FA0", "#1F1F22", "#B5452B");
+            return new Style
+            {
+                name = "NPC",
+                hair = H(Pick(r, "#1E1613", "#3B2618", "#5C3A21", "#8A6239", "#2A2A2A", female ? "#B08850" : "#4A4A4A")),
+                skin = H(Pick(r, "#F0C8AE", "#E5B89B", "#D9A788", "#C99272", "#A8724F")),
+                eye = "#3B2A1C",
+                jacket = H(jacket), jacketHi = H(Color.Lerp(jacket, Color.white, 0.12f)),
+                inner = H(Pick(r, "#F4F1EA", "#141414", "#D8D2C0", "#9DB4C8")),
+                pants = H(Pick(r, "#29303F", "#4F6A8F", "#1F1F24", "#6B5B45", "#3A3A40")),
+                shoe = H(Pick(r, "#141212", "#E8E8E8", "#5A3A22")), trim = "#C8C8C8",
+                outfit = r.NextDouble() < 0.5 ? Outfit.Hoodie : Outfit.Suit,
+                facial = female ? Facial.None : (Facial)r.Next(3),
+                longHair = female,
+            };
+        }
+
+        /// <summary>Poses a rig as if seated on a bench whose seat top is at local y = seatY.</summary>
+        public static void Sit(Rig rig, float seatY, System.Random r)
+        {
+            rig.root.localPosition += new Vector3(0, seatY - 0.88f + rig.legDrop, 0.05f);
+            rig.legL.localRotation = rig.legR.localRotation = Quaternion.Euler(-90f, 0, 0);
+            rig.kneeL.localRotation = rig.kneeR.localRotation = Quaternion.Euler(90f, 0, 0);
+            if (r.NextDouble() < 0.4) { rig.legL.localRotation = Quaternion.Euler(-95f, 8f, 0); rig.kneeL.localRotation = Quaternion.Euler(70f, 0, 0); }
+            rig.armL.localRotation = Quaternion.Euler(-45f, 0, -8f);
+            rig.armR.localRotation = Quaternion.Euler(-45f, 0, 8f);
+            rig.head.localRotation = Quaternion.Euler((float)r.NextDouble() * 10f, ((float)r.NextDouble() - 0.5f) * 50f, 0);
+        }
+
+        public static Rig Build(Transform parent, Style st)
+        {
+            bool biker = st.outfit == Outfit.Biker, hoodie = st.outfit == Outfit.Hoodie, suit = st.outfit == Outfit.Suit, puffer = st.outfit == Outfit.Puffer, polo = st.outfit == Outfit.Polo;
+            var hair = B.Lit(Hex(st.hair), 0.25f);
+            var skin = B.Lit(Hex(st.skin), 0.35f);
+            var eye = B.Lit(Hex(st.eye), 0.6f);
+            var white = B.Lit(new Color(0.95f, 0.94f, 0.92f), 0.5f);
+            var leather = B.Lit(Hex(st.jacket), biker ? 0.62f : puffer ? 0.32f : 0.12f, biker ? 0.05f : 0f);
+            var leatherHi = B.Lit(Hex(st.jacketHi), biker ? 0.7f : 0.15f, biker ? 0.05f : 0f);
+            var tee = B.Lit(Hex(st.inner), 0.08f);
+            var silver = biker ? B.Lit(Hex(st.trim), 0.8f, 0.9f) : B.Lit(Hex(st.trim), 0.3f);
+            var jeans = B.Lit(Hex(st.pants), 0.15f);
+            var shoe = B.Lit(Hex(st.shoe), 0.5f);
+            var lip = B.Lit(new Color(0.78f, 0.52f, 0.46f), 0.4f);
+
+            var r = new Rig();
+            float legLen = 0.93f * st.legs, drop = 0.93f - legLen;
+            r.legDrop = drop;
+            r.root = new GameObject("PlayerAvatar").transform;
+            r.root.SetParent(parent, false);
+
+            Transform Pivot(string n, Transform p, Vector3 pos)
+            {
+                var t = new GameObject(n).transform; t.SetParent(p, false); t.localPosition = pos; return t;
+            }
+
+            // ---- legs (dark jeans, black shoes)
+            float g = Mathf.Max(1f, st.girth), gl = 1f + (g - 1f) * 0.6f;   // govde / bacak kalinlik carpani
+            foreach (int side in new[] { -1, 1 })
+            {
+                var leg = Pivot(side < 0 ? "LegL" : "LegR", r.root, new Vector3(side * 0.105f * gl, legLen, 0));
+                leg.localScale = new Vector3(1f, st.legs, 1f);   // kisa bacak (ayakkabi dahil hafifce basik)
+                B.Box(leg, new Vector3(0, -0.24f, 0), new Vector3(0.17f * gl, 0.5f, 0.19f * gl), jeans, false, null, "Thigh");
+                var knee = Pivot("Knee", leg, new Vector3(0, -0.47f, 0));
+                B.Box(knee, new Vector3(0, -0.19f, 0), new Vector3(0.15f * gl, 0.42f, 0.16f * gl), jeans, false, null, "Shin");
+                B.Box(knee, new Vector3(0, -0.41f, 0.04f), new Vector3(0.13f, 0.1f, 0.29f), shoe, false, null, "Shoe");
+                B.Box(knee, new Vector3(0, -0.455f, 0.04f), new Vector3(0.135f, 0.02f, 0.295f), white, false, null, "Sole", false);
+                if (side < 0) { r.legL = leg; r.kneeL = knee; } else { r.legR = leg; r.kneeR = knee; }
+            }
+            B.Box(r.root, new Vector3(0, 0.95f - drop, 0), new Vector3(0.38f * gl, 0.14f, 0.21f * g), jeans, false, null, "Hips");
+            B.Box(r.root, new Vector3(0, 1.0f - drop, 0), new Vector3(0.385f * gl, 0.035f, 0.215f * g), shoe, false, null, "Belt", false);
+
+            // ---- torso: black tee showing between the open jacket fronts
+            r.torso = Pivot("Torso", r.root, new Vector3(0, 1.0f - drop, 0));
+            var T = r.torso;
+            B.Box(T, new Vector3(0, 0.27f, 0), new Vector3(0.36f, 0.52f, 0.2f), tee, false, null, "Tee");
+            B.Box(T, new Vector3(0, 0.535f, 0.055f), new Vector3(0.11f, 0.02f, 0.06f), tee, false, null, "CrewNeck", false);
+            // jacket: back + two open front panels, slightly longer than the tee
+            B.Box(T, new Vector3(0, 0.27f, -0.075f), new Vector3(0.42f, 0.6f, 0.08f), leather, false, null, "JacketBack");
+            foreach (int side in new[] { -1, 1 })
+            {
+                float x = side * 0.13f;
+                if (hoodie || polo) B.Box(T, new Vector3(x * 0.8f, 0.26f, 0.045f), new Vector3(0.21f, 0.6f, 0.16f), leather, false, null, polo ? "PoloFront" : "HoodieFront");
+                else B.Box(T, new Vector3(x, 0.26f, 0.045f), new Vector3(0.16f, 0.6f, 0.16f), leather, false, Quaternion.Euler(0, side * -6f, 0), "JacketFront");
+                B.Box(T, new Vector3(side * 0.205f, 0.27f, -0.01f), new Vector3(0.03f, 0.6f, 0.2f), leather, false, null, "JacketSide");
+                if (!biker) { if (suit) B.Box(T, new Vector3(side * 0.085f, 0.42f, 0.12f), new Vector3(0.06f, 0.22f, 0.02f), leatherHi, false, Quaternion.Euler(0, 0, side * 22f), "SuitLapel", false); continue; }
+                // silver front zip along the open edge
+                B.Box(T, new Vector3(side * 0.058f, 0.26f, 0.128f), new Vector3(0.012f, 0.56f, 0.012f), silver, false, null, "FrontZip", false);
+                // wide lapel folds
+                B.Box(T, new Vector3(side * 0.085f, 0.46f, 0.12f), new Vector3(0.07f, 0.16f, 0.02f), leatherHi, false, Quaternion.Euler(0, 0, side * 18f), "Lapel", false);
+                // quilted / ribbed shoulder panels
+                for (int i = 0; i < 4; i++)
+                    B.Box(T, new Vector3(side * 0.16f, 0.585f, -0.07f + i * 0.045f), new Vector3(0.13f, 0.025f, 0.03f), leatherHi, false, null, "ShoulderRib", false);
+                // hem band
+                B.Box(T, new Vector3(x, -0.02f, 0.045f), new Vector3(0.165f, 0.05f, 0.165f), leatherHi, false, null, "Hem", false);
+            }
+            B.Box(T, new Vector3(0, 0.575f, -0.01f), new Vector3(0.44f, 0.05f, 0.21f), leather, false, null, "Shoulders");
+            if (hoodie)
+            {
+                // kangaroo pocket, hood lying on the back, white drawstrings
+                B.Box(T, new Vector3(0, 0.1f, 0.128f), new Vector3(0.26f, 0.15f, 0.012f), leatherHi, false, null, "Pocket", false);
+                B.Sphere(T, new Vector3(0, 0.6f, -0.1f), new Vector3(0.26f, 0.14f, 0.14f), leather, false, "Hood");
+                foreach (int side in new[] { -1, 1 })
+                    B.Box(T, new Vector3(side * 0.04f, 0.46f, 0.13f), new Vector3(0.01f, 0.16f, 0.01f), silver, false, null, "Drawstring", false);
+            }
+            if (suit)
+            {
+                B.Box(T, new Vector3(0, 0.34f, 0.106f), new Vector3(0.045f, 0.36f, 0.012f), silver, false, null, "Tie", false);
+                B.Box(T, new Vector3(0, 0.52f, 0.108f), new Vector3(0.05f, 0.04f, 0.016f), silver, false, null, "TieKnot", false);
+                foreach (int side in new[] { -1, 1 })
+                    B.Box(T, new Vector3(side * 0.04f, 0.55f, 0.1f), new Vector3(0.06f, 0.04f, 0.012f), tee, false, Quaternion.Euler(0, 0, side * 30f), "ShirtCollar", false);
+            }
+            if (polo)
+            {
+                // uzun kollu polo triko: kapali on, sivri polo yakasi, kisa dugmeli pat, ince rib etek
+                foreach (int side in new[] { -1, 1 })
+                    B.Box(T, new Vector3(side * 0.05f, 0.57f, 0.095f), new Vector3(0.085f, 0.05f, 0.012f), leatherHi, false, Quaternion.Euler(-15f, 0, side * 28f), "PoloCollar", false);
+                B.Box(T, new Vector3(0, 0.6f, -0.02f), new Vector3(0.2f, 0.04f, 0.14f), leatherHi, false, null, "PoloCollarBack", false);
+                B.Box(T, new Vector3(0, 0.48f, 0.127f), new Vector3(0.035f, 0.13f, 0.006f), leatherHi, false, null, "Placket", false);
+                for (int i = 0; i < 2; i++)
+                    B.Sphere(T, new Vector3(0, 0.51f - i * 0.055f, 0.131f), Vector3.one * 0.011f, silver, false, "Button", false);
+                B.Box(T, new Vector3(0, -0.015f, 0.0f), new Vector3(0.425f, 0.04f, 0.27f), leatherHi, false, null, "RibHem", false);
+            }
+            if (puffer)
+            {
+                // kapitone mont: on paneller ve sirtta yatay dikis cizgileri, koyu katlanmis yaka, kalin etek bandi
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var rot = Quaternion.Euler(0, side * -6f, 0);
+                    for (int i = 0; i < 6; i++)
+                        B.Box(T, new Vector3(side * 0.13f, 0.03f + i * 0.1f, 0.126f), new Vector3(0.155f, 0.012f, 0.008f), leatherHi, false, rot, "QuiltLine", false);
+                    B.Box(T, new Vector3(side * 0.13f, -0.02f, 0.045f), new Vector3(0.17f, 0.05f, 0.17f), leather, false, rot, "Hem", false);
+                    B.Box(T, new Vector3(side * 0.085f, 0.6f, 0.01f), new Vector3(0.05f, 0.06f, 0.13f), silver, false, Quaternion.Euler(0, side * 15f, side * -10f), "CollarSide");
+                }
+                for (int i = 0; i < 6; i++)
+                    B.Box(T, new Vector3(0, 0.03f + i * 0.1f, -0.116f), new Vector3(0.4f, 0.012f, 0.008f), leatherHi, false, null, "QuiltLineBack", false);
+                B.Box(T, new Vector3(0, 0.615f, -0.065f), new Vector3(0.24f, 0.06f, 0.05f), silver, false, null, "CollarBack");
+            }
+            if (biker)
+            {
+            // diagonal zipped chest pocket on the wearer's left (-x) side
+            B.Box(T, new Vector3(-0.14f, 0.36f, 0.127f), new Vector3(0.12f, 0.012f, 0.01f), silver, false, Quaternion.Euler(0, 0, -25f), "PocketZip", false);
+            B.Box(T, new Vector3(-0.19f, 0.335f, 0.13f), new Vector3(0.012f, 0.03f, 0.008f), silver, false, null, "PocketPull", false);
+            // stand-up collar with a silver snap
+            B.Box(T, new Vector3(0, 0.62f, -0.06f), new Vector3(0.2f, 0.07f, 0.03f), leather, false, null, "CollarBack");
+            foreach (int side in new[] { -1, 1 })
+                B.Box(T, new Vector3(side * 0.085f, 0.615f, 0.0f), new Vector3(0.03f, 0.07f, 0.12f), leather, false, Quaternion.Euler(0, side * 15f, 0), "CollarSide");
+            B.Sphere(T, new Vector3(0.1f, 0.6f, 0.06f), Vector3.one * 0.016f, silver, false, "CollarSnap", false);
+            }
+
+            if (g > 1f)
+            {
+                // kilolu govde: tum govde parcalarini yana ve derinlemesine genislet, one dogru bir gobek ekle
+                Widen(T, g, g);
+                B.Sphere(T, new Vector3(0, 0.17f, 0.07f * g), new Vector3(0.4f * g, 0.5f, 0.2f * g), leather, false, "Belly");
+                if (hoodie) B.Box(T, new Vector3(0, 0.1f, 0.07f * g + 0.1f * g * 0.96f + 0.006f), new Vector3(0.28f, 0.13f, 0.012f), leatherHi, false, Quaternion.Euler(-8f, 0, 0), "BellyPocket", false);
+            }
+            float armX = 0.25f + 0.21f * (g - 1f), arm2 = (1f + (g - 1f) * 0.7f) * (puffer ? 1.12f : 1f);   // mont kollari daha dolgun
+
+            // ---- arms (leather sleeves, zipped cuffs)
+            foreach (int side in new[] { -1, 1 })
+            {
+                var arm = Pivot(side < 0 ? "ArmL" : "ArmR", T, new Vector3(side * armX, 0.56f, 0));
+                B.Box(arm, new Vector3(side * 0.01f, -0.16f, 0), new Vector3(0.13f * arm2, 0.34f, 0.14f * arm2), leather, false, null, "UpperSleeve");
+                B.Box(arm, new Vector3(side * 0.012f, -0.45f, 0.01f), new Vector3(0.115f * arm2, 0.28f, 0.12f * arm2), leather, false, null, "LowerSleeve");
+                B.Box(arm, new Vector3(side * 0.012f, -0.32f, 0.01f), new Vector3(0.12f, 0.02f, 0.125f), leatherHi, false, null, "ElbowRib", false);
+                if (biker) B.Box(arm, new Vector3(side * (0.012f + 0.058f), -0.52f, 0.01f), new Vector3(0.008f, 0.1f, 0.01f), silver, false, null, "CuffZip", false);
+                if (puffer)
+                    foreach (float yy in new[] { -0.08f, -0.2f, -0.42f, -0.52f })
+                        B.Box(arm, new Vector3(side * 0.011f, yy, 0.005f), new Vector3(0.132f * arm2, 0.012f, 0.142f * arm2), leatherHi, false, null, "SleeveQuilt", false);
+                B.Sphere(arm, new Vector3(side * 0.012f, -0.64f, 0.015f), new Vector3(0.085f, 0.11f, 0.06f), skin, false, "Hand");
+                if (side < 0) r.armL = arm; else r.armR = arm;
+            }
+
+            // ---- neck + head
+            // fotograftan uretilmis tam kafa varsa (maske degil, butun kafa tek mesh): kafa daha asagida durur,
+            // cene yakaya yakin; boyun kafanin icinde kalir ve disaridan kisa gorunur
+            var faceMesh = FaceMesh.Get(st.face);
+            bool realFace = faceMesh != null;
+            float neckLen = 0.1f * st.neck;   // boyun 0.61'den baslar
+            B.Cyl(T, new Vector3(0, 0.61f + neckLen / 2f, 0), 0.05f * (1f + (g - 1f) * 0.8f), neckLen, skin, false, null, "Neck");
+            r.head = Pivot("Head", T, new Vector3(0, 0.61f + neckLen * (realFace ? 0.5f : 1f), 0));
+            var Hd = r.head;
+            if (realFace)
+            {
+                var fgo = new GameObject("PhotoHead", typeof(MeshFilter), typeof(MeshRenderer));
+                fgo.transform.SetParent(Hd, false);
+                fgo.GetComponent<MeshFilter>().sharedMesh = faceMesh;
+                fgo.GetComponent<MeshRenderer>().sharedMaterial = FaceMesh.Material(st.face);
+            }
+            else
+            {
+            B.Sphere(Hd, new Vector3(0, 0.12f, 0), new Vector3(0.18f, 0.245f, 0.21f), skin, false, "Face");
+            B.Sphere(Hd, new Vector3(0, 0.035f, 0.02f), new Vector3(0.15f, 0.12f, 0.17f), skin, false, "Jaw");   // soft jawline
+            }
+            if (g > 1f)
+            {
+                // dolgun yanaklar / gidi: kafa kuresini hafifce genislet, cenenin altina yumusak bir sisim
+                foreach (Transform c in Hd) if (c.name == "Face" || c.name == "Jaw" || c.name == "PhotoHead") { var ls = c.localScale; ls.x *= 1.08f; c.localScale = ls; }
+                B.Sphere(Hd, new Vector3(0, -0.02f, 0.02f), new Vector3(0.16f, 0.09f, 0.15f), skin, false, "DoubleChin");
+                Hd.localScale = Vector3.one * (1f + (g - 1f) * 0.2f);   // iri yapiya oranli biraz daha buyuk kafa
+            }
+            float earX = 0.092f * (g > 1f ? 1.08f : 1f);
+            foreach (int side in new[] { -1, 1 })
+                B.Sphere(Hd, new Vector3(side * earX, 0.12f, -0.005f), new Vector3(0.025f, 0.055f, 0.04f), skin, false, "Ear");
+            bool beanie = !string.IsNullOrEmpty(st.hat);
+            if (beanie)
+            {
+                // orme bere: kafanin ustunu orten kubbe + alnin ustunde katlanmis kenar; sacin sadece arkasi/yanlari gorunur
+                var knit = B.Lit(Hex(st.hat), 0.08f);
+                B.Sphere(Hd, new Vector3(0, 0.215f, -0.008f), new Vector3(0.2f, 0.17f, 0.218f), knit, false, "Beanie");
+                B.Sphere(Hd, new Vector3(0, 0.178f, 0.0f), new Vector3(0.205f, 0.06f, 0.218f), knit, false, "BeanieCuff");
+            }
+            else
+            {
+            // thick, voluminous, swept-back hair with a slight off-centre part, partly over the ears
+            B.Sphere(Hd, new Vector3(0, 0.215f, -0.015f), new Vector3(0.2f, 0.12f, 0.235f), hair, false, "HairTop");
+            B.Sphere(Hd, new Vector3(0.0f, 0.245f, 0.03f), new Vector3(0.17f, 0.08f, 0.17f), hair, false, "HairVolume");
+            }
+            B.Sphere(Hd, new Vector3(0, 0.15f, -0.065f), new Vector3(0.19f, 0.2f, 0.12f), hair, false, "HairBack");
+            foreach (int side in new[] { -1, 1 })
+                B.Sphere(Hd, new Vector3(side * 0.088f, 0.165f, -0.02f), new Vector3(0.035f, 0.1f, 0.13f), hair, false, "HairSide");
+            if (!beanie) B.Box(Hd, new Vector3(0.025f, 0.272f, 0.03f), new Vector3(0.006f, 0.01f, 0.12f), skin, false, null, "Part", false);
+            if (st.longHair)
+            {
+                // long hair falling past the shoulders at the back and framing the face
+                B.Sphere(Hd, new Vector3(0, -0.02f, -0.08f), new Vector3(0.22f, 0.36f, 0.1f), hair, false, "HairLong");
+                foreach (int side in new[] { -1, 1 })
+                    B.Sphere(Hd, new Vector3(side * 0.095f, 0.04f, -0.01f), new Vector3(0.05f, 0.28f, 0.12f), hair, false, "HairLongSide");
+            }
+            if (realFace) return r;   // kas, goz, burun, dudak ve sakal fotograf dokusunda zaten var
+            // thick dark brows, hazel eyes, straight nose, relaxed closed-lip smile
+            foreach (int side in new[] { -1, 1 })
+            {
+                B.Box(Hd, new Vector3(side * 0.04f, 0.168f, 0.1f), new Vector3(0.05f, 0.012f, 0.012f), hair, false, Quaternion.Euler(0, 0, side * -6f), "Brow", false);
+                B.Sphere(Hd, new Vector3(side * 0.04f, 0.142f, 0.095f), new Vector3(0.03f, 0.016f, 0.012f), white, false, "EyeWhite", false);
+                B.Sphere(Hd, new Vector3(side * 0.04f, 0.142f, 0.101f), new Vector3(0.013f, 0.013f, 0.006f), eye, false, "Iris", false);
+            }
+            B.Box(Hd, new Vector3(0, 0.11f, 0.108f), new Vector3(0.022f, 0.05f, 0.025f), skin, false, Quaternion.Euler(-12f, 0, 0), "Nose", false);
+            B.Box(Hd, new Vector3(0, 0.062f, 0.1f), new Vector3(0.045f, 0.008f, 0.01f), lip, false, null, "Lips", false);
+            if (st.facial == Facial.FullBeard)
+                B.Sphere(Hd, new Vector3(0, 0.04f, 0.035f), new Vector3(0.165f, 0.11f, 0.15f), hair, false, "Beard");
+            if (st.facial != Facial.None)
+            {
+            // facial hair: trimmed mustache, small soul patch, thin chinstrap tracing the jaw (cheeks clean)
+            B.Box(Hd, new Vector3(0, 0.077f, 0.104f), new Vector3(0.058f, 0.012f, 0.012f), hair, false, null, "Mustache", false);
+            foreach (int side in new[] { -1, 1 })
+                B.Box(Hd, new Vector3(side * 0.03f, 0.071f, 0.101f), new Vector3(0.014f, 0.012f, 0.01f), hair, false, Quaternion.Euler(0, 0, side * 30f), "MustacheTip", false);
+            B.Box(Hd, new Vector3(0, 0.046f, 0.1f), new Vector3(0.014f, 0.016f, 0.01f), hair, false, null, "SoulPatch", false);
+            for (int i = -3; i <= 3; i++)
+            {
+                float a = i / 3f * 1.25f;   // radians either side of the chin
+                var p = new Vector3(Mathf.Sin(a) * 0.075f, 0.0f + (1f - Mathf.Cos(a)) * 0.075f, Mathf.Cos(a) * 0.085f - 0.005f);
+                B.Box(Hd, p, new Vector3(0.035f, 0.012f, 0.014f), hair, false, Quaternion.Euler(0, a * Mathf.Rad2Deg, 0), "Chinstrap", false);
+            }
+            }
+            return r;
+        }
+    }
+
+    /// <summary>Loads photo-based face meshes from Resources/Faces/&lt;name&gt; (.txt geometry in Head-pivot space + .png texture).
+    /// Made with MediaPipe Face Landmarker; see Assets/Models/Face3D.</summary>
+    public static class FaceMesh
+    {
+        static readonly System.Collections.Generic.Dictionary<string, Mesh> meshes = new System.Collections.Generic.Dictionary<string, Mesh>();
+        static readonly System.Collections.Generic.Dictionary<string, Material> mats = new System.Collections.Generic.Dictionary<string, Material>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { meshes.Clear(); mats.Clear(); }
+
+        public static Mesh Get(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            if (meshes.TryGetValue(name, out var cached) && cached) return cached;
+            var txt = Resources.Load<TextAsset>("Faces/" + name);
+            if (!txt) { Debug.LogWarning("FaceMesh: Resources/Faces/" + name + ".txt bulunamadi"); return null; }
+            var v = new System.Collections.Generic.List<Vector3>();
+            var uv = new System.Collections.Generic.List<Vector2>();
+            var tri = new System.Collections.Generic.List<int>();
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var line in txt.text.Split((char)10))
+            {
+                var p = line.Trim().Split(' ');
+                if (p.Length < 3) continue;
+                if (p[0] == "v") v.Add(new Vector3(float.Parse(p[1], inv), float.Parse(p[2], inv), float.Parse(p[3], inv)));
+                else if (p[0] == "t") uv.Add(new Vector2(float.Parse(p[1], inv), float.Parse(p[2], inv)));
+                else if (p[0] == "f") { tri.Add(int.Parse(p[1])); tri.Add(int.Parse(p[2])); tri.Add(int.Parse(p[3])); }
+            }
+            var m = new Mesh { name = "Head_" + name };
+            if (v.Count > 65000) m.indexFormat = IndexFormat.UInt32;
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tri, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            meshes[name] = m;
+            return m;
+        }
+
+        public static Material Material(string name)
+        {
+            if (mats.TryGetValue(name, out var cached) && cached) return cached;
+            var tex = Resources.Load<Texture2D>("Faces/" + name);
+            if (tex) tex.wrapMode = TextureWrapMode.Clamp;
+            var m = B.Lit(Color.white, 0.25f, 0f, tex);
+            mats[name] = m;
+            return m;
+        }
+    }
+
+    /// <summary>Animates the player's character and hides it (shadows only) in first-person view.</summary>
+    public class PlayerAvatar : MonoBehaviour
+    {
+        public CharacterBuilder.Rig rig;
+        Renderer[] rends;
+        bool lastThird = true;
+        float phase;
+        Vector3 lastPos;
+
+        public static int Selected
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt("mf_character7", CharacterBuilder.DefaultIndex), 0, CharacterBuilder.Presets.Length - 1);
+            set { PlayerPrefs.SetInt("mf_character7", value); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Builds the selected character under the player, replacing any previous one.</summary>
+        public static void Spawn(Transform player)
+        {
+            var old = player.GetComponentInChildren<PlayerAvatar>();
+            if (old) Destroy(old.gameObject);
+            var rig = CharacterBuilder.Build(player, CharacterBuilder.Presets[Selected]);
+            rig.root.gameObject.AddComponent<PlayerAvatar>().rig = rig;
+        }
+
+        void Start()
+        {
+            rends = GetComponentsInChildren<Renderer>();
+            lastPos = transform.position;
+        }
+
+        void LateUpdate()
+        {
+            var pc = PlayerController.Instance;
+            if (!pc || rig == null) return;
+            bool show = pc.ThirdPerson || PlayerController.InMenu;
+            if (show != lastThird)
+            {
+                lastThird = show;
+                foreach (var r in rends) r.shadowCastingMode = lastThird ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
+            }
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            var v = (transform.position - lastPos) / dt; lastPos = transform.position;
+            float speed = new Vector2(v.x, v.z).magnitude;
+            float amp = Mathf.Clamp01(speed / 5f) * (speed > 6f ? 42f : 30f);
+            phase += dt * (2.5f + speed * 1.3f);
+            float sw = Mathf.Sin(phase) * amp;
+            rig.legL.localRotation = Quaternion.Euler(sw, 0, 0);
+            rig.legR.localRotation = Quaternion.Euler(-sw, 0, 0);
+            rig.kneeL.localRotation = Quaternion.Euler(Mathf.Max(0f, -Mathf.Cos(phase)) * amp * 1.1f, 0, 0);
+            rig.kneeR.localRotation = Quaternion.Euler(Mathf.Max(0f, Mathf.Cos(phase)) * amp * 1.1f, 0, 0);
+            rig.armL.localRotation = Quaternion.Euler(-sw * 0.8f, 0, -4f);
+            rig.armR.localRotation = Quaternion.Euler(sw * 0.8f, 0, 4f);
+            rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop + Mathf.Abs(Mathf.Cos(phase)) * amp * 0.0008f, 0);
+            rig.head.localRotation = Quaternion.Euler(Mathf.Clamp(pc.Pitch * 0.4f, -25f, 25f), 0, 0);
+        }
+    }
+}
+
+namespace MarmaraForum
+{
+    using UnityEngine.UI;
+    using UnityEngine.EventSystems;
+    using UnityEngine.InputSystem.UI;
+
+    /// <summary>Main menu shown before the game: start, settings (character selection), quit.
+    /// While it is open the camera frames the player's character so the selection is previewed live.</summary>
+    public class MainMenu : MonoBehaviour
+    {
+        GameObject mainPage, settingsPage, root;
+        readonly System.Collections.Generic.List<Image> cards = new System.Collections.Generic.List<Image>();
+        Text charName, charDesc;
+        static readonly Color Accent = new Color(0.93f, 0.42f, 0.13f);
+        static readonly Color Card = new Color(0.1f, 0.11f, 0.14f, 0.92f);
+
+        void Awake() { PlayerController.InMenu = true; }
+
+        void Start()
+        {
+            if (!FindAnyObjectByType<EventSystem>())
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                es.transform.SetParent(transform, false);
+            }
+            root = gameObject;
+            var cv = gameObject.AddComponent<Canvas>();
+            cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 200;
+            var sc = gameObject.AddComponent<CanvasScaler>();
+            sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            sc.referenceResolution = new Vector2(1600, 900); sc.matchWidthOrHeight = 0.5f;
+            gameObject.AddComponent<GraphicRaycaster>();
+
+            // dark band on the left so the text reads over the 3D scene
+            var band = Panel(transform, "Band", new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(620, 0), new Color(0.03f, 0.04f, 0.06f, 0.78f));
+            Panel(band, "AccentLine", new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(4, 0), Accent);
+
+            var title = Label(band, "marmara", new Vector2(70, -110), new Vector2(520, 90), 76, FontStyle.Bold, TextAnchor.UpperLeft);
+            title.color = Accent;
+            Label(band, "FORUM  SİMÜLATÖR", new Vector2(74, -195), new Vector2(520, 50), 34, FontStyle.Bold, TextAnchor.UpperLeft);
+            Label(band, "Bakırköy, İstanbul", new Vector2(76, -245), new Vector2(520, 36), 22, FontStyle.Italic, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.6f);
+
+            mainPage = new GameObject("MainPage", typeof(RectTransform)); Stretch(mainPage.transform, band);
+            Button(mainPage.transform, "OYUNA BAŞLA", new Vector2(70, -360), new Vector2(440, 74), true, () => Show(true));
+            Button(mainPage.transform, "AYARLAR", new Vector2(70, -450), new Vector2(440, 64), false, () => Show(true));
+            Button(mainPage.transform, "ÇIKIŞ", new Vector2(70, -530), new Vector2(440, 64), false, Quit);
+
+            settingsPage = new GameObject("SettingsPage", typeof(RectTransform)); Stretch(settingsPage.transform, band);
+            var st = settingsPage.transform;
+            Label(st, "KARAKTERİNİ SEÇ", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
+            var ps = CharacterBuilder.Presets;
+            for (int i = 0; i < ps.Length; i++)
+            {
+                int idx = i;
+                var pos = new Vector2(70 + (i % 2) * 230, -350 - (i / 2) * 84);
+                var b = Button(st, "", pos, new Vector2(215, 74), false, () => Select(idx));
+                var img = b.GetComponent<Image>(); cards.Add(img);
+                // colour swatches: jacket / inner / hair
+                string[] sw = { ps[i].jacket, ps[i].inner, ps[i].hair };
+                for (int k = 0; k < sw.Length; k++)
+                {
+                    ColorUtility.TryParseHtmlString(sw[k], out var c);
+                    var s = Panel(b.transform, "Swatch", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + k * 26, -10), new Vector2(20, 20), c);
+                    s.gameObject.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.35f);
+                }
+                Label(b.transform, (i + 1) + ". " + ps[i].name, new Vector2(12, -36), new Vector2(200, 30), 18, FontStyle.Bold, TextAnchor.UpperLeft);
+            }
+            charName = Label(st, "", new Vector2(70, -690), new Vector2(520, 36), 26, FontStyle.Bold, TextAnchor.UpperLeft);
+            charName.color = Accent;
+            charDesc = Label(st, "", new Vector2(70, -726), new Vector2(480, 50), 19, FontStyle.Normal, TextAnchor.UpperLeft);
+            Button(st, "‹  GERİ", new Vector2(70, -790), new Vector2(215, 58), false, () => Show(false));
+            Button(st, "BAŞLA  ›", new Vector2(300, -790), new Vector2(215, 58), true, StartGame);
+
+            Label(transform, "Karakter önizlemesi", new Vector2(-40, 40), new Vector2(400, 30), 18, FontStyle.Italic, TextAnchor.LowerRight, new Vector2(1, 0)).color = new Color(1, 1, 1, 0.55f);
+
+            Select(PlayerAvatar.Selected, false);
+            Show(false);
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+        }
+
+        void Show(bool settings) { mainPage.SetActive(!settings); settingsPage.SetActive(settings); }
+
+        void Select(int i, bool rebuild = true)
+        {
+            if (rebuild && i != PlayerAvatar.Selected)
+            {
+                PlayerAvatar.Selected = i;
+                PlayerAvatar.Spawn(PlayerController.Instance.transform);
+            }
+            for (int k = 0; k < cards.Count; k++)
+            {
+                cards[k].color = k == i ? new Color(Accent.r, Accent.g, Accent.b, 0.35f) : Card;
+                var o = cards[k].GetComponent<Outline>() ?? cards[k].gameObject.AddComponent<Outline>();
+                o.effectColor = k == i ? Accent : new Color(1, 1, 1, 0.1f); o.effectDistance = new Vector2(3, -3);
+            }
+            charName.text = CharacterBuilder.Presets[i].name;
+            charDesc.text = CharacterBuilder.Presets[i].desc;
+        }
+
+        void StartGame()
+        {
+            PlayerController.InMenu = false;
+            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+            root.SetActive(false);
+        }
+
+        void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        // ---- tiny UI helpers
+        static void Stretch(Transform t, Transform parent)
+        {
+            t.SetParent(parent, false);
+            var r = (RectTransform)t; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+        }
+
+        static Transform Panel(Transform parent, string name, Vector2 amin, Vector2 amax, Vector2 pivot, Vector2 pos, Vector2 size, Color c)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var r = (RectTransform)go.transform; r.anchorMin = amin; r.anchorMax = amax; r.pivot = pivot;
+            r.anchoredPosition = pos; r.sizeDelta = size;
+            var img = go.GetComponent<Image>(); img.color = c; img.raycastTarget = false;
+            return go.transform;
+        }
+
+        static Text Label(Transform parent, string text, Vector2 pos, Vector2 size, int fs, FontStyle style, TextAnchor align, Vector2? anchor = null)
+        {
+            var a = anchor ?? new Vector2(0, 1);
+            var go = new GameObject("Text", typeof(RectTransform), typeof(Text), typeof(Shadow));
+            go.transform.SetParent(parent, false);
+            var r = (RectTransform)go.transform; r.anchorMin = r.anchorMax = r.pivot = a;
+            r.anchoredPosition = pos; r.sizeDelta = size;
+            var t = go.GetComponent<Text>();
+            t.font = B.Font; t.text = text; t.fontSize = fs; t.fontStyle = style; t.alignment = align; t.color = Color.white;
+            t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            go.GetComponent<Shadow>().effectDistance = new Vector2(2, -2);
+            return t;
+        }
+
+        static GameObject Button(Transform parent, string text, Vector2 pos, Vector2 size, bool primary, UnityEngine.Events.UnityAction onClick)
+        {
+            var go = new GameObject("Button", typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var r = (RectTransform)go.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1);
+            r.anchoredPosition = pos; r.sizeDelta = size;
+            var img = go.GetComponent<Image>(); img.color = primary ? Accent : Card;
+            var b = go.GetComponent<Button>();
+            var cb = b.colors; cb.highlightedColor = new Color(1.25f, 1.25f, 1.25f); cb.pressedColor = new Color(0.8f, 0.8f, 0.8f); cb.fadeDuration = 0.08f; b.colors = cb;
+            b.onClick.AddListener(onClick);
+            if (!string.IsNullOrEmpty(text))
+            {
+                var t = Label(go.transform, text, Vector2.zero, size, primary ? 30 : 24, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
+                t.rectTransform.anchorMin = Vector2.zero; t.rectTransform.anchorMax = Vector2.one; t.rectTransform.sizeDelta = Vector2.zero;
+            }
+            return go;
+        }
+    }
+}

@@ -1,0 +1,627 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace MarmaraForum
+{
+    // ------------------------------------------------------------------ first person player
+
+    [RequireComponent(typeof(CharacterController))]
+    public class PlayerController : MonoBehaviour
+    {
+        public static PlayerController Instance;
+        public static bool InMenu;
+        float menuT;
+        public float walkSpeed = 4.5f, runSpeed = 9f, jumpSpeed = 5.5f, gravity = -20f, mouseSensitivity = 0.1f;
+        public Vector3 spawnPos;
+        public float spawnYaw;
+
+        CharacterController cc;
+        Transform cam;
+        float pitch, yaw, verticalVel, bobT;
+        public bool Locked => Cursor.lockState == CursorLockMode.Locked;
+        public bool ThirdPerson { get; private set; } = false;
+        public float Pitch => pitch;
+        float camDist = 3.2f;
+
+        void Awake()
+        {
+            Instance = this;
+            cc = GetComponent<CharacterController>();
+            cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.9f, 0);
+            cc.slopeLimit = 50f; cc.stepOffset = 0.35f; cc.skinWidth = 0.04f;
+            cam = GetComponentInChildren<Camera>().transform;
+        }
+
+        int lookSkip;
+        bool wasLocked;
+
+        void Start()
+        {
+            // the editor can keep the cursor locked from the previous play session: start unlocked
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            Respawn();
+        }
+
+        /// <summary>Moves the player instantly (used by the mall doors).</summary>
+        public void Teleport(Vector3 pos, float yawDeg)
+        {
+            cc.enabled = false;
+            transform.position = pos;
+            yaw = yawDeg; verticalVel = 0;
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+            cc.enabled = true;
+        }
+
+        public void Respawn()
+        {
+            cc.enabled = false;
+            transform.position = spawnPos;
+            yaw = spawnYaw; pitch = 0;
+            verticalVel = 0;
+            cc.enabled = true;
+        }
+
+        void Update()
+        {
+            var kb = Keyboard.current; var ms = Mouse.current;
+            if (kb == null) return;
+            float dt = Time.deltaTime;
+
+            if (InMenu)
+            {
+                // menu: keep the character standing and frame it from the front, slightly off-centre to the right
+                verticalVel = cc.isGrounded ? -1f : verticalVel + gravity * dt;
+                cc.Move(Vector3.up * verticalVel * Mathf.Min(dt, 0.05f));
+                transform.rotation = Quaternion.Euler(0, yaw, 0);
+                menuT += dt;
+                float orbit = Mathf.Sin(menuT * 0.35f) * 18f;
+                var look = Quaternion.Euler(6f, yaw + 180f + orbit, 0);
+                Vector3 target = transform.position + Vector3.up * 1.05f;
+                cam.position = target - look * Vector3.forward * 3.4f - look * Vector3.right * 0.9f;
+                cam.rotation = look;
+                wasLocked = false;
+                return;
+            }
+
+            if (!Locked)
+            {
+                if (ms != null && ms.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+            }
+            else if (kb.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+
+            if (Locked && !wasLocked) lookSkip = 3; // ignore the jump of the cursor when the lock engages
+            wasLocked = Locked;
+            if (Locked && ms != null && lookSkip-- <= 0)
+            {
+                Vector2 raw = Vector2.ClampMagnitude(ms.delta.ReadValue(), 200f);
+                Vector2 d = raw * mouseSensitivity;
+                yaw += d.x;
+                pitch = Mathf.Clamp(pitch - d.y, -85f, 85f);
+            }
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+
+            Vector2 mv = Vector2.zero;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) mv.y += 1;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) mv.y -= 1;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) mv.x += 1;
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) mv.x -= 1;
+            bool running = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            if (!Locked) mv = Vector2.zero;
+            Vector3 move = (transform.forward * mv.y + transform.right * mv.x);
+            if (move.sqrMagnitude > 1) move.Normalize();
+            move *= running ? runSpeed : walkSpeed;
+
+            if (cc.isGrounded)
+            {
+                if (verticalVel < 0) verticalVel = -6f;
+                if (kb.spaceKey.wasPressedThisFrame) verticalVel = jumpSpeed;
+            }
+            verticalVel += gravity * dt;
+
+            Vector3 push = Escalator.GetPush(transform.position);
+            cc.Move((move + push + Vector3.up * verticalVel) * Mathf.Min(dt, 0.05f));
+
+            if (kb.rKey.wasPressedThisFrame) Respawn();
+            if (kb.vKey.wasPressedThisFrame) ThirdPerson = !ThirdPerson;
+            if (transform.position.y < -20) Respawn();
+
+            // head bob
+            float sp = new Vector2(move.x, move.z).magnitude;
+            if (cc.isGrounded && sp > 0.1f) bobT += dt * sp * 1.8f; else bobT = Mathf.Lerp(bobT, Mathf.Round(bobT / Mathf.PI) * Mathf.PI, dt * 5);
+            if (!ThirdPerson)
+            {
+                cam.localPosition = new Vector3(0, 1.65f + Mathf.Sin(bobT * 2) * 0.035f, 0);
+                cam.localRotation = Quaternion.Euler(pitch, 0, 0);
+            }
+            else
+            {
+                // over-the-shoulder orbit camera, pulled in when a wall is behind the character
+                if (ms != null) camDist = Mathf.Clamp(camDist - ms.scroll.ReadValue().y * 0.003f, 1.6f, 7f);
+                var rot = Quaternion.Euler(pitch, yaw, 0);
+                Vector3 pivot = transform.position + Vector3.up * 1.6f;
+                Vector3 dir = rot * new Vector3(0.35f, 0, -1f).normalized;
+                float d = camDist;
+                if (Physics.SphereCast(pivot, 0.2f, dir, out var hit, camDist, ~0, QueryTriggerInteraction.Ignore))
+                    d = Mathf.Max(0.5f, hit.distance - 0.05f);
+                cam.position = pivot + dir * d;
+                cam.rotation = rot;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ escalator
+
+    public class Escalator : MonoBehaviour
+    {
+        static readonly List<Escalator> all = new List<Escalator>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => all.Clear();
+        public float x0, x1, zLow, zHigh, rise = 6f, speed = 1.3f, y0;
+        public bool goesUp = true, alongX;   // alongX: travels along x (x0/x1 are then the lateral z range)
+        public Material stepMat;
+        float offset;
+
+        void OnEnable() => all.Add(this);
+        void OnDisable() => all.Remove(this);
+
+        public static Vector3 GetPush(Vector3 feet)
+        {
+            foreach (var e in all)
+            {
+                float ax = e.alongX ? feet.x : feet.z, lat = e.alongX ? feet.z : feet.x;
+                float zMin = Mathf.Min(e.zLow, e.zHigh), zMax = Mathf.Max(e.zLow, e.zHigh);
+                if (lat < e.x0 || lat > e.x1 || ax < zMin || ax > zMax) continue;
+                float t = Mathf.Clamp01((ax - e.zLow) / (e.zHigh - e.zLow));
+                if (Mathf.Abs(feet.y - (e.y0 + t * e.rise)) > 0.8f) continue;
+                float dir = Mathf.Sign(e.zHigh - e.zLow) * (e.goesUp ? 1 : -1);
+                return e.alongX ? new Vector3(dir * e.speed, 0, 0) : new Vector3(0, 0, dir * e.speed);
+            }
+            return Vector3.zero;
+        }
+
+        void Update()
+        {
+            if (!stepMat) return;
+            offset += Time.deltaTime * speed * 2.2f * (goesUp ? -1 : 1);
+            stepMat.SetTextureOffset("_BaseMap", new Vector2(0, offset));
+        }
+    }
+
+    // ------------------------------------------------------------------ doors between the street and the mall interior
+
+    /// <summary>When the player walks into `area`, fades the screen and moves them to `target`.</summary>
+    public class MallPortal : MonoBehaviour
+    {
+        public Bounds area;
+        public Vector3 target;
+        public float targetYaw;
+        static Image fade;
+        static float busyUntil;
+
+        void Update()
+        {
+            var p = PlayerController.Instance;
+            if (!p || Time.time < busyUntil) return;
+            if (area.Contains(p.transform.position + Vector3.up * 0.5f)) StartCoroutine(Go(p));
+        }
+
+        System.Collections.IEnumerator Go(PlayerController p)
+        {
+            busyUntil = Time.time + 1.2f;
+            if (!fade)
+            {
+                var go = new GameObject("Fade", typeof(Canvas), typeof(Image));
+                var cv = go.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 500;
+                fade = go.GetComponent<Image>(); fade.raycastTarget = false;
+            }
+            for (float t = 0; t < 1f; t += Time.deltaTime * 5f) { fade.color = new Color(0, 0, 0, t); yield return null; }
+            fade.color = Color.black;
+            p.Teleport(target, targetYaw);
+            yield return null;
+            for (float t = 1f; t > 0f; t -= Time.deltaTime * 3f) { fade.color = new Color(0, 0, 0, t); yield return null; }
+            fade.color = new Color(0, 0, 0, 0);
+        }
+    }
+
+    // ------------------------------------------------------------------ automatic sliding doors
+
+    public class SlidingDoor : MonoBehaviour
+    {
+        public Transform left, right;
+        public Vector3 leftClosed, rightClosed, openOffset = new Vector3(3.8f, 0, 0);
+        public float triggerDist = 7f;
+        float k;
+
+        void Update()
+        {
+            var p = PlayerController.Instance;
+            bool near = p && Vector3.Distance(p.transform.position, transform.position) < triggerDist;
+            k = Mathf.MoveTowards(k, near ? 1 : 0, Time.deltaTime * 1.8f);
+            float e = k * k * (3 - 2 * k);
+            left.localPosition = leftClosed - openOffset * e;
+            right.localPosition = rightClosed + openOffset * e;
+        }
+    }
+
+    // ------------------------------------------------------------------ texture scrolling (screens)
+
+    public class TexScroll : MonoBehaviour
+    {
+        public Vector2 speed = new Vector2(0.15f, 0);
+        Material m; Vector2 off;
+        void Start() { m = GetComponent<Renderer>().material; }
+        void Update() { off += speed * Time.deltaTime; m.SetTextureOffset("_BaseMap", off); }
+    }
+
+    public class Pulse : MonoBehaviour
+    {
+        public float amount = 0.15f, freq = 3f;
+        Vector3 baseScale; float phase;
+        void Start() { baseScale = transform.localScale; phase = Random.value * 10; }
+        void Update()
+        {
+            float k = 1 + Mathf.Sin(Time.time * freq + phase) * amount;
+            transform.localScale = new Vector3(baseScale.x, baseScale.y * k, baseScale.z);
+        }
+    }
+
+    // ------------------------------------------------------------------ waving flag
+
+    public class FlagWave : MonoBehaviour
+    {
+        Mesh mesh; Vector3[] basePos, pos; float phase;
+        void Start()
+        {
+            mesh = GetComponent<MeshFilter>().mesh;
+            basePos = mesh.vertices; pos = new Vector3[basePos.Length];
+            phase = Random.value * 6;
+        }
+        void Update()
+        {
+            float t = Time.time * 4 + phase;
+            for (int i = 0; i < basePos.Length; i++)
+            {
+                var b = basePos[i];
+                float k = b.x; // 0 at pole
+                pos[i] = new Vector3(b.x, b.y + Mathf.Sin(t * 0.7f + b.x) * 0.04f * k, Mathf.Sin(t + b.x * 2.2f) * 0.13f * k);
+            }
+            mesh.vertices = pos;
+            mesh.RecalculateNormals();
+        }
+
+        public static Mesh MakeGrid(float w, float h, int sx, int sy)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            for (int y = 0; y <= sy; y++)
+                for (int x = 0; x <= sx; x++)
+                {
+                    v.Add(new Vector3(w * x / sx, h * y / sy - h / 2, 0));
+                    uv.Add(new Vector2(x / (float)sx, y / (float)sy));
+                }
+            for (int y = 0; y < sy; y++)
+                for (int x = 0; x < sx; x++)
+                {
+                    int a = y * (sx + 1) + x, b = a + 1, c = a + sx + 1, d = c + 1;
+                    t.Add(a); t.Add(c); t.Add(b);
+                    t.Add(b); t.Add(c); t.Add(d);
+                }
+            var m = new Mesh();
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateNormals();
+            return m;
+        }
+    }
+
+    // ------------------------------------------------------------------ shoppers
+
+    public class NPCWalker : MonoBehaviour
+    {
+        public Rect area;      // x,z area to wander in
+        public float y;
+        public Transform legL, legR, armL, armR;
+        float speed; Vector3 target; float t, wait;
+
+        void Start()
+        {
+            speed = Random.Range(0.9f, 1.5f);
+            PickTarget();
+        }
+
+        void PickTarget()
+        {
+            target = new Vector3(Random.Range(area.xMin, area.xMax), y, Random.Range(area.yMin, area.yMax));
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (wait > 0)
+            {
+                wait -= dt;
+                Swing(0);
+                return;
+            }
+            Vector3 d = target - transform.position; d.y = 0;
+            if (d.magnitude < 0.3f)
+            {
+                PickTarget();
+                if (Random.value < 0.4f) wait = Random.Range(1f, 4f);
+                return;
+            }
+            Vector3 step = d.normalized * speed * dt;
+            transform.position += step;
+            var look = Quaternion.LookRotation(d.normalized);
+            transform.rotation = Quaternion.Slerp(transform.rotation, look, dt * 6);
+            t += dt * speed * 5.5f;
+            Swing(Mathf.Sin(t) * 28f);
+        }
+
+        void Swing(float a)
+        {
+            if (legL) legL.localRotation = Quaternion.Euler(a, 0, 0);
+            if (legR) legR.localRotation = Quaternion.Euler(-a, 0, 0);
+            if (armL) armL.localRotation = Quaternion.Euler(-a * 0.7f, 0, 0);
+            if (armR) armR.localRotation = Quaternion.Euler(a * 0.7f, 0, 0);
+        }
+    }
+
+    // ------------------------------------------------------------------ cars on the ring road
+
+    public class CarDriver : MonoBehaviour
+    {
+        public float L, r, s, maxSpeed = 9f, dir = 1;
+        float speed;
+        Transform[] wheels;
+
+        void Start()
+        {
+            speed = maxSpeed;
+            var list = new List<Transform>();
+            foreach (Transform c in transform) if (c.name == "Wheel") list.Add(c);
+            wheels = list.ToArray();
+        }
+
+        void Update()
+        {
+            B.StadiumAt(L, r, s, out var p, out var d);
+            Vector3 fwd = new Vector3(d.x, 0, d.y) * dir;
+            float target = maxSpeed;
+            var pl = PlayerController.Instance;
+            if (pl)
+            {
+                Vector3 rel = pl.transform.position - transform.position; rel.y = 0;
+                if (rel.magnitude < 9f && Vector3.Dot(rel.normalized, fwd) > 0.6f) target = 0;
+            }
+            speed = Mathf.MoveTowards(speed, target, Time.deltaTime * (target < speed ? 14f : 4f));
+            s += speed * dir * Time.deltaTime;
+            B.StadiumAt(L, r, s, out p, out d);
+            transform.position = new Vector3(p.x, 0, p.y);
+            transform.rotation = Quaternion.LookRotation(new Vector3(d.x, 0, d.y) * dir);
+            foreach (var w in wheels) w.Rotate(Vector3.up, speed * Time.deltaTime * 160f, Space.Self);
+        }
+    }
+
+    // ------------------------------------------------------------------ cars on the main avenue (straight, wrapping)
+
+    /// <summary>Shared red/amber/green cycle for every signal on the avenue (lamps use shared materials whose colour is switched).</summary>
+    public class TrafficSignals : MonoBehaviour
+    {
+        public const float Green = 18f, Amber = 3f, Red = 15f, Cycle = Green + Amber + Red;
+        public static int CarState;          // 0 green, 1 amber, 2 red
+        public static bool PedGo;
+        static Material red, amber, green, pedRed, pedGreen;
+        static readonly Color RedOn = new Color(1f, 0.12f, 0.08f), AmberOn = new Color(1f, 0.7f, 0.05f), GreenOn = new Color(0.2f, 1f, 0.45f);
+        static Material Make(ref Material m, Color c) { if (!m) m = B.Unlit(c, null, null, true); return m; }
+        public static Material RedMat => Make(ref red, RedOn);
+        public static Material AmberMat => Make(ref amber, AmberOn);
+        public static Material GreenMat => Make(ref green, GreenOn);
+        public static Material PedRedMat => Make(ref pedRed, RedOn);
+        public static Material PedGreenMat => Make(ref pedGreen, GreenOn);
+        float t0;
+
+        void Start() { t0 = Time.time; }
+
+        static void Set(Material m, Color on, bool lit) => m.SetColor("_BaseColor", lit ? on * 1.6f : Color.Lerp(on, Color.black, 0.82f));
+
+        void Update()
+        {
+            float t = (Time.time - t0) % Cycle;
+            CarState = t < Green ? 0 : t < Green + Amber ? 1 : 2;
+            // pedestrians get green one second after the cars stop, and lose it two seconds before the cars go
+            PedGo = t > Green + Amber + 1f && t < Cycle - 2f;
+            bool pedBlink = PedGo && t > Cycle - 6f && Mathf.Repeat(Time.time * 2f, 1f) < 0.5f;
+            Set(RedMat, RedOn, CarState == 2);
+            Set(AmberMat, AmberOn, CarState == 1);
+            Set(GreenMat, GreenOn, CarState == 0);
+            Set(PedGreenMat, GreenOn, PedGo && !pedBlink);
+            Set(PedRedMat, RedOn, !PedGo);
+        }
+    }
+
+    /// <summary>Anything driving along the avenue: keeps its distance, stops at red lights and for the player.</summary>
+    public abstract class RoadVehicle : MonoBehaviour
+    {
+        public static readonly List<RoadVehicle> All = new List<RoadVehicle>();
+        /// <summary>Crossing centres for traffic going +x (near carriageway) and -x (far carriageway).</summary>
+        public static float[] StopsEast = new float[0], StopsWest = new float[0];
+        public float dir = 1, maxSpeed = 12f, halfLen = 2.3f;
+        protected float speed;
+        protected Transform[] wheels;
+
+        protected virtual void OnEnable() { All.Add(this); }
+        protected virtual void OnDisable() { All.Remove(this); }
+
+        protected void FindWheels()
+        {
+            var list = new List<Transform>();
+            foreach (Transform c in transform) if (c.name == "Wheel" || c.name == "BusWheel") list.Add(c);
+            wheels = list.ToArray();
+        }
+
+        protected float TargetSpeed(float cruise)
+        {
+            float target = cruise;
+            Vector3 pos = transform.position;
+            float front = pos.x + dir * halfLen;
+            // vehicle ahead in the same lane
+            foreach (var o in All)
+            {
+                if (o == this || o.dir != dir || Mathf.Abs(o.transform.position.z - pos.z) > 1.6f) continue;
+                float gap = (o.transform.position.x - pos.x) * dir - halfLen - o.halfLen;
+                if (gap > -1f && gap < 40f) target = Mathf.Min(target, Mathf.Max(0f, (gap - 2.5f) * 0.9f));
+            }
+            // red / amber light: stop before the crossing
+            if (TrafficSignals.CarState != 0)
+                foreach (float cx in dir > 0 ? StopsEast : StopsWest)
+                {
+                    float dist = (cx - dir * 4.5f - front) * dir;
+                    if (TrafficSignals.CarState == 1 && dist < 6f) continue;   // too close to stop on amber: go
+                    if (dist > -0.5f && dist < 45f) target = Mathf.Min(target, Mathf.Max(0f, dist * 0.7f));
+                }
+            // player standing in the lane ahead
+            var pl = PlayerController.Instance;
+            if (pl)
+            {
+                Vector3 rel = pl.transform.position - pos;
+                if (Mathf.Abs(rel.z) < 2.2f && rel.x * dir > 0 && rel.x * dir < halfLen + 12f) target = 0;
+            }
+            return target;
+        }
+
+        protected void Drive(float target)
+        {
+            speed = Mathf.MoveTowards(speed, target, Time.deltaTime * (target < speed ? 9f : 3f));
+            var p = transform.position;
+            p.x += dir * speed * Time.deltaTime;
+            transform.position = p;
+            if (wheels != null) foreach (var w in wheels) w.Rotate(Vector3.up, speed * Time.deltaTime * 160f, Space.Self);
+        }
+    }
+
+    // ------------------------------------------------------------------ cars on the main avenue (straight, wrapping)
+
+    public class AvenueCar : RoadVehicle
+    {
+        public float crossingX, range = 320f;
+
+        void Start() { speed = maxSpeed; FindWheels(); }
+
+        void Update()
+        {
+            Drive(TargetSpeed(maxSpeed));
+            var p = transform.position;
+            if (p.x > range) p.x = -range;
+            if (p.x < -range) p.x = range;
+            transform.position = p;
+        }
+    }
+
+    /// <summary>The 93T: drives along the park-side kerb lane stopping at the bus stop, turns round at the end of the
+    /// avenue and comes back along the mall-side kerb lane, then turns again — endlessly.</summary>
+    public class BusDriver : RoadVehicle
+    {
+        public float laneFar, laneNear, range = 300f;
+        public float[] stopsWest = new float[0], stopsEast = new float[0];
+        float dwell, lastStop = float.NaN;
+
+        void Start() { halfLen = 6f; speed = maxSpeed * 0.5f; FindWheels(); Face(); }
+
+        void Face()
+        {
+            // the bus model's front is at local -x
+            transform.rotation = Quaternion.Euler(0, dir < 0 ? 0f : 180f, 0);
+            var p = transform.position; p.z = dir < 0 ? laneFar : laneNear; transform.position = p;
+        }
+
+        void Update()
+        {
+            var p = transform.position;
+            if (dwell > 0f) { dwell -= Time.deltaTime; speed = 0; return; }
+            float target = TargetSpeed(maxSpeed);
+            foreach (float sx in dir < 0 ? stopsWest : stopsEast)
+            {
+                if (sx == lastStop) continue;
+                float dist = (sx - p.x) * dir;
+                if (dist > -0.3f && dist < 30f) target = Mathf.Min(target, Mathf.Max(0.6f, dist * 0.6f));
+                if (dist <= 0.2f && dist > -0.3f) { dwell = 8f; lastStop = sx; speed = 0; return; }
+            }
+            Drive(target);
+            p = transform.position;
+            if ((dir < 0 && p.x < -range) || (dir > 0 && p.x > range)) { dir = -dir; lastStop = float.NaN; Face(); }
+        }
+    }
+
+    // ------------------------------------------------------------------ zones + HUD
+
+    public struct Zone
+    {
+        public string name; public Rect rect; public int level;
+    }
+
+    public class MallHUD : MonoBehaviour
+    {
+        public static readonly List<Zone> Zones = new List<Zone>();
+        public static System.Func<Vector3, string> Fallback;
+        Text loc, help, center;
+
+        void Start()
+        {
+            var cv = gameObject.AddComponent<Canvas>();
+            cv.renderMode = RenderMode.ScreenSpaceOverlay;
+            cv.sortingOrder = 100;
+            var scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1600, 900);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            loc = MakeText("Location", new Vector2(0, 1), new Vector2(20, -20), new Vector2(560, 60), 30, TextAnchor.UpperLeft, true);
+            help = MakeText("Help", new Vector2(0, 0), new Vector2(20, 20), new Vector2(1200, 40), 20, TextAnchor.LowerLeft, false);
+            help.text = "WASD / Oklar: yürü   •   Fare: bak   •   Shift: koş   •   Space: zıpla   •   R: girişe dön   •   V: 1./3. şahıs kamera   •   ESC: imleci serbest bırak";
+            center = MakeText("Center", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 200), 40, TextAnchor.MiddleCenter, true);
+            center.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+            var cross = new GameObject("Crosshair", typeof(RectTransform), typeof(Image));
+            cross.transform.SetParent(transform, false);
+            var cr = (RectTransform)cross.transform;
+            cr.anchorMin = cr.anchorMax = new Vector2(0.5f, 0.5f);
+            cr.sizeDelta = new Vector2(6, 6);
+            cross.GetComponent<Image>().color = new Color(1, 1, 1, 0.8f);
+        }
+
+        Text MakeText(string name, Vector2 anchor, Vector2 pos, Vector2 size, int fontSize, TextAnchor align, bool bold)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Shadow));
+            go.transform.SetParent(transform, false);
+            var r = (RectTransform)go.transform;
+            r.anchorMin = r.anchorMax = anchor;
+            r.pivot = anchor;
+            r.anchoredPosition = pos;
+            r.sizeDelta = size;
+            var t = go.GetComponent<Text>();
+            t.font = B.Font; t.fontSize = fontSize; t.alignment = align;
+            t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            t.color = Color.white;
+            t.raycastTarget = false;
+            go.GetComponent<Shadow>().effectDistance = new Vector2(2, -2);
+            return t;
+        }
+
+        void Update()
+        {
+            var p = PlayerController.Instance;
+            if (!p) return;
+            Vector3 pos = p.transform.position;
+            int lv = pos.y > 3 ? 1 : 0;
+            string name = null;
+            foreach (var z in Zones)
+                if (z.level == lv && z.rect.Contains(new Vector2(pos.x, pos.z))) { name = z.name; break; }
+            if (name == null && Fallback != null) name = Fallback(pos);
+            loc.text = "";
+            bool menu = PlayerController.InMenu;
+            help.enabled = !menu;
+            if (menu) { center.text = ""; return; }
+            center.text = p.Locked ? "" : "Oynamak için tıkla";
+        }
+    }
+}
