@@ -1549,7 +1549,7 @@ namespace MarmaraForum
             var iron = B.Lit(new Color(0.08f, 0.08f, 0.09f), 0.4f, 0.6f);
             const float GX = (SX1 + SX2) / 2, GW = 8f;   // park gate opposite the mall entrance ("KUTSAL MEKAN")
             bool AtGate(float x) => Mathf.Abs(x - GX) < GW;
-            bool AtGateP(Vector2 m) => AtGate(m.x) && m.y < AV3 + 20f;
+            bool AtGateP(Vector2 m) => (AtGate(m.x) && m.y < AV3 + 20f) || (m.x > 200f && m.y > AV3 + 30f && Mathf.Abs(m.y - FZ) < GW);   // ana kapi + Fikret Yuzatli tarafindaki kapi
             // parkin on cephesi (kaldirim | agac seridi | bisiklet yolu | cit) parkin kenar cizgisi boyunca kurulur:
             // batida katilma yolu kadar genisler ve dogudaki ara sokakta oval donup kuzeye kivrilir; ara sokagin dogusunda da devam eder
             ParkEdges(out var wp, out var wn, out var wq, out var wqn, out var ep, out var en);
@@ -1578,6 +1578,16 @@ namespace MarmaraForum
                 EdgeStrip("TreeStrip", p, n, 4.4f, 7.4f, -0.3f, 0.1f, earth, kerbW, 0.2f, true, m => AtSideStreet(m));
             }
             BuildParkGate(GX, GW, iron);
+            {
+                // ikinci kapi (street view): Fikret Yuzatli Cd. tarafinda, cesmeden gelen dogu yolunun ucunda. BuildParkGate kapiyi caddeye
+                // bakacak sekilde (z ekseninde) kurar: 90 derece cevrilmis bir kapta kurup yerine tasi
+                var holder = new GameObject("ParkGateEast").transform;
+                holder.SetParent(stat, false);
+                var keep = stat; stat = holder;
+                BuildParkGate(0f, GW, iron, false);
+                stat = keep;
+                holder.SetPositionAndRotation(new Vector3(CrossPt(FZ, CrossWestW(FZ)).x + AV3, 0, FZ), Quaternion.Euler(0, -90f, 0));
+            }
             parkClear.Clear();
             BuildParkFurniture(GX, AV3 + 62f);
             // street trees in the earth strip, bike symbols on the lane
@@ -1635,6 +1645,7 @@ namespace MarmaraForum
         const float CE = 6f, ZN = AV3 + 450f;             // ara sokagin dogusundaki kose yaricapi, sokagin (Fikret Yuzatli Cd.) bittigi yer
         const float XM = (XC0 + XC1) / 2, CZ0 = AV3 + 60f; // sokagin orta cizgisi kavsakta; CZ0'dan sonra yavasca +x'e (haritada guneye) kivrilir
         const float ZP = AV3 + 185f;                       // park sokak boyunca burada biter
+        const float FZ = AV3 + 62f;                        // parkin ortasindaki cesmenin z'si (dogu yolu ve Fikret Yuzatli kapisi bu hizada)
         const float ZCanal = ZP + 12f, ZCirpici = AV3 + 285f;   // parktan sonra dere, depolar, Cirpici Kosuyolu Sk.
         static readonly float[] SideStreets = { };   // sokagin guneyindeki yan sokaklar (simdilik yok)
 
@@ -1673,7 +1684,10 @@ namespace MarmaraForum
             foreach (var x in xs) if (wp.Count == 0 || x - wp[wp.Count - 1].x > 0.01f) wp.Add(new Vector2(x, ParkEdgeZ(x)));
             var c = SlipCentre;
             for (float a = -90f; a <= 0.01f; a += 5f) { float r = a * Mathf.Deg2Rad; wp.Add(c + CR * new Vector2(Mathf.Cos(r), Mathf.Sin(r))); }
-            for (float z = c.y + 8f; z < ZP - 0.01f; z += 8f) wp.Add(CrossPt(z, CrossWestW(z)));
+            var zl = new List<float> { FZ - 8f, FZ + 8f };   // kapinin kenarlari tam nokta olsun (cit orada kesilir)
+            for (float z = c.y + 8f; z < ZP - 0.01f; z += 8f) zl.Add(z);
+            zl.Sort();
+            foreach (var z in zl) if (z - wp[wp.Count - 1].y > 0.5f) wp.Add(CrossPt(z, CrossWestW(z)));
             wp.Add(CrossPt(ZP, CrossWestW(ZP)));
             // parktan sonra sokagin bati yani
             wq = new List<Vector2>();
@@ -1888,6 +1902,7 @@ namespace MarmaraForum
                                                (Vector3.zero, new Vector3(0.2f, 0.01f, 55f)) })
                     B.Box(stat, pc + o + Vector3.up * 0.05f, sz, mWhite, false, null, "PitchLine", false);
             }
+            BuildFikretEnd();
             // sokak levhasi kavsakta
             {
                 var sn = new Vector3(XC1 + 2f, 0.15f, AV3 + 13f);
@@ -1895,6 +1910,76 @@ namespace MarmaraForum
                 B.Sign(stat, "FİKRET YÜZATLI CD.", sn + new Vector3(0, 2.9f, -0.04f), Vector3.back, 2.2f, 0.35f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 30);
                 B.Sign(stat, "FİKRET YÜZATLI CD.", sn + new Vector3(0, 2.9f, 0.04f), Vector3.forward, 2.2f, 0.35f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 30);
             }
+        }
+
+        /// <summary>
+        /// Fikret Yuzatli Cd.'nin ucu (uydu haritasi): yol, x boyunca uzanan genis bir caddeye (T kavsak) baglanir. Caddenin karsisina
+        /// 74. Sk. ve Site sokagi acilir; Fikret Yuzatli'nin guneyinde "The Istanbul Rezidans" kuleleri, caddenin karsisinda orta katli
+        /// bloklar, caddenin guney ucunda bir veteriner klinigi.
+        /// </summary>
+        void BuildFikretEnd()
+        {
+            var kerb = B.Lit(new Color(0.72f, 0.72f, 0.70f), 0.2f);
+            float cx = CrossCx(ZN);
+            float g0 = cx - 160f, g1 = cx + 260f, gz0 = ZN, gz1 = ZN + 14f;   // ana cadde: x boyunca, z = ZN..ZN+14
+            float x74 = cx - 30f, xSite = cx + 85f;                           // karsiya acilan sokaklar
+            // ana cadde + cizgiler
+            for (float x = g0; x < g1 - 0.01f; x += 60f)
+                B.Prism(stat, "GunesCd", B.Rect(x, gz0, Mathf.Min(x + 60f, g1), gz1), -0.3f, 0.04f, mAsphalt, mAsphalt, 0.1f);
+            for (float x = g0 + 3f; x < g1 - 3f; x += 9f)
+                foreach (float z in new[] { gz0 + 3.5f, gz0 + 7f, gz0 + 10.5f })
+                    if (Mathf.Abs(x - cx) > 9f || z > gz0 + 8f)
+                        B.Box(stat, new Vector3(x, 0.05f, z), new Vector3(z == gz0 + 7f ? 5f : 3f, 0.01f, 0.15f), mLine, false, null, "LaneDash", false);
+            // kaldirimlar (Fikret Yuzatli'nin agzinda ve karsi sokaklarin agzinda bosluk)
+            float fa = CrossPt(ZN, 7f).x - 0.3f, fb = CrossPt(ZN, -7f).x + 0.3f;
+            foreach (var seg in new[] { new Vector2(g0, fa), new Vector2(fb, g1) })
+                B.Prism(stat, "GunesWalk", B.Rect(seg.x, gz0 - 4.4f, seg.y, gz0), -0.3f, 0.15f, mPaving, kerb, 0.25f);
+            foreach (var seg in new[] { new Vector2(g0, x74 - 4f), new Vector2(x74 + 4f, xSite - 4f), new Vector2(xSite + 4f, g1) })
+                B.Prism(stat, "GunesWalk", B.Rect(seg.x, gz1, seg.y, gz1 + 4.4f), -0.3f, 0.15f, mPaving, kerb, 0.25f);
+            foreach (float xs in new[] { x74, xSite })
+                B.Prism(stat, "SideStreet", B.Rect(xs - 4f, gz1 - 0.05f, xs + 4f, gz1 + 140f), -0.3f, 0.04f, mAsphalt, mAsphalt, 0.1f);
+            {
+                var sn = new Vector3(x74 - 5f, 0.15f, gz1 + 5.5f);
+                B.Cyl(stat, sn + Vector3.up * 1.5f, 0.05f, 3f, mMetal, true, null, "StreetSignPole");
+                B.Sign(stat, "74. SK.", sn + new Vector3(0, 2.9f, -0.04f), Vector3.back, 1.2f, 0.35f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 30);
+            }
+
+            // The Istanbul Rezidans: Fikret Yuzatli'nin guneyinde yuksek kuleler
+            float EdgeX(float z) => CrossPt(z, -14.4f).x;
+            var towerCols = new[] { new Color(0.86f, 0.82f, 0.74f), new Color(0.78f, 0.78f, 0.76f), new Color(0.82f, 0.76f, 0.68f) };
+            foreach (float zr in new[] { ZN - 24f, ZN - 58f, ZN - 92f })
+                for (int i = 0; i < 3; i++)
+                    Tower(new Vector3(EdgeX(zr + 9f) + 18f + 32f * i, 0, zr), 18f, 18f, 14 + rng.Next(7), towerCols[rng.Next(towerCols.Length)]);
+            {
+                var sp = new Vector3(EdgeX(ZN - 40f) + 2f, 0.15f, ZN - 40f);
+                B.Box(stat, sp + Vector3.up * 0.6f, new Vector3(0.6f, 1.2f, 5f), B.Lit(new Color(0.25f, 0.25f, 0.27f), 0.4f), true, null, "SiteSign");
+                B.Sign(stat, "THE İSTANBUL\nREZİDANS", sp + new Vector3(-0.32f, 0.65f, 0), Vector3.left, 4.6f, 1f, new Color(0, 0, 0, 0), new Color(0.95f, 0.85f, 0.55f), true, 40);
+            }
+            // veteriner klinigi: caddenin guney ucunda, bati yaninda
+            {
+                var vc = new Vector3(cx + 150f, 0, gz0 - 4.4f - 8f);
+                B.Box(stat, vc + Vector3.up * 3.2f, new Vector3(14f, 6.4f, 12f), B.Lit(new Color(0.93f, 0.93f, 0.9f), 0.3f), true, null, "VetClinic");
+                B.Box(stat, vc + Vector3.up * 6.6f, new Vector3(14.4f, 0.4f, 12.4f), B.Lit(new Color(0.4f, 0.42f, 0.45f), 0.3f), false, null, "VetRoof");
+                B.Sign(stat, "ZEYTİNBURNU\nVETERİNER KLİNİĞİ", vc + new Vector3(0, 4.8f, 6.05f), Vector3.forward, 6f, 1.4f, new Color(0.1f, 0.5f, 0.45f), Color.white, true, 40);
+            }
+            // caddenin karsisi: orta katli bloklar
+            var blockCols = new[] { new Color(0.9f, 0.86f, 0.78f), new Color(0.84f, 0.84f, 0.82f), new Color(0.88f, 0.8f, 0.7f) };
+            foreach (float zr in new[] { gz1 + 4.4f + 13f, gz1 + 4.4f + 45f, gz1 + 4.4f + 77f })
+                for (float x = g0 + 20f; x < g1 - 15f; x += 34f)
+                {
+                    if (Mathf.Abs(x - x74) < 16f || Mathf.Abs(x - xSite) < 16f) continue;
+                    Tower(new Vector3(x, 0, zr), Rnd(18f, 23f), Rnd(13f, 16f), 6 + rng.Next(4), blockCols[rng.Next(blockCols.Length)]);
+                }
+        }
+
+        /// <summary>Duz catili yuksek konut kulesi (kirmizi catili Apartment'tan farkli): pencere dokulu govde, cati plakasi, cati ustu kabin.</summary>
+        void Tower(Vector3 p, float w, float d, int floors, Color col)
+        {
+            float h = floors * 3.1f;
+            var m = B.Lit(col, 0.3f, 0, Tex.Apartment(), new Vector2(Mathf.Round(w / 3.5f), floors));
+            B.Box(stat, p + Vector3.up * (h / 2), new Vector3(w, h, d), m, true, null, "Tower");
+            B.Box(stat, p + Vector3.up * (h + 0.25f), new Vector3(w + 0.4f, 0.5f, d + 0.4f), B.Lit(new Color(0.5f, 0.5f, 0.52f), 0.3f), false, null, "TowerRoof");
+            B.Box(stat, p + Vector3.up * (h + 1.9f), new Vector3(w * 0.3f, 2.8f, d * 0.3f), B.Lit(new Color(0.7f, 0.7f, 0.7f), 0.3f), false, null, "TowerCabin");
         }
 
         /// <summary>Centre line of the side road: an arc around the mall's +x end, then straight up the hill bending left.</summary>
@@ -2032,7 +2117,7 @@ namespace MarmaraForum
         }
 
         // ---- park entrance: wide stone plaza, white stone piers with caps, black iron double gate, olive trees in round beds
-        void BuildParkGate(float gx, float gw, Material iron)
+        void BuildParkGate(float gx, float gw, Material iron, bool main = true)
         {
             var granite = B.Lit(Color.white, 0.25f, 0, Tex.Noise("granite", new Color(0.62f, 0.63f, 0.64f), 0.08f, 64, 12), new Vector2(gw, 3f));
             var marble = B.Lit(new Color(0.93f, 0.92f, 0.88f), 0.35f);
@@ -2067,8 +2152,8 @@ namespace MarmaraForum
                 }
             }
             // name sign on the piers' lintel
-            B.Box(stat, new Vector3(gx, 3.7f, zg - 0.05f), new Vector3(3.8f, 0.55f, 0.12f), B.Lit(new Color(0.12f, 0.24f, 0.16f), 0.4f), false, null, "GateSign");
-            B.Sign(stat, "KUTSAL MEKAN", new Vector3(gx, 3.7f, zg - 0.13f), Vector3.back, 3.6f, 0.45f, new Color(0, 0, 0, 0), new Color(0.95f, 0.85f, 0.55f), true, 40);
+            if (main) B.Box(stat, new Vector3(gx, 3.7f, zg - 0.05f), new Vector3(3.8f, 0.55f, 0.12f), B.Lit(new Color(0.12f, 0.24f, 0.16f), 0.4f), false, null, "GateSign");
+            if (main) B.Sign(stat, "KUTSAL MEKAN", new Vector3(gx, 3.7f, zg - 0.13f), Vector3.back, 3.6f, 0.45f, new Color(0, 0, 0, 0), new Color(0.95f, 0.85f, 0.55f), true, 40);
             // olive trees in round beds on the plaza
             foreach (var op in new[] { new Vector2(gx - 5.5f, AV3 + 8.5f), new Vector2(gx + 5.8f, AV3 + 7.8f) })
             {
@@ -2078,6 +2163,7 @@ namespace MarmaraForum
                 B.Sphere(stat, c + new Vector3(0, 2.6f, 0), new Vector3(3.4f, 2.4f, 3.2f), olive, false, "OliveCrown");
                 B.Sphere(stat, c + new Vector3(0.8f, 3.1f, 0.4f), new Vector3(2.2f, 1.8f, 2.2f), olive, false, "OliveCrown");
             }
+            if (!main) return;   // ikinci kapi: yollar ve cesme zaten var
             // path leading into the park
             var sand = B.Lit(new Color(0.78f, 0.74f, 0.66f), 0.1f);
             float fz = AV3 + 62f;   // fountain in the middle of the park, the path leads straight to it
@@ -2087,7 +2173,8 @@ namespace MarmaraForum
             B.Box(stat, new Vector3(gx, 0.03f, (fz + 15f + AV3 + 180f) / 2), new Vector3(4f, 0.06f, AV3 + 180f - fz - 15f), sand, false, null, "ParkPathNorth");
             // and left / right from the fountain square straight across the park
             B.Box(stat, new Vector3((gx - 15f + gx - 300f) / 2, 0.03f, fz), new Vector3(285f, 0.06f, 4f), sand, false, null, "ParkPathWest");
-            B.Box(stat, new Vector3((gx + 15f + gx + 100f) / 2, 0.03f, fz), new Vector3(85f, 0.06f, 4f), sand, false, null, "ParkPathEast");   // son cardaktan sonra biter
+            float pe = CrossPt(FZ, CrossWestW(FZ)).x - 13.5f;   // Fikret Yuzatli tarafindaki kapinin meydanina kadar
+            B.Box(stat, new Vector3((gx + 15f + pe) / 2, 0.03f, fz), new Vector3(pe - gx - 15f, 0.06f, 4f), sand, false, null, "ParkPathEast");
         }
 
         // ---- round "O" pool with a fountain at the centre of the park
@@ -2165,8 +2252,14 @@ namespace MarmaraForum
             {
                 float d = 32f + i * 40f, side = i % 2 == 0 ? 1f : -1f;
                 Gazebo(new Vector3(gx - d, 0, fz + side * 8.5f), side < 0 ? 0f : 180f);   // west path (walking -x: +z is on the right)
-                if (i < 2) Gazebo(new Vector3(gx + d, 0, fz - side * 8.5f), side < 0 ? 180f : 0f);   // east path (sadece cesmeye yakin ikisi kaldi)
                 if (i < 3) Gazebo(new Vector3(gx - side * 8.5f, 0, fz + d), side < 0 ? -90f : 90f);   // north path
+            }
+            // dogu yolu (cesmeden Fikret Yuzatli kapisina): cesmeye yakin sagda, sonra sirayla sol / sag / sol (en ustteki kapiya yakin, solda)
+            float[] ed = { 28f, 54f, 80f, 106f };
+            for (int i = 0; i < ed.Length; i++)
+            {
+                float side = i % 2 == 0 ? 1f : -1f;
+                Gazebo(new Vector3(gx + ed[i], 0, fz - side * 8.5f), side < 0 ? 180f : 0f);
             }
             // benches in the middle of the lawns with men and women sitting on them
             var wood = B.Lit(new Color(0.62f, 0.4f, 0.22f), 0.3f);
