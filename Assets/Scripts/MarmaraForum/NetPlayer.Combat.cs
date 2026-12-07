@@ -47,8 +47,20 @@ namespace MarmaraForum
         {
             InventorySpawn();
             SurvivalSpawn();
-            health.OnValueChanged += (oldV, newV) => { if (newV < oldV) LastHurt = Time.time; };
-            swings.OnValueChanged += (_, __) => { if (!IsOwner) LastSwing = Time.time; };
+            health.OnValueChanged += (oldV, newV) =>
+            {
+                if (newV >= oldV) return;
+                LastHurt = Time.time;
+                if (newV <= 0) return;   // olum sesi dead degisince
+                if (IsOwner) Sfx.Local(SfxBank.Hurt, 0.8f);
+                else Sfx.At(SfxBank.Hurt, transform.position + Vector3.up * 1.6f, 0.8f, 1f, 25f);
+            };
+            swings.OnValueChanged += (_, __) =>
+            {
+                if (IsOwner) return;
+                LastSwing = Time.time;
+                Sfx.At(SfxBank.Swing, transform.position + Vector3.up * 1.4f, 0.6f, 1f, 18f);
+            };
             dead.OnValueChanged += (_, isDead) => OnDeadChanged(isDead);
             if (IsOwner)
             {
@@ -101,6 +113,7 @@ namespace MarmaraForum
             if (Time.time < localNextSwing) return;
             localNextSwing = Time.time + SwingCooldown;
             LastSwing = Time.time;
+            Sfx.Local(SfxBank.Swing, 0.45f);
             swings.Value++;
             SwingRpc(fwd);
         }
@@ -182,6 +195,7 @@ namespace MarmaraForum
 
         void OnDeadChanged(bool isDead)
         {
+            if (isDead) Sfx.At(SfxBank.PlayerDeath, transform.position + Vector3.up * 1.4f, 0.9f, 1f, 30f);
             if (!IsOwner) return;
             var pc = PlayerController.Instance;
             if (!pc) return;

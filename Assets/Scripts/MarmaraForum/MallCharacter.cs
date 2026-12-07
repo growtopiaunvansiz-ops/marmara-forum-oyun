@@ -502,6 +502,7 @@ namespace MarmaraForum
         Renderer[] rends;
         bool lastThird = true, rendsDirty = true;
         float phase, deadT, crouchT;
+        int lastStep;
         Vector3 lastPos;
         Transform held;
         ItemId heldId = (ItemId)255;
@@ -513,6 +514,18 @@ namespace MarmaraForum
         {
             get => Mathf.Clamp(Override >= 0 ? Override : PlayerPrefs.GetInt("mf_character7", CharacterBuilder.DefaultIndex), 0, CharacterBuilder.Presets.Length - 1);
             set { PlayerPrefs.SetInt("mf_character7", value); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Her adimda (bacak her one geldiginde) adim sesi. Otobusteyken, havadayken ve menude yok.</summary>
+        void Footsteps(float speed, float vy, bool crouching)
+        {
+            int step = Mathf.FloorToInt(phase / Mathf.PI);
+            if (step == lastStep) return;
+            lastStep = step;
+            if (speed < 0.8f || Mathf.Abs(vy) > 2.5f || PlayerController.InMenu) return;
+            Vector3 p = transform.position;
+            foreach (var b in RouteBus.Buses) if (b && b.Inside(p + Vector3.up)) return;
+            Sfx.Step(p, !remote, crouching, speed);
         }
 
         /// <summary>Builds the selected character under the player, replacing any previous one.</summary>
@@ -558,6 +571,7 @@ namespace MarmaraForum
             rig.armL.localRotation = Quaternion.Euler(-sw * 0.8f, 0, -4f);
             rig.armR.localRotation = Quaternion.Euler(sw * 0.8f, 0, 4f);
             rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop + Mathf.Abs(Mathf.Cos(phase)) * amp * 0.0008f, 0);
+            Footsteps(speed, v.y, crouching);
             float headPitch = remote ? remote.Pitch : pc.Pitch;
             rig.head.localRotation = Quaternion.Euler(Mathf.Clamp(headPitch * 0.4f, -25f, 25f), 0, 0);
 
@@ -847,7 +861,7 @@ namespace MarmaraForum
             root.SetActive(true);
             PlayerController.Paused = false;
             PlayerController.InMenu = true;
-            Time.timeScale = 1f;
+            Time.timeScale = 1f; Sfx.Pause(false);
             // oyun bitti: karakter baslangic noktasina doner, yeni oyun (tek ya da cok oyunculu) bastan baslar
             if (PlayerController.Instance) PlayerController.Instance.Respawn();
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
@@ -886,7 +900,7 @@ namespace MarmaraForum
         {
             PlayerController.Paused = true;
             // tek oyuncu: dunya durur. Cok oyunculu: arkadaslarin oynamaya devam ettigi icin durmaz.
-            if (NetGame.Offline) Time.timeScale = 0f;
+            if (NetGame.Offline) { Time.timeScale = 0f; Sfx.Pause(true); }
             pauseNote.text = NetGame.Offline ? "Oyun duraklatıldı." : "Oyun arka planda devam ediyor (çok oyunculu).";
             root.SetActive(true);
             ShowPage(pausePage);
@@ -896,7 +910,7 @@ namespace MarmaraForum
         void Resume()
         {
             PlayerController.Paused = false;
-            Time.timeScale = 1f;
+            Time.timeScale = 1f; Sfx.Pause(false);
             root.SetActive(false);
             Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
         }
@@ -904,7 +918,7 @@ namespace MarmaraForum
         void LeaveToMenu()
         {
             PlayerController.Paused = false;
-            Time.timeScale = 1f;
+            Time.timeScale = 1f; Sfx.Pause(false);
             NetGame.Instance.Leave();   // baglanti kapanir, menu ana sayfayla acilir (OnDisconnected)
         }
 
@@ -1009,7 +1023,7 @@ namespace MarmaraForum
             var b = go.GetComponent<Button>();
             var cb = b.colors; cb.highlightedColor = new Color(1.25f, 1.25f, 1.25f); cb.pressedColor = new Color(0.8f, 0.8f, 0.8f); cb.fadeDuration = 0.08f; b.colors = cb;
             // sayfa degistikten hemen sonraki tiklamayi yok say: ayni tiklama yeni sayfada ayni yerdeki dugmeye de gitmesin
-            b.onClick.AddListener(() => { if (Time.unscaledTime >= clickBlockUntil) onClick(); });
+            b.onClick.AddListener(() => { if (Time.unscaledTime >= clickBlockUntil) { Sfx.UI(SfxBank.Click); onClick(); } });
             if (!string.IsNullOrEmpty(text))
             {
                 var t = Label(go.transform, text, Vector2.zero, size, primary ? 30 : 24, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));

@@ -65,7 +65,8 @@ namespace MarmaraForum
         CapsuleCollider body;
         Vector3 lastPos;
         float phase, attackT = 10f, hurtT = 10f, deadT;
-        float animAcc; int animFrame;   // uzak zombi: animasyon her 3 karede bir (Asama 11)
+        float animAcc; int animFrame;
+        State voiceState; float groanAt = -1f;   // ses (Sfx.cs)   // uzak zombi: animasyon her 3 karede bir (Asama 11)
         State lastState;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -79,7 +80,12 @@ namespace MarmaraForum
             else look.OnValueChanged += (_, __) => BuildAvatar();   // gorunus degeri gec gelirse yeniden ciz
             BuildAvatar();
             lastPos = transform.position;
-            hp.OnValueChanged += (oldV, newV) => { if (newV < oldV) hurtT = 0f; };
+            hp.OnValueChanged += (oldV, newV) =>
+            {
+                if (newV >= oldV) return;
+                hurtT = 0f;
+                Sfx.At(oldV - newV >= 20 ? SfxBank.BatHit : SfxBank.Punch, transform.position + Vector3.up * 1.3f, 1f, 1f, 35f);
+            };
             // kursunlarin carpabilmesi ve oyuncunun zombinin icinden gecmemesi icin govde carpisma kapsulu
             body = gameObject.AddComponent<CapsuleCollider>();
             body.height = 1.75f; body.radius = 0.3f; body.center = new Vector3(0, 0.88f, 0);
@@ -359,9 +365,32 @@ namespace MarmaraForum
             return "#" + ColorUtility.ToHtmlStringRGB(c);
         }
 
+        /// <summary>Zombi sesleri: ara sira inilti; seni gorunce hirlama, saldirirken ciglik, olurken son inilti.</summary>
+        void Voice()
+        {
+            var st = Current;
+            Vector3 mouth = transform.position + Vector3.up * 1.6f;
+            if (groanAt < 0f) { voiceState = st; groanAt = Time.time + Random.Range(1f, 10f); return; }   // ilk kare: sessiz basla
+            if (st != voiceState)
+            {
+                if (st == State.Dead) Sfx.At(SfxBank.ZombieDeath, mouth, 0.9f, Random.Range(0.85f, 1.1f), 35f);
+                else if (st == State.Chase && voiceState != State.Attack)
+                    Sfx.At(SfxBank.Growls[Random.Range(0, SfxBank.Growls.Length)], mouth, 1f, Random.Range(0.85f, 1.15f), 40f);
+                else if (st == State.Attack) Sfx.At(SfxBank.ZombieAttack, mouth, 0.9f, Random.Range(0.85f, 1.15f), 30f);
+                voiceState = st;
+            }
+            if (st != State.Dead && Time.time >= groanAt)
+            {
+                bool chasing = st == State.Chase || st == State.Attack;
+                groanAt = Time.time + (chasing ? Random.Range(2.5f, 5f) : Random.Range(6f, 14f));
+                Sfx.At(SfxBank.Groans[Random.Range(0, SfxBank.Groans.Length)], mouth, chasing ? 0.8f : 0.55f, Random.Range(0.8f, 1.15f), 30f);
+            }
+        }
+
         void LateUpdate()
         {
             if (rig == null) return;
+            if (SfxBank.Groans != null) Voice();
             // uzaktaki (40 m+) zombinin kol/bacak hareketini 3 karede bir guncelle: ekranda fark edilmez, islemciyi rahatlatir
             animAcc += Time.deltaTime;
             var cam = Camera.main;

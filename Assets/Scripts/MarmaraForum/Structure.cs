@@ -50,8 +50,8 @@ namespace MarmaraForum
             }
             name = "Structure " + Kind;
             kind.OnValueChanged += (_, __) => Rebuild();
-            hp.OnValueChanged += (o, n) => { if (n < o) shake = 0.25f; };
-            open.OnValueChanged += (_, __) => ApplyDoor();
+            hp.OnValueChanged += (o, n) => { if (n < o) { shake = 0.25f; Sfx.At(SfxBank.WoodHit, transform.position + Vector3.up, 0.8f, 1f, 30f); } };
+            open.OnValueChanged += (_, __) => { ApplyDoor(); Sfx.At(SfxBank.Door, transform.position + Vector3.up, 0.7f, 1f, 20f); };
             Rebuild();
         }
 

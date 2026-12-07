@@ -15,6 +15,7 @@ namespace MarmaraForum
         public bool FlashlightOn => flashlight.Value && !IsDead;
 
         Light torch;
+        bool torchSound;   // son calinan acik/kapali durumu (fener "tik" sesi)
 
         void LightUpdate()
         {
@@ -26,6 +27,7 @@ namespace MarmaraForum
             }
 
             bool on = FlashlightOn;
+            if (on != torchSound) { torchSound = on; Sfx.At(SfxBank.Click, transform.position + Vector3.up * 1.5f, 0.5f, on ? 1.2f : 0.9f, 10f); }
             if (on && !torch) CreateTorch();
             if (!torch) return;
             torch.enabled = on;

@@ -305,6 +305,7 @@ namespace MarmaraForum
         {
             if (!IsOwner) LastShot = Time.time;
             ShotFx.Play(origin, ends, IsOwner);
+            Sfx.At(SfxBank.Gunshot, origin, 1f, ends.Length > 1 ? 0.8f : 1f, 150f);   // pompali (cok saçma) daha kalin
         }
     }
 }

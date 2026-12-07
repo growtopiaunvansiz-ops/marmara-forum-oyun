@@ -598,7 +598,11 @@ namespace MarmaraForum
         public float Speed => speed;
         protected Transform[] wheels;
 
-        protected virtual void OnEnable() { All.Add(this); }
+        protected virtual void OnEnable()
+        {
+            All.Add(this);
+            if (!GetComponent<VehicleAudio>()) gameObject.AddComponent<VehicleAudio>();   // motor sesi, korna (Sfx.cs)
+        }
         protected virtual void OnDisable() { All.Remove(this); }
 
         protected void FindWheels()
