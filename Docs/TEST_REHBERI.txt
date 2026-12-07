@@ -1,0 +1,110 @@
+MARMARA FORUM: OUTBREAK — ÇOK OYUNCULU TEST REHBERİ (2 / 4 / 6 / 9 oyuncu)
+===========================================================================
+
+Bu dosya Build klasörüne kendiliğinden kopyalanır. Testleri sırayla yap:
+önce 2, sonra 4, 6 ve en son 9 oyuncu. Bir test sorunsuz geçmeden sonrakine geçme.
+
+
+0) HAZIRLIK
+-----------
+- Unity'de: Marmara Forum > Windows Build Al. Build klasörü kendiliğinden açılır.
+- İlk kez host olduğunda Windows Güvenlik Duvarı sorarsa "Özel ağlar"a İZİN VER.
+- Oyun içi tuşlar:
+    F3  test paneli (FPS, ping, oyuncular, sayılar)
+    F9  kendi karakterini bota çevir / geri al
+    F10 oyundan çık (menüye dön)
+
+
+1) TEK BİLGİSAYARDA BOTLARLA TEST
+---------------------------------
+Test_2_Oyuncu.bat  ->  sen (host) + 1 bot
+Test_4_Oyuncu.bat  ->  sen + 3 bot
+Test_6_Oyuncu.bat  ->  sen + 5 bot
+Test_9_Oyuncu.bat  ->  sen + 8 bot   (bilgisayarı çok yorar; diğer programları kapat)
+
+Botlar küçük pencerelerde, düşük grafikle ve sessiz açılır, birkaç saniye içinde
+kendiliğinden katılır. Bitirince bütün pencereleri kapat.
+
+Her testte kontrol et (host penceresinde F3):
+  [ ] Oyuncular: N/9 doğru sayıyı gösteriyor (2, 4, 6 veya 9).
+  [ ] FPS: host penceresinde 30'un üstünde (yeşil/sarı). Botlar çok olunca düşmesi normal,
+      çünkü hepsi aynı bilgisayarda çalışıyor.
+  [ ] "En kötü" kare süresi sürekli 100 ms'yi geçmiyor (geçiyorsa takılma var).
+  [ ] Her botun ping'i görünüyor ve aynı bilgisayarda 0-20 ms civarında.
+  [ ] Botlar dolaşıyor, zıplıyor, sopa sallıyor; ölen bot 5 sn sonra yeniden doğuyor.
+  [ ] Zombiler botlara saldırıyor, botlar onlara vurabiliyor.
+  [ ] 10 dakika açık kalınca da donma, kopma veya hata yok.
+
+Senkron kontrolü (EN ÖNEMLİ): bir bot penceresine tıkla, F3'e bas, host ile karşılaştır:
+  [ ] Zombi sayısı aynı (birkaç saniyelik fark olabilir).
+  [ ] Eşya ve yapı sayısı aynı.
+  [ ] Ortak saat iki pencerede de neredeyse aynı (en fazla ~0.2 sn fark).
+  [ ] 93T iki pencerede de aynı yerde.
+
+
+2) ELLE DENENECEK SENARYOLAR (2 pencereyle)
+-------------------------------------------
+Host.bat ile bir oyun kur, Katil.bat ile ikinci pencereyi aç (IP'ye boş bırak).
+Pencereleri yan yana koy:
+  [ ] Birinde yürü: diğerinde karakter akıcı hareket ediyor (ışınlanma, titreme yok).
+  [ ] Ctrl ile eğil: diğerinde çömelmiş görünüyor.
+  [ ] Aynı zombiye bak: iki pencerede de aynı yerde, aynı canda; biri öldürünce ikisinde de ölüyor.
+  [ ] Yerden eşya al (E): diğer pencerede de yerden kayboluyor. At (G): diğerinde beliriyor.
+  [ ] B ile bir parça inşa et: diğer pencerede de görünüyor, ikisinde de çarpışıyor.
+  [ ] F ile el feneri: diğer pencerede ışık görünüyor.
+  [ ] 93T'ye bin: diğer pencerede karakterin otobüsün İÇİNDE gidiyor.
+  [ ] Arabanın önüne çık: ölüyorsun, çantan yere düşüyor, diğerinde de görünüyor.
+  [ ] Gece olunca (F3'te saat) iki pencerede de aynı anda kararıyor.
+  [ ] Katılan pencereyi kapat: host'ta oyuncu sayısı 1 azalıyor, hata yok.
+  [ ] Host'u kapat: katılan pencere "Sunucuyla bağlantı kesildi" diyerek menüye dönüyor.
+  [ ] Dolu sunucu: Test_9_Oyuncu.bat açıkken Bot_Ekle.bat ile 10. kişiyi ekle.
+      10. pencere "Sunucu dolu (9/9 oyuncu)" mesajı almalı.
+
+
+3) ARKADAŞLARLA GERÇEK TEST
+---------------------------
+Arkadaşlarına Build klasörünün TAMAMINI ver (zip'le gönder). Sadece .exe yetmez.
+
+A) Aynı evdeyseniz / aynı Wi-Fi:
+   1. Host olacak kişi: Başlat > "cmd" > ipconfig yaz. "IPv4 Address" satırındaki
+      adresi bul (genelde 192.168.x.x).
+   2. Host: Host.bat
+   3. Diğerleri: Katil.bat çalıştırıp bu adresi yazsın.
+
+B) Farklı evlerden (internet üzerinden) iki yol var:
+
+   Yol 1 — Sanal ağ (KOLAY, önerilen): Tailscale veya ZeroTier
+     - Herkes aynı programı kurar ve aynı ağa girer (Tailscale'de host diğerlerini
+       davet eder; ZeroTier'de herkes aynı ağ kimliğine katılır, ağ sahibi onaylar).
+     - Host'un sanal ağdaki adresi kullanılır (Tailscale'de 100.x.y.z gibi).
+     - Modem ayarına dokunmak gerekmez.
+
+   Yol 2 — Port yönlendirme (modem ayarı):
+     - Host'un modem arayüzünde (genelde 192.168.1.1) UDP 7777 portunu host
+       bilgisayarın yerel IP'sine (ipconfig'deki adres) yönlendir.
+     - Arkadaşlar host'un İNTERNET IP'sini kullanır ("what is my ip" aramasıyla bulunur).
+     - Bazı internet sağlayıcıları (CGNAT) bunu engeller. Olmuyorsa Yol 1'i kullan.
+
+   Gerçek testte bakılacaklar (F3):
+  [ ] Ping 150 ms'nin altında (yeşil/sarı). Daha yüksekse hareketler gecikmeli görünür.
+  [ ] 4, 6 ve 9 kişiyle 15'er dakika oynayınca kopma yok.
+  [ ] Host'un FPS'i oyuncu sayısı artınca çok düşmüyor (host hem oynuyor hem sunucu).
+
+
+4) SORUN GİDERME
+----------------
+"Oyun bulunamadı":
+  - Host oyunu gerçekten kurdu mu (Host.bat)? IP doğru mu?
+  - Host'un güvenlik duvarı izni var mı? (Ayarlar > Güvenlik Duvarı > Uygulamaya izin ver
+    > MarmaraForum için "Özel" işaretli olmalı.)
+  - Farklı evlerdeyseniz Bölüm 3-B'ye bak.
+"Sunucu dolu": oyun en fazla 9 kişi.
+Yüksek ping / takılma: Wi-Fi yerine kablo dene; host'ta başka indirme olmasın.
+Botlar katılmıyor: host penceresi açılmadan botlar denemeye başlar, 3 sn'de bir tekrar
+  denerler. 30 saniyede katılmazlarsa pencereleri kapatıp tekrar dene.
+Pencere tam ekran açıldı ve küçültülemiyor: Alt+Enter ile pencere moduna geç.
+Oyun log dosyası (hata bildirmek için):
+  %USERPROFILE%\AppData\LocalLow\DefaultCompany\marmara forum similator\Player.log
+
+
+Sonuçları not et: kaç oyuncu, FPS, ping, sorun varsa ne zaman oldu.

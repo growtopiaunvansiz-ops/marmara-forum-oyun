@@ -65,6 +65,9 @@ namespace MarmaraForum.EditorTools
             }
 
             WriteLaunchers();
+            // test rehberi (proje klasorundeki Docs/) build'in yanina
+            const string guide = "Docs/TEST_REHBERI.txt";
+            if (File.Exists(guide)) File.Copy(guide, Path.Combine(Dir, "TEST_REHBERI.txt"), true);
             long bytes = Directory.GetFiles(Dir, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
             Debug.Log($"Marmara Forum: Windows build hazir -> {Path.GetFullPath(exePath)} ({bytes / (1024 * 1024)} MB, {sum.totalTime.TotalSeconds:0} sn)");
             EditorUtility.RevealInFinder(Path.GetFullPath(exePath));
