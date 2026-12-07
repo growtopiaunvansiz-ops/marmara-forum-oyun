@@ -46,6 +46,7 @@ namespace MarmaraForum
         void CombatSpawn()
         {
             InventorySpawn();
+            SurvivalSpawn();
             health.OnValueChanged += (oldV, newV) => { if (newV < oldV) LastHurt = Time.time; };
             swings.OnValueChanged += (_, __) => { if (!IsOwner) LastSwing = Time.time; };
             dead.OnValueChanged += (_, isDead) => OnDeadChanged(isDead);
@@ -147,6 +148,7 @@ namespace MarmaraForum
             if (!IsDead) return;
             health.Value = MaxHealth;
             dead.Value = false;
+            ServerResetSurvival();
             GiveStarter();   // canta yerde kaldi; yeni bir sopayla basla
         }
 

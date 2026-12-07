@@ -4,13 +4,14 @@ using UnityEngine.UI;
 namespace MarmaraForum
 {
     /// <summary>
-    /// Savas arayuzu (sadece kendi oyuncumuz icin): sol altta can cubugu, hasar alinca ekran kenarlari kizarir,
+    /// Savas arayuzu (sadece kendi oyuncumuz icin): sol altta can cubugu (ustunde yemek ve su cubuklari), hasar alinca ekran kenarlari kizarir,
     /// olunce "ÖLDÜN" yazisi ve yeniden dogma geri sayimi. Degerleri NetPlayer.Local'dan okur (sunucunun yazdigi can).
     /// </summary>
     public class CombatHUD : MonoBehaviour
     {
         Image barFill, flash, deathShade;
         Text barText, deathText;
+        Image foodFill, waterFill; Text foodText, waterText;
         float shownFrac = 1f;
 
         void Start()
@@ -36,6 +37,10 @@ namespace MarmaraForum
             barText = Txt("HealthText", new Vector2(30, 64), new Vector2(300, 26), 18, TextAnchor.MiddleLeft);
             barText.rectTransform.anchorMin = barText.rectTransform.anchorMax = barText.rectTransform.pivot = Vector2.zero;
 
+            // yemek ve su: can cubugunun ustunde yan yana iki ince cubuk
+            MakeSmallBar("Food", 20, out foodFill, out foodText);
+            MakeSmallBar("Water", 185, out waterFill, out waterText);
+
             deathText = Txt("DeathText", Vector2.zero, new Vector2(900, 200), 56, TextAnchor.MiddleCenter);
             var dr = deathText.rectTransform; dr.anchorMin = dr.anchorMax = dr.pivot = new Vector2(0.5f, 0.5f);
             deathText.color = new Color(0.95f, 0.2f, 0.15f);
@@ -55,6 +60,9 @@ namespace MarmaraForum
             barFill.color = Color.Lerp(new Color(0.95f, 0.1f, 0.08f), new Color(0.3f, 0.85f, 0.35f), frac);
             barText.text = "CAN  " + np.Health;
 
+            SetSmallBar(foodFill, foodText, "YEMEK", np.Food / (float)NetPlayer.MaxFood, new Color(0.95f, 0.65f, 0.2f));
+            SetSmallBar(waterFill, waterText, "SU", np.Water / (float)NetPlayer.MaxWater, new Color(0.3f, 0.65f, 0.95f));
+
             float since = Time.time - np.LastHurt;
             float a = since < 0.6f ? (1f - since / 0.6f) * 0.85f : 0f;
             if (frac < 0.3f && !np.IsDead) a = Mathf.Max(a, 0.25f + 0.15f * Mathf.Sin(Time.time * 5f));   // az can: nabiz gibi atan kizillik
@@ -71,6 +79,27 @@ namespace MarmaraForum
                 deathText.text = "";
                 deathShade.color = new Color(0.25f, 0f, 0f, 0f);
             }
+        }
+
+        void MakeSmallBar(string name, float x, out Image fill, out Text label)
+        {
+            var back = Img(name + "Back", Vector2.zero, Vector2.zero, new Vector2(x, 96), new Vector2(155, 20), new Color(0, 0, 0, 0.55f));
+            back.rectTransform.pivot = Vector2.zero;
+            fill = Img(name + "Fill", Vector2.zero, Vector2.zero, new Vector2(x + 2, 98), new Vector2(151, 16), Color.white);
+            fill.rectTransform.pivot = Vector2.zero;
+            label = Txt(name + "Text", new Vector2(x + 7, 96), new Vector2(145, 20), 14, TextAnchor.MiddleLeft);
+            label.rectTransform.anchorMin = label.rectTransform.anchorMax = label.rectTransform.pivot = Vector2.zero;
+        }
+
+        static void SetSmallBar(Image fill, Text label, string title, float frac, Color c)
+        {
+            frac = Mathf.Clamp01(frac);
+            fill.rectTransform.sizeDelta = new Vector2(151f * frac, 16f);
+            // azalinca kirmiziya doner, cok azsa yanip soner
+            var col = frac < 0.25f ? Color.Lerp(new Color(0.9f, 0.15f, 0.1f), c, frac * 4f) : c;
+            if (frac < 0.1f) col.a = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 4f));
+            fill.color = col;
+            label.text = title + "  " + Mathf.RoundToInt(frac * 100f);
         }
 
         Image Img(string name, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size, Color c)

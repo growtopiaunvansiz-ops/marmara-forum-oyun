@@ -22,7 +22,7 @@ namespace MarmaraForum
         readonly NetworkList<ItemStack> inventory = new NetworkList<ItemStack>();           // sadece sunucu yazar
         readonly NetworkVariable<byte> selected = new NetworkVariable<byte>(0, R, W);        // sahibi yazar
 
-        /// <summary>(Sunucu) Yiyecek/icecek tuketildi. Asama 7'de aclik/susuzluk buraya baglanacak.</summary>
+        /// <summary>(Sunucu) Yiyecek/icecek tuketildi (etkisi uygulandiktan sonra; ileride ses/istatistik icin).</summary>
         public static event System.Action<NetPlayer, ItemDef> ItemConsumed;
 
         public int SelectedSlot => selected.Value;
@@ -227,6 +227,8 @@ namespace MarmaraForum
                     break;
                 case ItemKind.Food:
                 case ItemKind.Drink:
+                    if (!ServerCanConsume(def, out var why)) { ToastRpc(why); return; }
+                    ServerConsume(def);   // aclik/susuzluk: NetPlayer.Survival.cs
                     ItemConsumed?.Invoke(this, def);
                     break;
                 default: return;

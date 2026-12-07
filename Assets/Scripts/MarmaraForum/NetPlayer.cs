@@ -90,6 +90,7 @@ namespace MarmaraForum
         {
             if (!IsSpawned) return;
             MeasureSpeed();
+            SurvivalServerUpdate();   // aclik/susuzluk (sadece sunucuda calisir)
             CombatUpdate();
             if (IsOwner) { PushLocalState(false); return; }
 
