@@ -1449,8 +1449,10 @@ namespace MarmaraForum
             PathMesh("SideRoadWalk", 7f, 11f, SW0, 0.15f, mPaving, 0.25f);
             PathMesh("HillGrass", 11f, 80f, SW0, 0.02f, grass, 0.1f);
             // as the road bends away, a sidewalk keeps following its left kerb, with a grass verge behind it
-            RoadMesh("BendWalk", z => Mathf.Max(SX1, SX1 + Bend(z) - 3.5f), z => SX1 + Bend(z) + 0.001f, -150f, 12f, 0.15f, mPaving, 0.25f);
-            RoadMesh("BendVerge", z => SX1, z => Mathf.Max(SX1 + 0.001f, SX1 + Bend(z) - 3.5f), -150f, 12f, 0.1f, grass, 0.1f);
+            // (kenar = asfaltin gercek AVM tarafi kenari: yol kivrilinca kenar, orta cizgiden 7 m'nin capraz izdusumune kayar;
+            //  eskiden sabit SX1+Bend kullaniliyordu ve kivrimda kaldirimla asfalt arasinda bosluk aciliyordu)
+            RoadMesh("BendWalk", z => Mathf.Max(SX1, SideRoadEdgeX(z) - 3.5f), z => SideRoadEdgeX(z) + 0.25f, -150f, 12f, 0.15f, mPaving, 0.25f);
+            RoadMesh("BendVerge", z => SX1, z => Mathf.Max(SX1 + 0.001f, SideRoadEdgeX(z) - 3.5f), -150f, 12f, 0.1f, grass, 0.1f);
             // retaining wall behind the mall where the raised ground meets the flat lot
             for (float z = -150f; z < -R; z += 6f)
             {
@@ -1507,7 +1509,7 @@ namespace MarmaraForum
                 B.Sphere(stat, bp, new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
             }
             for (float z = -2f; z > -150f; z -= 3f)
-                B.Sphere(stat, new Vector3(SX1 + Bend(z) - 0.45f, Hill(SX1, z) + 0.32f, z), new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
+                B.Sphere(stat, new Vector3(SideRoadEdgeX(z) - 0.45f, Hill(SX1, z) + 0.32f, z), new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
             // lamps + posters along the climb
             for (float z = 20f; z > -140f; z -= 24f)
             {
@@ -1602,6 +1604,31 @@ namespace MarmaraForum
                 list.Add((new Vector2((SX1 + SX2) / 2 + Bend(z), z), new Vector2(-t.y, t.x)));
             }
             return list;
+        }
+
+        /// <summary>
+        /// Yan yolun (yokusa cikan duz kismi) AVM tarafindaki asfalt kenarinin verilen z'deki x'i.
+        /// Asfalt, orta cizgiye dik 7 m uzakliktaki noktalardan cizildigi icin kivrimda kenar hem x'te hem z'de kayar;
+        /// kaldirim ve cim bu fonksiyonla tam asfaltin kenarina oturur.
+        /// </summary>
+        static float SideRoadEdgeX(float z)
+        {
+            if (z >= 0f) return SX1;
+            float prevZ = 0f, prevX = SX1;
+            for (float cz = 0f; cz >= -160f; cz -= 1f)
+            {
+                var t = new Vector2(Bend(cz - 1f) - Bend(cz), -1f).normalized;
+                var n = new Vector2(-t.y, t.x);
+                var c = new Vector2((SX1 + SX2) / 2 + Bend(cz), cz);
+                var e = c - n * ((SX2 - SX1) / 2);   // AVM tarafi kenar noktasi (x, z)
+                if (e.y <= z)
+                {
+                    float k = Mathf.Approximately(prevZ, e.y) ? 0f : (z - prevZ) / (e.y - prevZ);
+                    return Mathf.Lerp(prevX, e.x, Mathf.Clamp01(k));
+                }
+                prevZ = e.y; prevX = e.x;
+            }
+            return prevX;
         }
 
         /// <summary>Replace NaN / zero / downward normals (from degenerate triangles) with up — they render as white bloom flares.</summary>
@@ -1829,7 +1856,7 @@ namespace MarmaraForum
             {
                 float d = 32f + i * 40f, side = i % 2 == 0 ? 1f : -1f;
                 Gazebo(new Vector3(gx - d, 0, fz + side * 8.5f), side < 0 ? 0f : 180f);   // west path (walking -x: +z is on the right)
-                Gazebo(new Vector3(gx + d, 0, fz - side * 8.5f), side < 0 ? 180f : 0f);   // east path
+                if (i < 4) Gazebo(new Vector3(gx + d, 0, fz - side * 8.5f), side < 0 ? 180f : 0f);   // east path (son ikisi kaldirildi)
                 if (i < 3) Gazebo(new Vector3(gx - side * 8.5f, 0, fz + d), side < 0 ? -90f : 90f);   // north path
             }
             // benches in the middle of the lawns with men and women sitting on them
