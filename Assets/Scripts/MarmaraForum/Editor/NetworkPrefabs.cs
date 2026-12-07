@@ -27,7 +27,7 @@ namespace MarmaraForum.EditorTools
         [MenuItem("Marmara Forum/Ag Prefablarini Olustur")]
         static void Rebuild() => Ensure(true);
 
-        static void Ensure(bool force)
+        internal static void Ensure(bool force)
         {
             if (!Directory.Exists(Folder)) { Directory.CreateDirectory(Folder); AssetDatabase.Refresh(); }
 
