@@ -1,15 +1,49 @@
+using System.Collections.Generic;
+using UnityEngine;
+
 namespace MarmaraForum
 {
+    /// <summary>Oyun modu (Asama 12): oyunu kuran secer, katilanlara sunucu bildirir.</summary>
+    public enum GameMode : byte
+    {
+        /// <summary>Hayatta kalma: zombiler, aclik/susuzluk, gece dalgalari, malzemeyle insa.</summary>
+        Survival = 0,
+        /// <summary>Gezinti: zombisiz serbest dolasma; yayalar, bankta oturanlar, trafik, 93T; insa ucretsiz, hep gunduz.</summary>
+        Roam = 1,
+    }
+
     /// <summary>
-    /// MARMARA FORUM: OUTBREAK — oyun modu ayarlari (tek yerden ac/kapat).
+    /// MARMARA FORUM: OUTBREAK — oyun modu ayarlari.
     ///
-    /// Enabled = true  : kiyamet modu. Sivil yayalar ve bankta oturanlar gizlenir, arabalar ve otobusler yollarda
-    ///                   terk edilmis halde durur, trafik isiklari sari yanip soner, zombiler dogar.
-    /// Enabled = false : eski "AVM simulatoru" (yayalar, trafik, zombi yok). Hicbir kod silinmedi; sadece bu bayrak.
+    /// Enabled = true  (Hayatta kalma): sivil yayalar ve bankta oturanlar gizlenir, zombiler dogar, aclik ve gece var.
+    /// Enabled = false (Gezinti)      : eski "AVM simulatoru" hissi: yayalar, trafik, zombi yok.
+    /// Dunya oyun acilirken bir kez kurulur; sivilleri her iki modda da uretir, mod degisince sadece acip kapatir.
     /// </summary>
     public static class Outbreak
     {
-        public static readonly bool Enabled = true;   // readonly (const degil): derleyici "erisilemeyen kod" uyarisi vermesin
+        public static GameMode Mode { get; private set; } = GameMode.Roam;   // menu arka plani: yayali, canli sehir
+        public static bool Enabled => Mode == GameMode.Survival;
+        public static string ModeName => Mode == GameMode.Roam ? "Gezinti" : "Hayatta kalma";
+
+        /// <summary>Sivil yayalar ve bankta oturanlar (MallGenerator kaydeder). Sadece Gezinti modunda gorunur.</summary>
+        public static readonly List<GameObject> Civilians = new List<GameObject>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Mode = GameMode.Roam; Civilians.Clear(); }
+
+        /// <summary>Dunya uretilirken her sivil buraya kaydolur ve o anki moda gore acilir/kapanir.</summary>
+        public static void RegisterCivilian(GameObject go)
+        {
+            Civilians.Add(go);
+            go.SetActive(!Enabled);
+        }
+
+        /// <summary>Modu degistirir ve dunyaya uygular (siviller). Zombi/ganimet/saat sunucu baslarken moda bakar.</summary>
+        public static void SetMode(GameMode m)
+        {
+            Mode = m;
+            foreach (var c in Civilians) if (c) c.SetActive(!Enabled);
+        }
 
         /// <summary>Kiyamette de cadde trafigi akar ve isiklar calisir. Arabalar yayalar icin durmaz: carpan araba oldurur.
         /// false yapilirsa eski hal: arabalar terk edilmis durur, isiklar sari yanip soner.</summary>

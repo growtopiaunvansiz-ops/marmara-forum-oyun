@@ -46,7 +46,7 @@ namespace MarmaraForum
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (IsOwner && kb != null && kb.f8Key.wasPressedThisFrame) DebugStarveRpc();
 #endif
-            if (!IsServer || IsDead) return;
+            if (!IsServer || IsDead || !Outbreak.Enabled) return;   // Gezinti: acikmak/susamak yok
             float dt = Time.deltaTime;
             float mul = Speed > RunSpeed ? 2f : 1f;
             serverFood = Mathf.Max(0f, serverFood - FoodPerSecond * mul * dt);

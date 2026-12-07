@@ -65,7 +65,7 @@ namespace MarmaraForum
             {
                 var tr = nm.NetworkConfig.NetworkTransport;
                 string role = NetGame.Offline ? "Tek oyuncu (çevrimdışı)" : nm.IsHost ? "Host (sunucu + oyuncu)" : nm.IsServer ? "Sunucu" : "İstemci";
-                sb.Append($"\n<b>Ağ</b>: {role}  •  tick {nm.NetworkConfig.TickRate}/sn\n");
+                sb.Append($"\n<b>Ağ</b>: {role}  •  mod: <b>{Outbreak.ModeName}</b>  •  tick {nm.NetworkConfig.TickRate}/sn\n");
                 if (!nm.IsServer) sb.Append($"Ping (sunucuya): <b>{Ping(tr.GetCurrentRtt(tr.ServerClientId))}</b>\n");
                 sb.Append($"Oyuncular: <b>{NetPlayer.All.Count}/{NetGame.MaxPlayers}</b>\n");
                 foreach (var p in NetPlayer.All)

@@ -11,7 +11,9 @@ Bu dosya Build klasörüne kendiliğinden kopyalanır. Testleri sırayla yap:
 - İlk kez host olduğunda Windows Güvenlik Duvarı sorarsa "Özel ağlar"a İZİN VER.
 - Ana menü: TEK OYUNCU = tek başına (ESC oyunu durdurur, kimse katılamaz).
             ÇOK OYUNCULU > OYUN KUR / OYUNA KATIL = arkadaşlarla (ESC oyunu durdurmaz).
-  Bu rehberdeki .bat dosyaları her zaman çok oyunculu açar.
+  Oyun kurarken mod seçilir: GEZİNTİ (zombisiz, açlık yok, inşa ücretsiz) veya HAYATTA KALMA.
+  Katılanlar, oyunu kuranın seçtiği modda oynar (F3 panelinde "mod" yazar).
+  Bu rehberdeki .bat dosyaları her zaman çok oyunculu HAYATTA KALMA açar.
 - Oyun içi tuşlar:
     F3  test paneli (FPS, ping, oyuncular, sayılar)
     ESC menü > AYARLAR > Test paneli: F3 panelini aç/kapat

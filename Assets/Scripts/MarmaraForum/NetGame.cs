@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Collections;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
@@ -114,26 +115,52 @@ namespace MarmaraForum
 
         // ------------------------------------------------------------------ menunun kullandigi komutlar
 
-        /// <summary>Bu bilgisayarda oyun kurar (sunucu + oyuncu). Tek basina oynamak da budur.</summary>
-        public bool Host()
+        /// <summary>Bu bilgisayarda cok oyunculu oyun kurar (sunucu + oyuncu), secilen modda.</summary>
+        public bool Host(GameMode mode = GameMode.Survival)
         {
             Offline = false;
+            Outbreak.SetMode(mode);
             transport.SetConnectionData("127.0.0.1", Port, "0.0.0.0");   // her ag kartindan baglantiyi dinle
             bool ok = NM.StartHost();
-            if (ok) { WorldClock.ServerSpawn(); ZombieDirector.StartServer(); LootDirector.StartServer(); }   // saat, yapay zeka ve ganimet sadece sunucuda
+            if (ok) StartServerSystems();
+            else Outbreak.SetMode(GameMode.Roam);
             return ok;
         }
 
         /// <summary>Tek oyuncu: sadece bu bilgisayarda (127.0.0.1) dinler, baska oyuncu kabul etmez.</summary>
-        public bool HostOffline()
+        public bool HostOffline(GameMode mode = GameMode.Survival)
         {
             Offline = true;
+            Outbreak.SetMode(mode);
             offlineStart = Time.timeAsDouble;
             transport.SetConnectionData("127.0.0.1", OfflinePort, "127.0.0.1");
             bool ok = NM.StartHost();
-            if (ok) { WorldClock.ServerSpawn(); ZombieDirector.StartServer(); LootDirector.StartServer(); }
-            else Offline = false;
+            if (ok) StartServerSystems();
+            else { Offline = false; Outbreak.SetMode(GameMode.Roam); }
             return ok;
+        }
+
+        /// <summary>Saat, zombiler ve ganimet sadece sunucuda ve sadece Hayatta kalma modunda calisir (kendi icinde moda bakarlar).</summary>
+        static void StartServerSystems() { WorldClock.ServerSpawn(); ZombieDirector.StartServer(); LootDirector.StartServer(); }
+
+        // ------------------------------------------------------------------ oyun modunu katilanlara bildirme
+        // Katilan oyuncu modu bilmez: sunucu baglanti kurulunca ona kisa bir mesajla bildirir.
+        const string ModeMessage = "mf_mode";
+
+        void SendModeTo(ulong clientId)
+        {
+            using var w = new FastBufferWriter(4, Allocator.Temp);
+            w.WriteValueSafe((byte)Outbreak.Mode);
+            NM.CustomMessagingManager.SendNamedMessage(ModeMessage, clientId, w, NetworkDelivery.ReliableSequenced);
+        }
+
+        void ListenForMode()
+        {
+            NM.CustomMessagingManager.RegisterNamedMessageHandler(ModeMessage, (sender, reader) =>
+            {
+                reader.ReadValueSafe(out byte m);
+                Outbreak.SetMode((GameMode)m);
+            });
         }
 
         /// <summary>Verilen IP'deki oyuna katilir. Sonuc Connected / Disconnected olaylariyla gelir.</summary>
@@ -142,7 +169,9 @@ namespace MarmaraForum
             Offline = false;
             ip = string.IsNullOrWhiteSpace(ip) ? "127.0.0.1" : ip.Trim();
             transport.SetConnectionData(ip, Port);
-            return NM.StartClient();
+            bool ok = NM.StartClient();
+            if (ok) ListenForMode();   // sunucu oyunun modunu baglaninca gonderir
+            return ok;
         }
 
         public void Leave()
@@ -151,6 +180,7 @@ namespace MarmaraForum
             ZombieDirector.Stop();
             LootDirector.Stop();
             Offline = false;
+            Outbreak.SetMode(GameMode.Roam);   // menu arka plani
             Time.timeScale = 1f;
             wasConnected = false;
             Disconnected?.Invoke("");
@@ -169,6 +199,7 @@ namespace MarmaraForum
 
         void OnClientConnected(ulong id)
         {
+            if (NM.IsServer && id != NM.LocalClientId) SendModeTo(id);   // katilan oyuncuya oyunun modu
             if (id == NM.LocalClientId) { wasConnected = true; Connected?.Invoke(); }
         }
 
@@ -187,6 +218,7 @@ namespace MarmaraForum
                         ? "Sunucuyla baglanti kesildi (host oyunu kapatmis olabilir)."
                         : "Oyun bulunamadi. " + LastTransportHint;
                 wasConnected = false;
+                Outbreak.SetMode(GameMode.Roam);
                 Disconnected?.Invoke(reason);
             }
         }

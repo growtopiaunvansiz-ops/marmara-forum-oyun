@@ -647,8 +647,9 @@ namespace MarmaraForum
     /// While it is open the camera frames the player's character so the selection is previewed live.</summary>
     public class MainMenu : MonoBehaviour
     {
-        GameObject mainPage, settingsPage, joinPage, multiPage, optionsPage, pausePage, root, inspectBar, previewLabel;
-        Text pauseNote;
+        GameObject mainPage, settingsPage, joinPage, multiPage, modePage, optionsPage, pausePage, root, inspectBar, previewLabel;
+        Text pauseNote, modeTitle;
+        bool modeForOnline;   // mod sayfasi: secilince tek oyuncu mu, cok oyunculu mu kurulacak
         GameObject optionsBack;   // AYARLAR'dan GERI: ana menu mu, oyun ici menu mu
         readonly System.Collections.Generic.List<(Text t, System.Func<string> get)> optionValues = new System.Collections.Generic.List<(Text, System.Func<string>)>();
         public static MainMenu Instance { get; private set; }
@@ -702,6 +703,15 @@ namespace MarmaraForum
             Button(mainPage.transform, "KARAKTER SEÇ", new Vector2(70, -496), new Vector2(440, 64), false, () => Show(true));
             Button(mainPage.transform, "AYARLAR", new Vector2(70, -574), new Vector2(440, 64), false, () => OpenOptions(mainPage));
             Button(mainPage.transform, "ÇIKIŞ", new Vector2(70, -652), new Vector2(440, 64), false, Quit);
+
+            // MOD SECIMI (Asama 12): TEK OYUNCU ve OYUN KUR once buraya gelir
+            modePage = new GameObject("ModePage", typeof(RectTransform)); Stretch(modePage.transform, band);
+            modeTitle = Label(modePage.transform, "", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
+            Button(modePage.transform, "GEZİNTİ", new Vector2(70, -350), new Vector2(440, 70), true, () => StartMode(GameMode.Roam));
+            Label(modePage.transform, "Zombisiz serbest dolaşma: yayalar, trafik, 93T. Açlık yok, inşa ücretsiz, hep gündüz.", new Vector2(70, -426), new Vector2(460, 50), 16, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
+            Button(modePage.transform, "HAYATTA KALMA", new Vector2(70, -484), new Vector2(440, 70), true, () => StartMode(GameMode.Survival));
+            Label(modePage.transform, "Zombiler, açlık ve susuzluk, gece dalgaları. Malzeme topla, üssünü kur, hayatta kal.", new Vector2(70, -560), new Vector2(460, 50), 16, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
+            Button(modePage.transform, "‹  GERİ", new Vector2(70, -620), new Vector2(215, 58), false, () => ShowPage(modeForOnline ? multiPage : mainPage));
 
             joinPage = new GameObject("JoinPage", typeof(RectTransform)); Stretch(joinPage.transform, band);
             Label(joinPage.transform, "OYUNA KATIL", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
@@ -788,7 +798,7 @@ namespace MarmaraForum
             NetGame.Disconnected += OnDisconnected;
 
             // komut satiri: -host ise dogrudan oyun kur, -join IP ise o adrese katil (test penceleri / botlar icin)
-            if (LaunchArgs.Host) Invoke(nameof(HostGame), 1f);
+            if (LaunchArgs.Host) Invoke(nameof(HostFromLaunch), 1f);
             else if (LaunchArgs.JoinIp != null) { ipField.text = LaunchArgs.JoinIp; Invoke(nameof(JoinGame), 1f + LaunchArgs.JoinDelay); }
         }
 
@@ -799,6 +809,7 @@ namespace MarmaraForum
             if (kb == null || !kb.escapeKey.wasPressedThisFrame || !PlayerController.InMenu) return;
             if (optionsPage.activeSelf) ShowPage(optionsBack ? optionsBack : mainPage);
             else if (joinPage.activeSelf) ShowPage(multiPage);
+            else if (modePage.activeSelf) ShowPage(modeForOnline ? multiPage : mainPage);
             else if (settingsPage.activeSelf || multiPage.activeSelf) ShowPage(mainPage);
         }
 
@@ -817,6 +828,7 @@ namespace MarmaraForum
             clickBlockUntil = Time.unscaledTime + 0.25f;
             mainPage.SetActive(page == mainPage); settingsPage.SetActive(page == settingsPage); joinPage.SetActive(page == joinPage);
             if (multiPage) multiPage.SetActive(page == multiPage);
+            if (modePage) modePage.SetActive(page == modePage);
             if (optionsPage) optionsPage.SetActive(page == optionsPage);
             if (pausePage) pausePage.SetActive(page == pausePage);
             if (previewLabel) previewLabel.SetActive(!PlayerController.Paused);
@@ -828,18 +840,39 @@ namespace MarmaraForum
         // ------------------------------------------------------------------ multiplayer
 
         /// <summary>Tek oyuncu: oyun sadece bu bilgisayarda kurulur, kimse katilamaz, ESC oyunu durdurur.</summary>
-        void PlaySolo()
+        void PlaySolo() => OpenModePage(false);
+
+        /// <summary>COK OYUNCULU > OYUN KUR: once mod secilir.</summary>
+        void HostGame() => OpenModePage(true);
+
+        void OpenModePage(bool online)
         {
             if (NetGame.Online) { StartGame(); return; }
-            status.text = "Oyun hazırlanıyor...";
-            if (!NetGame.Instance.HostOffline()) status.text = "Oyun başlatılamadı.";
+            modeForOnline = online;
+            modeTitle.text = online ? "OYUN KUR: MOD SEÇ" : "TEK OYUNCU: MOD SEÇ";
+            ShowPage(modePage);
         }
 
-        void HostGame()
+        void StartMode(GameMode mode)
         {
             if (NetGame.Online) { StartGame(); return; }
+            if (modeForOnline)
+            {
+                status.text = "Oyun kuruluyor...";
+                if (!NetGame.Instance.Host(mode)) status.text = "Oyun kurulamadı. 7777 portu başka bir program tarafından kullanılıyor olabilir.";
+            }
+            else
+            {
+                status.text = "Oyun hazırlanıyor...";
+                if (!NetGame.Instance.HostOffline(mode)) status.text = "Oyun başlatılamadı.";
+            }
+        }
+
+        /// <summary>Komut satiri -host (test .bat dosyalari): cok oyunculu Hayatta kalma, menu sormadan.</summary>
+        void HostFromLaunch()
+        {
             status.text = "Oyun kuruluyor...";
-            if (!NetGame.Instance.Host()) status.text = "Oyun kurulamadı. 7777 portu başka bir program tarafından kullanılıyor olabilir.";
+            if (!NetGame.Instance.Host(GameMode.Survival)) status.text = "Oyun kurulamadı. 7777 portu başka bir program tarafından kullanılıyor olabilir.";
         }
 
         void JoinGame()

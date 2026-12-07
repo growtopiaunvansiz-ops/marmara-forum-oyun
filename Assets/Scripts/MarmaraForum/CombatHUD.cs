@@ -12,6 +12,7 @@ namespace MarmaraForum
         Image barFill, flash, deathShade;
         Text barText, deathText;
         Image foodFill, waterFill; Text foodText, waterText;
+        readonly System.Collections.Generic.List<GameObject> survivalBars = new System.Collections.Generic.List<GameObject>();
         float shownFrac = 1f;
 
         void Start()
@@ -53,6 +54,7 @@ namespace MarmaraForum
             bool menu = PlayerController.InMenu;
             barFill.transform.parent.gameObject.SetActive(true);
             foreach (Transform c in transform) c.gameObject.SetActive(!menu);
+            if (!Outbreak.Enabled) foreach (var g in survivalBars) g.SetActive(false);   // Gezinti: aclik/susuzluk yok
 
             float frac = Mathf.Clamp01(np.Health / (float)NetPlayer.MaxHealth);
             shownFrac = Mathf.MoveTowards(shownFrac, frac, Time.deltaTime * 1.5f);
@@ -89,6 +91,7 @@ namespace MarmaraForum
             fill.rectTransform.pivot = Vector2.zero;
             label = Txt(name + "Text", new Vector2(x + 7, 96), new Vector2(145, 20), 14, TextAnchor.MiddleLeft);
             label.rectTransform.anchorMin = label.rectTransform.anchorMax = label.rectTransform.pivot = Vector2.zero;
+            survivalBars.Add(back.gameObject); survivalBars.Add(fill.gameObject); survivalBars.Add(label.gameObject);
         }
 
         static void SetSmallBar(Image fill, Text label, string title, float frac, Color c)

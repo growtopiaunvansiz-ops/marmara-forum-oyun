@@ -157,11 +157,13 @@ namespace MarmaraForum
             for (int i = 0; i < pieces.Length; i++)
             {
                 var p = pieces[i];
-                bool sel = p.id == np.BuildPiece, can = wood >= p.wood && nails >= p.nails;
+                bool sel = p.id == np.BuildPiece, can = !Outbreak.Enabled || (wood >= p.wood && nails >= p.nails);
                 string col = sel ? "#FFB040" : can ? "#FFFFFF" : "#999999";
-                sb.Append($"<color={col}>{(sel ? "> " : "")}{i + 1}. {p.name}   <size=15>{p.wood} tahta + {p.nails} çivi</size></color>\n");
+                string cost = Outbreak.Enabled ? $"{p.wood} tahta + {p.nails} çivi" : "ücretsiz";
+                sb.Append($"<color={col}>{(sel ? "> " : "")}{i + 1}. {p.name}   <size=15>{cost}</size></color>\n");
             }
-            sb.Append($"\n<size=17>Sende: {wood} tahta, {nails} çivi</size>\n");
+            if (Outbreak.Enabled) sb.Append($"\n<size=17>Sende: {wood} tahta, {nails} çivi</size>\n");
+            else sb.Append("\n<size=17>Gezinti modu: inşa ücretsiz</size>\n");
             if (look && look.Def != null) sb.Append($"<size=17>{look.Def.name}: {look.Hp}/{look.Def.hp} can  •  sağ tık: sök</size>\n");
             sb.Append("<size=15><color=#CCCCCC>Sol tık: kur  •  R: döndür  •  B: çık</color></size>");
             return sb.ToString();

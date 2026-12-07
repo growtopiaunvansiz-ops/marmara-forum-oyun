@@ -44,7 +44,7 @@ namespace MarmaraForum
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (instance || !Outbreak.Enabled) return;
+            if (instance) return;   // Gezinti modunda saat calismaz, isik hep gunduz kalir
             var go = new GameObject("DayNight");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<DayNight>();

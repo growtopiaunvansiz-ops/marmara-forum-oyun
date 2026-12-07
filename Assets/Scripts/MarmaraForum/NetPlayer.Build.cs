@@ -124,7 +124,8 @@ namespace MarmaraForum
             if (!BuildRules.Snap(hint, out var pos)) { ToastRpc("Düz bir zemine nişan al"); return; }
             var rot = BuildRules.Rotation(rotSteps);
             if (!BuildRules.Check(def, pos, rot, this, out var why)) { ToastRpc(why); return; }
-            if (!ServerTake(ItemId.Wood, def.wood) || !ServerTake(ItemId.Nails, def.nails)) { ToastRpc("Malzeme yetmiyor"); return; }
+            if (Outbreak.Enabled && (CountOf(ItemId.Wood) < def.wood || CountOf(ItemId.Nails) < def.nails)) { ToastRpc("Malzeme yetmiyor"); return; }
+            if (Outbreak.Enabled) { ServerTake(ItemId.Wood, def.wood); ServerTake(ItemId.Nails, def.nails); }   // Gezinti: ucretsiz
             Structure.ServerSpawn(def.id, pos, rot);
         }
 
@@ -137,11 +138,12 @@ namespace MarmaraForum
             var def = s.Def;
             // hasarli parcadan daha az malzeme cikar: yarisi x kalan can orani
             float k = def != null && def.hp > 0 ? 0.5f * s.Hp / def.hp : 0f;
+            if (!Outbreak.Enabled) k = 0f;   // Gezinti: insa ucretsiz, sokunce malzeme cikmaz
             int wood = def != null ? Mathf.FloorToInt(def.wood * k) : 0, nails = def != null ? Mathf.FloorToInt(def.nails * k) : 0;
             no.Despawn(true);
             GiveOrDrop(new ItemStack(ItemId.Wood, wood));
             GiveOrDrop(new ItemStack(ItemId.Nails, nails));
-            ToastRpc($"{def?.name} söküldü (+{wood} tahta, +{nails} çivi)");
+            ToastRpc(Outbreak.Enabled ? $"{def?.name} söküldü (+{wood} tahta, +{nails} çivi)" : $"{def?.name} söküldü");
         }
 
         void GiveOrDrop(ItemStack s)

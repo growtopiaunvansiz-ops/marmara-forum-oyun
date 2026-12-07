@@ -2366,7 +2366,7 @@ namespace MarmaraForum
                     var rig = CharacterBuilder.Build(bench, CharacterBuilder.RandomStyle(rng, female));
                     rig.root.localPosition = new Vector3(n == 1 ? Rnd(-0.4f, 0.4f) : (k == 0 ? -0.45f : 0.45f), 0, 0);
                     CharacterBuilder.Sit(rig, 0.48f, rng);
-                    if (Outbreak.Enabled) rig.root.gameObject.SetActive(false);   // kiyamet: sivil yok (uretim sirasi ayni kalsin diye yine olusturulur)
+                    Outbreak.RegisterCivilian(rig.root.gameObject);   // sadece Gezinti modunda gorunur (her modda uretilir: rastgele sira bozulmasin)
                 }
                 // a shade tree behind most benches
                 if (rng.NextDouble() < 0.7) Tree(bench.position + bench.rotation * new Vector3(Rnd(-1f, 1f), 0, -3.2f), Rnd(1f, 1.4f));
@@ -2711,7 +2711,7 @@ namespace MarmaraForum
             B.Sphere(root, new Vector3(0, 1.79f, -0.02f), new Vector3(0.28f, 0.2f, 0.29f), hair, false, "Hair");
             if (Rnd() < 0.35f) B.Box(root, new Vector3(0.36f, 0.85f, 0), new Vector3(0.12f, 0.35f, 0.3f), B.Lit(Color.HSVToRGB(Rnd(), 0.6f, 0.9f), 0.3f), false, null, "Bag");
             w.area = area; w.y = y;
-            if (Outbreak.Enabled) root.gameObject.SetActive(false);   // kiyamet: sivil yok (rastgele sayi sirasi bozulmasin diye yine uretilir)
+            Outbreak.RegisterCivilian(root.gameObject);   // sadece Gezinti modunda gorunur (her modda uretilir: rastgele sira bozulmasin)
         }
 
         void BuildPeople()
