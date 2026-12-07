@@ -31,6 +31,8 @@ namespace MarmaraForum
             public string face;
             /// <summary>Govde genisligi: 1 = normal, &gt;1 = kilolu (gobek, kalin kol/bacak, genis kafa).</summary>
             public float girth = 1f;
+            /// <summary>Kilolu govdede one cikan gobek olmasin (govde yine genis kalir).</summary>
+            public bool noBelly;
             /// <summary>Bacak boyu carpani (1 = normal, &lt;1 = daha kisa boy).</summary>
             public float legs = 1f;
             /// <summary>Boyun uzunlugu carpani (1 = normal, &lt;1 = daha kisa boyun).</summary>
@@ -50,7 +52,7 @@ namespace MarmaraForum
                 hair = "#261E18", skin = "#D29B7C", eye = "#4A3320", jacket = "#5A1E22", jacketHi = "#4A181C", inner = "#5A1E22",
                 pants = "#5A5E66", shoe = "#EDEDED", trim = "#EDEDED", outfit = Outfit.Sweater, facial = Facial.None },
             new Style { name = "Enes Gül", desc = "Siyah deri motorcu ceketi, siyah tişört, bıyık ve ince sakal, şişko",
-                face = "EnesGul", girth = 1.45f, legs = 0.88f, neck = 0.4f,
+                face = "EnesGul", girth = 1.45f, noBelly = true, legs = 0.88f, neck = 0.4f,
                 hair = "#2A1E18", skin = "#E0A088", eye = "#5C4328", jacket = "#141414", jacketHi = "#262626", inner = "#141414",
                 pants = "#22262E", shoe = "#141212", trim = "#A8A9AD", outfit = Outfit.Biker, facial = Facial.Chinstrap },
             new Style { name = "Kayra Sağlam", desc = "Bordo kapüşonlu, gözlüklü, iri yapılı",
@@ -298,8 +300,8 @@ namespace MarmaraForum
             {
                 // kilolu govde: tum govde parcalarini yana ve derinlemesine genislet, one dogru bir gobek ekle
                 Widen(T, g, g);
-                B.Sphere(T, new Vector3(0, 0.17f, 0.07f * g), new Vector3(0.4f * g, 0.5f, 0.2f * g), leather, false, "Belly");
-                if (hoodie) B.Box(T, new Vector3(0, 0.1f, 0.07f * g + 0.1f * g * 0.96f + 0.006f), new Vector3(0.28f, 0.13f, 0.012f), leatherHi, false, Quaternion.Euler(-8f, 0, 0), "BellyPocket", false);
+                if (!st.noBelly) B.Sphere(T, new Vector3(0, 0.17f, 0.07f * g), new Vector3(0.4f * g, 0.5f, 0.2f * g), leather, false, "Belly");
+                if (hoodie && !st.noBelly) B.Box(T, new Vector3(0, 0.1f, 0.07f * g + 0.1f * g * 0.96f + 0.006f), new Vector3(0.28f, 0.13f, 0.012f), leatherHi, false, Quaternion.Euler(-8f, 0, 0), "BellyPocket", false);
             }
             float armX = 0.25f + 0.21f * (g - 1f), arm2 = (1f + (g - 1f) * 0.7f) * (puffer ? 1.12f : 1f);   // mont kollari daha dolgun
 
