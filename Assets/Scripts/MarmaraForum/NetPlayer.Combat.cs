@@ -62,6 +62,7 @@ namespace MarmaraForum
         void CombatDespawn()
         {
             BuildDespawn();
+            LightDespawn();
             if (Local == this)
             {
                 Local = null;

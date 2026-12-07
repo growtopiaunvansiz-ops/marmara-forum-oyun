@@ -20,6 +20,7 @@ namespace MarmaraForum.EditorTools
         const string ZombiePath = Folder + "/Zombie.prefab";
         const string PickupPath = Folder + "/Pickup.prefab";
         const string StructurePath = Folder + "/Structure.prefab";
+        const string ClockPath = Folder + "/WorldClock.prefab";
 
         static NetworkPrefabs() { EditorApplication.delayCall += () => Ensure(false); }
 
@@ -60,6 +61,13 @@ namespace MarmaraForum.EditorTools
                 {
                     go.AddComponent<NetworkObject>();   // insa edilen parca hareket etmez: NetworkTransform gerekmez
                     go.AddComponent<Structure>();
+                });
+
+            if (force || !AssetDatabase.LoadAssetAtPath<GameObject>(ClockPath))
+                Save(ClockPath, go =>
+                {
+                    go.AddComponent<NetworkObject>();   // oyun saati: tek nesne, sadece "ileri sarma" farkini tasir
+                    go.AddComponent<WorldClock>();
                 });
         }
 

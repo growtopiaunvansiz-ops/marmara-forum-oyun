@@ -91,6 +91,7 @@ namespace MarmaraForum
             if (!IsSpawned) return;
             MeasureSpeed();
             SurvivalServerUpdate();   // aclik/susuzluk (sadece sunucuda calisir)
+            LightUpdate();            // el feneri (NetPlayer.Light.cs)
             CombatUpdate();
             if (IsOwner) { PushLocalState(false); return; }
 

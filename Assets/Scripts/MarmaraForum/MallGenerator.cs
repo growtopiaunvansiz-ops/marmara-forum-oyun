@@ -1268,6 +1268,7 @@ namespace MarmaraForum
             B.Cyl(stat, p + Vector3.up * 5f, 0.12f, 10f, mDark, true, null, "LampPole");
             B.Box(stat, p + new Vector3(0, 9.9f, side * 1.0f), new Vector3(0.1f, 0.1f, 2f), mDark, false, null, "LampArm");
             B.Box(stat, p + new Vector3(0, 9.8f, side * 2.0f), new Vector3(0.35f, 0.14f, 0.8f), head, false, null, "LampHead", false);
+            DayNight.Lamps.Add(p + new Vector3(0, 9.4f, side * 2.0f));   // gece burada isik yanar (Asama 9)
         }
 
         /// <summary>Signal pole with a long curved arm reaching over the lanes (side = +1 arm towards +z).</summary>

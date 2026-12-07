@@ -31,6 +31,9 @@ namespace MarmaraForum
         const float CorpseTime = 8f;                             // ceset bu kadar saniye sonra kaybolur
         const int StructureDamage = 15;                          // insa edilmis parcaya vurus hasari (duvar 400 can)
         const float BreachRange = 2.2f;                          // yolu kapatan parcaya bu kadar yakinsa ona vurur
+        // gece (Asama 9): daha hizli, daha iyi duyar; acik el feneri uzaktan gorulur
+        const float NightChaseSpeed = 4.0f, NightHearMul = 1.5f, TorchSightRange = 40f;
+        const float HordeSpeed = 2.3f, HordeLoseRange = 250f;
 
         readonly NetworkVariable<byte> state = new NetworkVariable<byte>((byte)State.Idle);
         /// <summary>Gorunus tohumu (kiyafet/ten/cinsiyet). Sunucu dogururken verir, herkes ayni zombiyi cizer.</summary>
@@ -51,6 +54,9 @@ namespace MarmaraForum
         Structure breach;                 // yolu kapatan ve su an vurdugu parca (yoksa null)
         Vector3 breachPoint, stuckRef;
         float stuckSince, breachGrace;
+        bool horde;                       // gece surusunun parcasi: hedefe (us/oyuncu) yuruyor, uzakta diye silinmez
+        Vector3 hordeGoal;
+        public bool IsHorde => horde;
         float nextThink, nextAttack, hitAt = -1f, idleUntil, staggerUntil;
         System.Random rnd;
 
@@ -120,7 +126,7 @@ namespace MarmaraForum
         void Think()
         {
             // hedef hala gecerli mi?
-            if (target && (!target.IsSpawned || target.IsDead || Flat(target.transform.position - transform.position) > LoseRange)) target = null;
+            if (target && (!target.IsSpawned || target.IsDead || Flat(target.transform.position - transform.position) > (horde ? HordeLoseRange : LoseRange))) target = null;
             if (!target) target = Detect();
 
             if (target)
@@ -142,27 +148,25 @@ namespace MarmaraForum
                     breach = null;
                     return;
                 }
-                agent.speed = ChaseSpeed;
+                agent.speed = WorldClock.IsNight ? NightChaseSpeed : ChaseSpeed;
                 agent.SetDestination(tp);
                 breach = FindBreach();
-                if (breach)
-                {
-                    // yol insa edilmis bir parcayla kapali: dur, parcaya don ve vur (Asama 8)
-                    agent.isStopped = true;
-                    agent.velocity = Vector3.zero;
-                    FaceTowards(breachPoint);
-                    if (Time.time >= nextAttack)
-                    {
-                        nextAttack = Time.time + AttackCooldown;
-                        hitAt = Time.time + AttackHitDelay;
-                        Set(State.Attack);
-                    }
-                    else if (Time.time > nextAttack - AttackCooldown + 0.8f) Set(State.Chase);
-                    return;
-                }
+                if (breach) { AttackBreach(); return; }
                 agent.isStopped = false;
                 Set(State.Chase);
                 return;
+            }
+
+            // gece surusu: hedef noktaya (us veya oyuncunun son yeri) yuru; yol kapaliysa duvarlari kir
+            if (horde)
+            {
+                agent.isStopped = false;
+                agent.speed = HordeSpeed;
+                agent.SetDestination(hordeGoal);
+                breach = FindBreach();
+                if (breach) { AttackBreach(); return; }
+                if (Flat(hordeGoal - transform.position) > 4f) { Set(State.Chase); return; }
+                home = hordeGoal;   // vardi: artik burada dolasir
             }
             breach = null;
             stuckRef = transform.position; stuckSince = Time.time;   // kovalamiyor: takilma sayaci sifir
@@ -181,6 +185,34 @@ namespace MarmaraForum
             if (NavMesh.SamplePosition(p, out var hit, 4f, NavMesh.AllAreas)) agent.SetDestination(hit.position);
             Set(State.Wander);
         }
+
+        /// <summary>Yol insa edilmis bir parcayla kapali: dur, parcaya don ve vur (Asama 8).</summary>
+        void AttackBreach()
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+            FaceTowards(breachPoint);
+            if (Time.time >= nextAttack)
+            {
+                nextAttack = Time.time + AttackCooldown;
+                hitAt = Time.time + AttackHitDelay;
+                Set(State.Attack);
+            }
+            else if (Time.time > nextAttack - AttackCooldown + 0.8f) Set(State.Chase);
+        }
+
+        /// <summary>(Sunucu) Gece surusune katar: hedef noktaya yurur; chase verilirse dogrudan o oyuncunun pesine duser.</summary>
+        public void ServerHorde(Vector3 goal, NetPlayer chase)
+        {
+            if (!IsServer || IsDead) return;
+            horde = true; hordeGoal = goal;
+            if (chase && !chase.IsDead) target = chase;
+            stuckRef = transform.position; stuckSince = Time.time;
+            nextThink = 0f;
+        }
+
+        /// <summary>(Sunucu) Sabah oldu: suru dagilir, normal zombi gibi davranir.</summary>
+        public void ServerEndHorde() { horde = false; }
 
         /// <summary>
         /// Hedefe giden yol insa edilmis bir parcayla kapali mi? Iki durum: (1) yol haritasi hedefe tam yol bulamadi
@@ -215,11 +247,15 @@ namespace MarmaraForum
                 if (!p || !p.IsSpawned || p.IsDead) continue;
                 Vector3 to = p.transform.position - transform.position;
                 float d = Flat(to);
-                if (d > SightRange && d > HearRun) continue;
+                if (d > Mathf.Max(SightRange, HearRun * NightHearMul, TorchSightRange)) continue;   // hicbir sekilde fark edemez
 
-                bool heard = d < (p.Speed > 6f ? HearRun : p.Speed > 0.5f ? HearWalk : HearWalk * 0.4f);
+                bool night = WorldClock.IsNight;
+                float hear = (p.Speed > 6f ? HearRun : p.Speed > 0.5f ? HearWalk : HearWalk * 0.4f) * (night ? NightHearMul : 1f);
+                bool heard = d < hear;
                 bool seen = false;
-                if (!heard && d < SightRange && Vector3.Angle(transform.forward, new Vector3(to.x, 0, to.z)) < SightAngle)
+                // gece acik el feneri: isigi uzaktan ve her yonden fark edilir (yeter ki arada duvar olmasin)
+                bool torch = night && p.FlashlightOn && d < TorchSightRange;
+                if (!heard && (torch || (d < SightRange && Vector3.Angle(transform.forward, new Vector3(to.x, 0, to.z)) < SightAngle)))
                 {
                     Vector3 chest = p.transform.position + Vector3.up * 1.2f;
                     // arada bir sey varsa (duvar) goremez; carpan sey oyuncunun kendisiyse (host'un CharacterController'i) gorur

@@ -23,6 +23,7 @@ namespace MarmaraForum
         const string ZombiePrefabPath = "Network/Zombie";      // Assets/Resources/Network/Zombie.prefab
         const string PickupPrefabPath = "Network/Pickup";      // Assets/Resources/Network/Pickup.prefab (yerdeki esya)
         const string StructurePrefabPath = "Network/Structure"; // Assets/Resources/Network/Structure.prefab (insa edilen parca)
+        const string ClockPrefabPath = "Network/WorldClock";    // Assets/Resources/Network/WorldClock.prefab (gece-gunduz saati)
 
         public static NetGame Instance { get; private set; }
         public static NetworkManager NM => NetworkManager.Singleton;
@@ -92,6 +93,14 @@ namespace MarmaraForum
                 Structure.Prefab = structure;
             }
 
+            var clock = Resources.Load<GameObject>(ClockPrefabPath);
+            if (!clock) Debug.LogError("NetGame: Resources/" + ClockPrefabPath + " bulunamadi. Unity menusunden 'Marmara Forum > Ag Prefablarini Olustur' calistirin.");
+            else
+            {
+                if (!nm.NetworkConfig.Prefabs.Contains(clock)) nm.AddNetworkPrefab(clock);
+                WorldClock.Prefab = clock;
+            }
+
             nm.ConnectionApprovalCallback = Approve;
             nm.OnClientConnectedCallback += OnClientConnected;
             nm.OnClientDisconnectCallback += OnClientDisconnected;
@@ -104,7 +113,7 @@ namespace MarmaraForum
         {
             transport.SetConnectionData("127.0.0.1", Port, "0.0.0.0");   // her ag kartindan baglantiyi dinle
             bool ok = NM.StartHost();
-            if (ok) { ZombieDirector.StartServer(); LootDirector.StartServer(); }   // yapay zeka ve ganimet sadece sunucuda
+            if (ok) { WorldClock.ServerSpawn(); ZombieDirector.StartServer(); LootDirector.StartServer(); }   // saat, yapay zeka ve ganimet sadece sunucuda
             return ok;
         }
 
