@@ -1778,7 +1778,7 @@ namespace MarmaraForum
             B.Box(stat, new Vector3(gx, 0.03f, (fz + 15f + AV3 + 180f) / 2), new Vector3(4f, 0.06f, AV3 + 180f - fz - 15f), sand, false, null, "ParkPathNorth");
             // and left / right from the fountain square straight across the park
             B.Box(stat, new Vector3((gx - 15f + gx - 300f) / 2, 0.03f, fz), new Vector3(285f, 0.06f, 4f), sand, false, null, "ParkPathWest");
-            B.Box(stat, new Vector3((gx + 15f + gx + 300f) / 2, 0.03f, fz), new Vector3(285f, 0.06f, 4f), sand, false, null, "ParkPathEast");
+            B.Box(stat, new Vector3((gx + 15f + gx + 180f) / 2, 0.03f, fz), new Vector3(165f, 0.06f, 4f), sand, false, null, "ParkPathEast");   // son cardaktan sonra biter
         }
 
         // ---- round "O" pool with a fountain at the centre of the park
