@@ -633,7 +633,11 @@ namespace MarmaraForum
     /// While it is open the camera frames the player's character so the selection is previewed live.</summary>
     public class MainMenu : MonoBehaviour
     {
-        GameObject mainPage, settingsPage, joinPage, root, inspectBar;
+        GameObject mainPage, settingsPage, joinPage, multiPage, optionsPage, pausePage, root, inspectBar, previewLabel;
+        Text pauseNote;
+        GameObject optionsBack;   // AYARLAR'dan GERI: ana menu mu, oyun ici menu mu
+        readonly System.Collections.Generic.List<(Text t, System.Func<string> get)> optionValues = new System.Collections.Generic.List<(Text, System.Func<string>)>();
+        public static MainMenu Instance { get; private set; }
         Text status;
         InputField ipField;
         readonly System.Collections.Generic.List<Image> cards = new System.Collections.Generic.List<Image>();
@@ -641,14 +645,16 @@ namespace MarmaraForum
         static readonly Color Accent = new Color(0.93f, 0.42f, 0.13f);
         static readonly Color Card = new Color(0.1f, 0.11f, 0.14f, 0.92f);
 
-        void Awake() { PlayerController.InMenu = true; }
+        void Awake() { PlayerController.InMenu = true; Instance = this; }
 
         void Start()
         {
-            if (!FindAnyObjectByType<EventSystem>())
+            // Tiklama sistemi (EventSystem) menunun icinde OLMAMALI: menu kapaninca o da kapanir, envanter ikincisini
+            // kurar, menuye donunce iki tane olur ve butonlara tiklanamaz. Tek, kalici bir tane kurulur.
+            if (!FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include))
             {
                 var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                es.transform.SetParent(transform, false);
+                DontDestroyOnLoad(es);
             }
             root = gameObject;
             var cv = gameObject.AddComponent<Canvas>();
@@ -669,20 +675,28 @@ namespace MarmaraForum
             Label(band, "Bakırköy, İstanbul", new Vector2(76, -245), new Vector2(520, 36), 22, FontStyle.Italic, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.6f);
 
             mainPage = new GameObject("MainPage", typeof(RectTransform)); Stretch(mainPage.transform, band);
-            // OYUN KUR: bu bilgisayar sunucu olur ve oynar (tek basina oynamak da budur). OYUNA KATIL: IP ile baglan.
-            Button(mainPage.transform, "OYUN KUR", new Vector2(70, -330), new Vector2(440, 74), true, HostGame);
-            Button(mainPage.transform, "OYUNA KATIL", new Vector2(70, -418), new Vector2(440, 64), false, () => ShowPage(joinPage));
+            // TEK OYUNCU: cevrimdisi, ESC oyunu durdurur. COK OYUNCULU: arkadaslarla (oyun kur / IP ile katil).
+            Button(mainPage.transform, "TEK OYUNCU", new Vector2(70, -330), new Vector2(440, 74), true, PlaySolo);
+            Button(mainPage.transform, "ÇOK OYUNCULU", new Vector2(70, -418), new Vector2(440, 64), false, () => ShowPage(multiPage));
+
+            multiPage = new GameObject("MultiPage", typeof(RectTransform)); Stretch(multiPage.transform, band);
+            Label(multiPage.transform, "ÇOK OYUNCULU", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
+            Label(multiPage.transform, "Arkadaşlarınla en fazla 9 kişi. Biri oyunu kurar, diğerleri onun IP adresiyle katılır.", new Vector2(70, -342), new Vector2(460, 50), 17, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
+            Button(multiPage.transform, "OYUN KUR", new Vector2(70, -400), new Vector2(440, 74), true, HostGame);
+            Button(multiPage.transform, "OYUNA KATIL", new Vector2(70, -488), new Vector2(440, 64), false, () => ShowPage(joinPage));
+            Button(multiPage.transform, "‹  GERİ", new Vector2(70, -566), new Vector2(215, 58), false, () => ShowPage(mainPage));
             Button(mainPage.transform, "KARAKTER SEÇ", new Vector2(70, -496), new Vector2(440, 64), false, () => Show(true));
-            Button(mainPage.transform, "ÇIKIŞ", new Vector2(70, -574), new Vector2(440, 64), false, Quit);
+            Button(mainPage.transform, "AYARLAR", new Vector2(70, -574), new Vector2(440, 64), false, () => OpenOptions(mainPage));
+            Button(mainPage.transform, "ÇIKIŞ", new Vector2(70, -652), new Vector2(440, 64), false, Quit);
 
             joinPage = new GameObject("JoinPage", typeof(RectTransform)); Stretch(joinPage.transform, band);
             Label(joinPage.transform, "OYUNA KATIL", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
             Label(joinPage.transform, "Oyunu kuran arkadaşının IP adresi (aynı bilgisayarda test için 127.0.0.1):", new Vector2(70, -345), new Vector2(460, 50), 18, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
             ipField = TextInput(joinPage.transform, "127.0.0.1", new Vector2(70, -405), new Vector2(440, 60));
-            Button(joinPage.transform, "‹  GERİ", new Vector2(70, -490), new Vector2(215, 58), false, () => ShowPage(mainPage));
+            Button(joinPage.transform, "‹  GERİ", new Vector2(70, -490), new Vector2(215, 58), false, () => ShowPage(multiPage));
             Button(joinPage.transform, "KATIL  ›", new Vector2(300, -490), new Vector2(215, 58), true, JoinGame);
 
-            status = Label(band, "", new Vector2(70, -660), new Vector2(480, 90), 19, FontStyle.Bold, TextAnchor.UpperLeft);
+            status = Label(band, "", new Vector2(70, -735), new Vector2(480, 90), 19, FontStyle.Bold, TextAnchor.UpperLeft);
             status.color = new Color(1f, 0.78f, 0.45f);
 
             settingsPage = new GameObject("SettingsPage", typeof(RectTransform)); Stretch(settingsPage.transform, band);
@@ -711,7 +725,35 @@ namespace MarmaraForum
             Button(st, "‹  GERİ", new Vector2(70, -800), new Vector2(215, 58), false, () => Show(false));
             Button(st, "TAMAM  ›", new Vector2(300, -800), new Vector2(215, 58), true, () => Show(false));
 
-            Label(transform, "Karakter önizlemesi", new Vector2(-40, 40), new Vector2(400, 30), 18, FontStyle.Italic, TextAnchor.LowerRight, new Vector2(1, 0)).color = new Color(1, 1, 1, 0.55f);
+            var pl = Label(transform, "Karakter önizlemesi", new Vector2(-40, 40), new Vector2(400, 30), 18, FontStyle.Italic, TextAnchor.LowerRight, new Vector2(1, 0));
+            pl.color = new Color(1, 1, 1, 0.55f);
+            previewLabel = pl.gameObject;
+
+            // AYARLAR: her satirda < deger > ; degisiklik aninda uygulanir ve kaydedilir (GameSettings)
+            optionsPage = new GameObject("OptionsPage", typeof(RectTransform)); Stretch(optionsPage.transform, band);
+            var op = optionsPage.transform;
+            Label(op, "AYARLAR", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
+            float oy = -350f;
+            OptionRow(op, ref oy, "Grafik", () => GameSettings.Quality == 0 ? "Düşük" : "Yüksek", d => GameSettings.Quality = 1 - GameSettings.Quality);
+            OptionRow(op, ref oy, "Ekran", () => GameSettings.Fullscreen ? "Tam ekran" : "Pencere", d => GameSettings.Fullscreen = !GameSettings.Fullscreen);
+            OptionRow(op, ref oy, "FPS sınırı", () => GameSettings.FpsNames[GameSettings.Fps], d => GameSettings.Fps = (GameSettings.Fps + d + GameSettings.FpsNames.Length) % GameSettings.FpsNames.Length);
+            OptionRow(op, ref oy, "Fare hassasiyeti", () => GameSettings.Sensitivity.ToString(), d => GameSettings.Sensitivity += d);
+            OptionRow(op, ref oy, "Görüş alanı", () => GameSettings.Fov + "°", d => GameSettings.Fov += 5 * d);
+            OptionRow(op, ref oy, "Ses", () => "%" + GameSettings.Volume * 10, d => GameSettings.Volume += d);
+            OptionRow(op, ref oy, "Test paneli", () => GameSettings.TestPanel ? "Açık" : "Kapalı", d => GameSettings.TestPanel = !GameSettings.TestPanel);
+            Button(op, "‹  GERİ", new Vector2(70, oy - 26), new Vector2(215, 58), false, () => ShowPage(optionsBack ? optionsBack : mainPage));
+            RefreshOptions();
+
+            // oyun ici menu (ESC): cok oyunculu oldugu icin oyun durmaz
+            pausePage = new GameObject("PausePage", typeof(RectTransform)); Stretch(pausePage.transform, band);
+            var pp = pausePage.transform;
+            Label(pp, "MENÜ", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
+            pauseNote = Label(pp, "", new Vector2(70, -342), new Vector2(460, 30), 17, FontStyle.Italic, TextAnchor.UpperLeft);
+            pauseNote.color = new Color(1, 1, 1, 0.6f);
+            Button(pp, "DEVAM", new Vector2(70, -390), new Vector2(440, 74), true, Resume);
+            Button(pp, "AYARLAR", new Vector2(70, -478), new Vector2(440, 64), false, () => OpenOptions(pausePage));
+            Button(pp, "ANA MENÜYE DÖN", new Vector2(70, -556), new Vector2(440, 64), false, LeaveToMenu);
+            Button(pp, "OYUNU KAPAT", new Vector2(70, -634), new Vector2(440, 64), false, Quit);
 
             // inceleme: sag altta hizli kamera dugmeleri + nasil kullanilacagi
             inspectBar = new GameObject("InspectBar", typeof(RectTransform));
@@ -736,6 +778,16 @@ namespace MarmaraForum
             else if (LaunchArgs.JoinIp != null) { ipField.text = LaunchArgs.JoinIp; Invoke(nameof(JoinGame), 1f + LaunchArgs.JoinDelay); }
         }
 
+        void Update()
+        {
+            // ana menudeyken ESC: alt sayfadan (ayarlar, karakter, katil) geri don
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null || !kb.escapeKey.wasPressedThisFrame || !PlayerController.InMenu) return;
+            if (optionsPage.activeSelf) ShowPage(optionsBack ? optionsBack : mainPage);
+            else if (joinPage.activeSelf) ShowPage(multiPage);
+            else if (settingsPage.activeSelf || multiPage.activeSelf) ShowPage(mainPage);
+        }
+
         void OnDestroy()
         {
             NetGame.Connected -= OnConnected;
@@ -744,15 +796,30 @@ namespace MarmaraForum
 
         void Show(bool settings) => ShowPage(settings ? settingsPage : mainPage);
 
+        static float clickBlockUntil;
+
         void ShowPage(GameObject page)
         {
+            clickBlockUntil = Time.unscaledTime + 0.25f;
             mainPage.SetActive(page == mainPage); settingsPage.SetActive(page == settingsPage); joinPage.SetActive(page == joinPage);
+            if (multiPage) multiPage.SetActive(page == multiPage);
+            if (optionsPage) optionsPage.SetActive(page == optionsPage);
+            if (pausePage) pausePage.SetActive(page == pausePage);
+            if (previewLabel) previewLabel.SetActive(!PlayerController.Paused);
             PlayerController.MenuInspect = page == settingsPage;   // karakter secerken fareyle incele
             if (inspectBar) inspectBar.SetActive(page == settingsPage);
             if (status && page != joinPage && !NetGame.Online) status.text = "";
         }
 
         // ------------------------------------------------------------------ multiplayer
+
+        /// <summary>Tek oyuncu: oyun sadece bu bilgisayarda kurulur, kimse katilamaz, ESC oyunu durdurur.</summary>
+        void PlaySolo()
+        {
+            if (NetGame.Online) { StartGame(); return; }
+            status.text = "Oyun hazırlanıyor...";
+            if (!NetGame.Instance.HostOffline()) status.text = "Oyun başlatılamadı.";
+        }
 
         void HostGame()
         {
@@ -778,12 +845,67 @@ namespace MarmaraForum
         void OnDisconnected(string reason)
         {
             root.SetActive(true);
+            PlayerController.Paused = false;
             PlayerController.InMenu = true;
+            Time.timeScale = 1f;
+            // oyun bitti: karakter baslangic noktasina doner, yeni oyun (tek ya da cok oyunculu) bastan baslar
+            if (PlayerController.Instance) PlayerController.Instance.Respawn();
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             ShowPage(mainPage);
             status.text = string.IsNullOrEmpty(reason) ? "" : reason;
             // -join ile acilan pencere (bot): host henuz hazir degilse ya da baglanti koptuysa 3 sn sonra tekrar dene
             if (LaunchArgs.JoinIp != null && !string.IsNullOrEmpty(reason)) Invoke(nameof(JoinGame), 3f);
+        }
+
+        // ------------------------------------------------------------------ ayarlar + oyun ici menu
+
+        void OptionRow(Transform p, ref float y, string label, System.Func<string> get, System.Action<int> step)
+        {
+            Label(p, label, new Vector2(70, y - 10), new Vector2(220, 34), 20, FontStyle.Bold, TextAnchor.UpperLeft);
+            Button(p, "‹", new Vector2(290, y), new Vector2(50, 46), false, () => { step(-1); RefreshOptions(); });
+            var v = Label(p, "", new Vector2(345, y - 10), new Vector2(110, 34), 20, FontStyle.Bold, TextAnchor.UpperCenter);
+            v.color = Accent;
+            Button(p, "›", new Vector2(460, y), new Vector2(50, 46), false, () => { step(1); RefreshOptions(); });
+            optionValues.Add((v, get));
+            y -= 56f;
+        }
+
+        void RefreshOptions() { foreach (var (t, get) in optionValues) t.text = get(); }
+
+        void OpenOptions(GameObject back) { optionsBack = back; RefreshOptions(); ShowPage(optionsPage); }
+
+        /// <summary>Oyun icinde ESC: menuyu ac / kapat (PlayerController cagirir).</summary>
+        public static void TogglePause()
+        {
+            var m = Instance;
+            if (!m || PlayerController.InMenu) return;
+            if (PlayerController.Paused) m.Resume(); else m.OpenPause();
+        }
+
+        void OpenPause()
+        {
+            PlayerController.Paused = true;
+            // tek oyuncu: dunya durur. Cok oyunculu: arkadaslarin oynamaya devam ettigi icin durmaz.
+            if (NetGame.Offline) Time.timeScale = 0f;
+            pauseNote.text = NetGame.Offline ? "Oyun duraklatıldı." : "Oyun arka planda devam ediyor (çok oyunculu).";
+            root.SetActive(true);
+            ShowPage(pausePage);
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+        }
+
+        void Resume()
+        {
+            PlayerController.Paused = false;
+            Time.timeScale = 1f;
+            root.SetActive(false);
+            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+        }
+
+        void LeaveToMenu()
+        {
+            PlayerController.Paused = false;
+            Time.timeScale = 1f;
+            NetGame.Instance.Leave();   // baglanti kapanir, menu ana sayfayla acilir (OnDisconnected)
         }
 
         void Select(int i, bool rebuild = true)
@@ -813,6 +935,7 @@ namespace MarmaraForum
 
         void StartGame()
         {
+            PlayerController.Paused = false;
             PlayerController.MenuInspect = false;
             PlayerController.InMenu = false;
             Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
@@ -885,7 +1008,8 @@ namespace MarmaraForum
             var img = go.GetComponent<Image>(); img.color = primary ? Accent : Card;
             var b = go.GetComponent<Button>();
             var cb = b.colors; cb.highlightedColor = new Color(1.25f, 1.25f, 1.25f); cb.pressedColor = new Color(0.8f, 0.8f, 0.8f); cb.fadeDuration = 0.08f; b.colors = cb;
-            b.onClick.AddListener(onClick);
+            // sayfa degistikten hemen sonraki tiklamayi yok say: ayni tiklama yeni sayfada ayni yerdeki dugmeye de gitmesin
+            b.onClick.AddListener(() => { if (Time.unscaledTime >= clickBlockUntil) onClick(); });
             if (!string.IsNullOrEmpty(text))
             {
                 var t = Label(go.transform, text, Vector2.zero, size, primary ? 30 : 24, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));

@@ -251,6 +251,7 @@ namespace MarmaraForum
             go.transform.localPosition = pos;
             go.transform.localRotation = Quaternion.LookRotation(-facing.normalized);
             var canvas = go.AddComponent<Canvas>();
+            Perf.RegisterSign(canvas, w);   // uzaktayken kapatilir (SignCuller)
             canvas.renderMode = RenderMode.WorldSpace;
             var scaler = go.AddComponent<UnityEngine.UI.CanvasScaler>();
             var rt = (RectTransform)go.transform;

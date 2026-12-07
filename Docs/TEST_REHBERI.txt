@@ -9,9 +9,12 @@ Bu dosya Build klasörüne kendiliğinden kopyalanır. Testleri sırayla yap:
 -----------
 - Unity'de: Marmara Forum > Windows Build Al. Build klasörü kendiliğinden açılır.
 - İlk kez host olduğunda Windows Güvenlik Duvarı sorarsa "Özel ağlar"a İZİN VER.
+- Ana menü: TEK OYUNCU = tek başına (ESC oyunu durdurur, kimse katılamaz).
+            ÇOK OYUNCULU > OYUN KUR / OYUNA KATIL = arkadaşlarla (ESC oyunu durdurmaz).
+  Bu rehberdeki .bat dosyaları her zaman çok oyunculu açar.
 - Oyun içi tuşlar:
     F3  test paneli (FPS, ping, oyuncular, sayılar)
-    F9  kendi karakterini bota çevir / geri al
+    ESC menü > AYARLAR > Test paneli: F3 panelini aç/kapat
     F10 oyundan çık (menüye dön)
 
 

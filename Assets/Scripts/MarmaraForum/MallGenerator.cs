@@ -85,6 +85,8 @@ namespace MarmaraForum
             MallHUD.Fallback = Where;
             new GameObject("HUD").AddComponent<MallHUD>().transform.SetParent(transform, false);
 
+            Perf.TagDetails(stat);                           // kucuk/orta parcalar uzaktan cizilmesin (Asama 11)
+            dyn.gameObject.AddComponent<SignCuller>();       // uzaktaki tabelalari kapat
             StaticBatchingUtility.Combine(stat.gameObject);
         }
 
@@ -157,6 +159,7 @@ namespace MarmaraForum
             camGo.transform.localPosition = new Vector3(0, 1.65f, 0);
             var cam = camGo.AddComponent<Camera>();
             cam.nearClipPlane = 0.08f; cam.farClipPlane = 1600f; cam.fieldOfView = 70f;
+            Perf.SetupCamera(cam);
             camGo.AddComponent<AudioListener>();
             var data = cam.GetUniversalAdditionalCameraData();
             data.stopNaN = true;   // never let a bad pixel bloom into a white flare

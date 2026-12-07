@@ -15,7 +15,7 @@ namespace MarmaraForum
     /// </summary>
     public class DebugPanel : MonoBehaviour
     {
-        public static bool Visible;
+        public static bool Visible { get => GameSettings.TestPanel; set => GameSettings.TestPanel = value; }   // menu > AYARLAR > Test paneli
 
         float fpsAvg, worstMs, worstWindow, windowT;
         GUIStyle style;
@@ -34,13 +34,6 @@ namespace MarmaraForum
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.f3Key.wasPressedThisFrame) Visible = !Visible;
-            // F9: kendi karakterini test botuna cevir / geri al (editorde komut satiri olmadan botu denemek icin)
-            if (kb != null && kb.f9Key.wasPressedThisFrame)
-            {
-                var bot = FindAnyObjectByType<BotDriver>();
-                if (bot) Destroy(bot.gameObject);
-                else { var go = new GameObject("TestBot"); DontDestroyOnLoad(go); go.AddComponent<BotDriver>(); }
-            }
 
             // FPS: yumusatilmis ortalama; en kotu kare: son 1 saniyedeki en uzun kare (takilmalari yakalar)
             float dt = Time.unscaledDeltaTime;
@@ -61,17 +54,17 @@ namespace MarmaraForum
             };
 
             sb.Clear();
-            sb.Append("<b><color=#F07A2A>TEST PANELİ</color></b>  <color=#999999>(F3: kapat)</color>\n");
+            sb.Append("<b><color=#F07A2A>TEST PANELİ</color></b>  <color=#999999>(F3 / Ayarlar: kapat)</color>\n");
             string fpsCol = fpsAvg >= 55f ? "#7CFC7C" : fpsAvg >= 30f ? "#FFD24A" : "#FF5A4A";
             sb.Append($"FPS: <color={fpsCol}><b>{fpsAvg:0}</b></color>  ({1000f / Mathf.Max(fpsAvg, 1f):0.0} ms, en kötü {worstMs:0} ms)\n");
-            sb.Append(BotInput.Active ? "<color=#FFD24A><b>BOT MODU AÇIK</b></color> (F9: kapat)\n" : "<color=#999999>F9: bot modu</color>\n");
+            sb.Append($"Grafik: <b>{Perf.QualityName}</b>  •  görünen tabela {SignCuller.Visible}/{Perf.Signs.Count}\n");
             sb.Append($"Ekran: {Screen.width}x{Screen.height}  •  Bellek: {System.GC.GetTotalMemory(false) / (1024 * 1024)} MB\n");
 
             var nm = NetGame.NM;
             if (NetGame.Online)
             {
                 var tr = nm.NetworkConfig.NetworkTransport;
-                string role = nm.IsHost ? "Host (sunucu + oyuncu)" : nm.IsServer ? "Sunucu" : "İstemci";
+                string role = NetGame.Offline ? "Tek oyuncu (çevrimdışı)" : nm.IsHost ? "Host (sunucu + oyuncu)" : nm.IsServer ? "Sunucu" : "İstemci";
                 sb.Append($"\n<b>Ağ</b>: {role}  •  tick {nm.NetworkConfig.TickRate}/sn\n");
                 if (!nm.IsServer) sb.Append($"Ping (sunucuya): <b>{Ping(tr.GetCurrentRtt(tr.ServerClientId))}</b>\n");
                 sb.Append($"Oyuncular: <b>{NetPlayer.All.Count}/{NetGame.MaxPlayers}</b>\n");

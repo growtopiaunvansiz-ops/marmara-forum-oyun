@@ -25,6 +25,7 @@ namespace MarmaraForum
 
         CharacterController cc;
         Transform cam;
+        Camera camComp;
         float pitch, yaw, verticalVel, bobT;
         public bool Locked => BotInput.Active || Cursor.lockState == CursorLockMode.Locked;   // bot penceresi: imlec kilidi gerekmez
         public bool ThirdPerson { get; private set; } = false;
@@ -36,6 +37,10 @@ namespace MarmaraForum
         const float StandH = 1.8f, CrouchH = 1.15f;
         /// <summary>Envanter gibi bir ekran acik: imlec serbest, tiklama imleci kilitlemez, hareket yok.</summary>
         public static bool UIOpen;
+        /// <summary>Oyun ici ESC menusu acik (oyun cok oyunculu oldugu icin dunya durmaz; sadece kontrol birakilir).</summary>
+        public static bool Paused;
+        /// <summary>ESC'yi bu karede baska bir ekran (envanter) kullandi: menu acilmasin.</summary>
+        public static int EscUsedFrame = -1;
         public float Pitch => pitch;
         float camDist = 3.2f;
         /// <summary>Oldu (NetPlayer can sistemi ayarlar): hareket yok, kamera yere yatar.</summary>
@@ -116,6 +121,7 @@ namespace MarmaraForum
             var kb = Keyboard.current; var ms = Mouse.current;
             if (kb == null) return;
             float dt = Time.deltaTime;
+            if (camComp || (camComp = cam.GetComponent<Camera>())) camComp.fieldOfView = GameSettings.Fov;   // menu > AYARLAR > Gorus alani
             RideBus();
 
             if (InMenu)
@@ -155,6 +161,8 @@ namespace MarmaraForum
                 return;
             }
 
+            if (kb.escapeKey.wasPressedThisFrame && !UIOpen && EscUsedFrame != Time.frameCount) MainMenu.TogglePause();
+
             if (Dead)
             {
                 // olu: yere yigil, kamera yan yatarak asagi iner; yeniden dogana kadar kontrol yok
@@ -170,9 +178,8 @@ namespace MarmaraForum
 
             if (!Locked)
             {
-                if (!UIOpen && ms != null && ms.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+                if (!UIOpen && !Paused && ms != null && ms.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             }
-            else if (kb.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
 
             if (Locked && !wasLocked) lookSkip = 3; // ignore the jump of the cursor when the lock engages
             wasLocked = Locked;
@@ -185,7 +192,7 @@ namespace MarmaraForum
             else if (Locked && ms != null && lookSkip-- <= 0)
             {
                 Vector2 raw = Vector2.ClampMagnitude(ms.delta.ReadValue(), 200f);
-                Vector2 d = raw * mouseSensitivity;
+                Vector2 d = raw * GameSettings.MouseSens;   // menu > AYARLAR > Fare hassasiyeti
                 yaw += d.x;
                 pitch = Mathf.Clamp(pitch - d.y, -85f, 85f);
             }
@@ -722,7 +729,7 @@ namespace MarmaraForum
 
             loc = MakeText("Location", new Vector2(0, 1), new Vector2(20, -20), new Vector2(560, 60), 30, TextAnchor.UpperLeft, true);
             help = MakeText("Help", new Vector2(0, 0), new Vector2(20, 20), new Vector2(1200, 40), 20, TextAnchor.LowerLeft, false);
-            help.text = "WASD: yürü  •  Shift: koş  •  Space: zıpla  •  Ctrl: eğil  •  Sol tık: kullan/vur/ateş  •  E: al  •  G: at  •  R: şarjör  •  1-5: yuva  •  TAB: envanter  •  B: inşa  •  F: fener  •  V: kamera  •  C: arkaya bak  •  F3: test paneli  •  ESC: imleç";
+            help.text = "WASD: yürü  •  Shift: koş  •  Space: zıpla  •  Ctrl: eğil  •  Sol tık: kullan/vur/ateş  •  E: al  •  G: at  •  R: şarjör  •  1-5: yuva  •  TAB: envanter  •  B: inşa  •  F: fener  •  V: kamera  •  C: arkaya bak  •  F3: test paneli  •  ESC: menü";
             center = MakeText("Center", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 200), 40, TextAnchor.MiddleCenter, true);
             center.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 

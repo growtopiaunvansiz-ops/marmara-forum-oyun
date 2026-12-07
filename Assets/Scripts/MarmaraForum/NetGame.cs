@@ -31,7 +31,13 @@ namespace MarmaraForum
 
         /// <summary>Tum oyuncularda ayni olan saat (saniye). Cevrimiciyken sunucu saati, degilse yerel oyun saati.
         /// Yayalar, trafik isiklari gibi "rastgele gorunen ama herkeste ayni olmasi gereken" seyler bunu kullanir.</summary>
-        public static double Clock => NM && NM.IsListening && (NM.IsServer || NM.IsConnectedClient) ? NM.ServerTime.Time : Time.timeAsDouble;
+        public static double Clock => Offline ? Time.timeAsDouble - offlineStart   // tek oyuncu: oyun saati (0'dan baslar), ESC'de durur
+            : NM && NM.IsListening && (NM.IsServer || NM.IsConnectedClient) ? NM.ServerTime.Time : Time.timeAsDouble;
+
+        /// <summary>Tek oyuncu modu: oyun bu bilgisayarda kurulur ama disaridan kimse katilamaz; ESC oyunu durdurur.</summary>
+        public static bool Offline { get; private set; }
+        static double offlineStart;
+        const ushort OfflinePort = 7778;   // ayni bilgisayarda acik bir cevrimici oyunla cakismasin
 
         /// <summary>Baglanti kesilince menunun gosterecegi mesaj (bos ise normal cikis).</summary>
         public static event System.Action<string> Disconnected;
@@ -111,15 +117,29 @@ namespace MarmaraForum
         /// <summary>Bu bilgisayarda oyun kurar (sunucu + oyuncu). Tek basina oynamak da budur.</summary>
         public bool Host()
         {
+            Offline = false;
             transport.SetConnectionData("127.0.0.1", Port, "0.0.0.0");   // her ag kartindan baglantiyi dinle
             bool ok = NM.StartHost();
             if (ok) { WorldClock.ServerSpawn(); ZombieDirector.StartServer(); LootDirector.StartServer(); }   // saat, yapay zeka ve ganimet sadece sunucuda
             return ok;
         }
 
+        /// <summary>Tek oyuncu: sadece bu bilgisayarda (127.0.0.1) dinler, baska oyuncu kabul etmez.</summary>
+        public bool HostOffline()
+        {
+            Offline = true;
+            offlineStart = Time.timeAsDouble;
+            transport.SetConnectionData("127.0.0.1", OfflinePort, "127.0.0.1");
+            bool ok = NM.StartHost();
+            if (ok) { WorldClock.ServerSpawn(); ZombieDirector.StartServer(); LootDirector.StartServer(); }
+            else Offline = false;
+            return ok;
+        }
+
         /// <summary>Verilen IP'deki oyuna katilir. Sonuc Connected / Disconnected olaylariyla gelir.</summary>
         public bool Join(string ip)
         {
+            Offline = false;
             ip = string.IsNullOrWhiteSpace(ip) ? "127.0.0.1" : ip.Trim();
             transport.SetConnectionData(ip, Port);
             return NM.StartClient();
@@ -130,6 +150,8 @@ namespace MarmaraForum
             if (Online) NM.Shutdown();
             ZombieDirector.Stop();
             LootDirector.Stop();
+            Offline = false;
+            Time.timeScale = 1f;
             wasConnected = false;
             Disconnected?.Invoke("");
         }
@@ -139,8 +161,9 @@ namespace MarmaraForum
         void Approve(NetworkManager.ConnectionApprovalRequest req, NetworkManager.ConnectionApprovalResponse res)
         {
             bool full = NM.ConnectedClientsIds.Count >= MaxPlayers;
-            res.Approved = !full;
-            res.Reason = full ? $"Sunucu dolu ({MaxPlayers}/{MaxPlayers} oyuncu)." : "";
+            bool solo = Offline && req.ClientNetworkId != NetworkManager.ServerClientId;   // tek oyunculu oyuna kimse katilamaz
+            res.Approved = !full && !solo;
+            res.Reason = solo ? "Bu oyun tek oyunculu." : full ? $"Sunucu dolu ({MaxPlayers}/{MaxPlayers} oyuncu)." : "";
             res.CreatePlayerObject = true;
         }
 
@@ -179,7 +202,7 @@ namespace MarmaraForum
         GUIStyle hudStyle;
         void OnGUI()
         {
-            if (!Online || PlayerController.InMenu) return;
+            if (!Online || Offline || PlayerController.InMenu) return;   // tek oyuncuda cevrimici sayaci yok
             hudStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperRight };
             string role = NM.IsHost ? "Host" : "İstemci";
             string names = string.Join(", ", NetPlayer.All.ConvertAll(p => p ? p.DisplayName : "?"));

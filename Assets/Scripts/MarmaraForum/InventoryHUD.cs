@@ -42,7 +42,7 @@ namespace MarmaraForum
             gameObject.AddComponent<GraphicRaycaster>();
 
             // menu kapaninca onun EventSystem'i de kapanir: envanter tiklamalari icin kendi EventSystem'imiz
-            if (!EventSystem.current)
+            if (!FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include))   // normalde menu kalici bir tane kurmustur
             {
                 var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
                 es.transform.SetParent(transform, false);
@@ -100,7 +100,7 @@ namespace MarmaraForum
             var kb = Keyboard.current;
             if (PlayerController.UIOpen && kb != null)
             {
-                if (kb.escapeKey.wasPressedThisFrame) SetOpen(false);
+                if (kb.escapeKey.wasPressedThisFrame) { SetOpen(false); PlayerController.EscUsedFrame = Time.frameCount; }
                 if (kb.gKey.wasPressedThisFrame && hover >= 0) np.RequestDrop(hover);
             }
 

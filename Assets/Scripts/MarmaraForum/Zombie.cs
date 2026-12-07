@@ -65,6 +65,7 @@ namespace MarmaraForum
         CapsuleCollider body;
         Vector3 lastPos;
         float phase, attackT = 10f, hurtT = 10f, deadT;
+        float animAcc; int animFrame;   // uzak zombi: animasyon her 3 karede bir (Asama 11)
         State lastState;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -361,7 +362,12 @@ namespace MarmaraForum
         void LateUpdate()
         {
             if (rig == null) return;
-            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            // uzaktaki (40 m+) zombinin kol/bacak hareketini 3 karede bir guncelle: ekranda fark edilmez, islemciyi rahatlatir
+            animAcc += Time.deltaTime;
+            var cam = Camera.main;
+            if (cam && (cam.transform.position - transform.position).sqrMagnitude > 1600f && (++animFrame % 3) != 0) return;
+            float dt = Mathf.Max(animAcc, 1e-4f);
+            animAcc = 0f;
             var v = (transform.position - lastPos) / dt; lastPos = transform.position;
             float speed = Mathf.Min(new Vector2(v.x, v.z).magnitude, 6f);
 
