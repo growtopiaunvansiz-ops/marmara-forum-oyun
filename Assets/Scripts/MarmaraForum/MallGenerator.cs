@@ -1778,7 +1778,7 @@ namespace MarmaraForum
             B.Box(stat, new Vector3(gx, 0.03f, (fz + 15f + AV3 + 180f) / 2), new Vector3(4f, 0.06f, AV3 + 180f - fz - 15f), sand, false, null, "ParkPathNorth");
             // and left / right from the fountain square straight across the park
             B.Box(stat, new Vector3((gx - 15f + gx - 300f) / 2, 0.03f, fz), new Vector3(285f, 0.06f, 4f), sand, false, null, "ParkPathWest");
-            B.Box(stat, new Vector3((gx + 15f + gx + 180f) / 2, 0.03f, fz), new Vector3(165f, 0.06f, 4f), sand, false, null, "ParkPathEast");   // son cardaktan sonra biter
+            B.Box(stat, new Vector3((gx + 15f + gx + 100f) / 2, 0.03f, fz), new Vector3(85f, 0.06f, 4f), sand, false, null, "ParkPathEast");   // son cardaktan sonra biter
         }
 
         // ---- round "O" pool with a fountain at the centre of the park
@@ -1856,7 +1856,7 @@ namespace MarmaraForum
             {
                 float d = 32f + i * 40f, side = i % 2 == 0 ? 1f : -1f;
                 Gazebo(new Vector3(gx - d, 0, fz + side * 8.5f), side < 0 ? 0f : 180f);   // west path (walking -x: +z is on the right)
-                if (i < 4) Gazebo(new Vector3(gx + d, 0, fz - side * 8.5f), side < 0 ? 180f : 0f);   // east path (son ikisi kaldirildi)
+                if (i < 2) Gazebo(new Vector3(gx + d, 0, fz - side * 8.5f), side < 0 ? 180f : 0f);   // east path (sadece cesmeye yakin ikisi kaldi)
                 if (i < 3) Gazebo(new Vector3(gx - side * 8.5f, 0, fz + d), side < 0 ? -90f : 90f);   // north path
             }
             // benches in the middle of the lawns with men and women sitting on them
