@@ -44,8 +44,8 @@ namespace MarmaraForum
             new Style { name = "Melih Efe Peker", desc = "Siyah kapüşonlu sweatshirt, gri kot, beyaz spor ayakkabı",
                 hair = "#3B2618", skin = "#E8BFA2", eye = "#4A3320", jacket = "#18181B", jacketHi = "#26262B", inner = "#18181B",
                 pants = "#5A5E66", shoe = "#EDEDED", trim = "#EDEDED", outfit = Outfit.Hoodie, facial = Facial.None },
-            new Style { name = "Enes Gül", desc = "Siyah deri motorcu ceketi, siyah tişört, bıyık ve ince sakal",
-                face = "EnesGul",
+            new Style { name = "Enes Gül", desc = "Siyah deri motorcu ceketi, siyah tişört, bıyık ve ince sakal, şişko",
+                face = "EnesGul", girth = 1.45f, legs = 0.88f, neck = 0.4f,
                 hair = "#2A1E18", skin = "#E0A088", eye = "#5C4328", jacket = "#141414", jacketHi = "#262626", inner = "#141414",
                 pants = "#22262E", shoe = "#141212", trim = "#A8A9AD", outfit = Outfit.Biker, facial = Facial.Chinstrap },
             new Style { name = "Kayra Sağlam", desc = "Bordo kapüşonlu, gözlüklü, iri yapılı",
@@ -439,7 +439,7 @@ namespace MarmaraForum
         /// <summary>Agdaki baska bir oyuncunun karakteri ise onun NetPlayer'i; kendi karakterimiz icin null.</summary>
         public NetPlayer remote;
         Renderer[] rends;
-        bool lastThird = true;
+        bool lastThird = true, rendsDirty = true;
         float phase, deadT;
         Vector3 lastPos;
         Transform held;
@@ -471,10 +471,10 @@ namespace MarmaraForum
             var pc = PlayerController.Instance;
             if (rig == null || (!remote && !pc)) return;
             bool show = remote || pc.ThirdPerson || pc.LookingBack || PlayerController.InMenu;
-            if (show != lastThird)
+            if (show != lastThird || rendsDirty)
             {
-                lastThird = show;
-                foreach (var r in rends) r.shadowCastingMode = lastThird ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
+                lastThird = show; rendsDirty = false;
+                foreach (var r in rends) if (r) r.shadowCastingMode = lastThird ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
             }
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
             var v = (transform.position - lastPos) / dt; lastPos = transform.position;
@@ -500,7 +500,8 @@ namespace MarmaraForum
             if (id != heldId)
             {
                 heldId = id;
-                if (held) Destroy(held.gameObject);
+                // eski esyayi once koptur: Destroy kare sonunda calisir, renderer listesine karismasin
+                if (held) { held.SetParent(null, false); Destroy(held.gameObject); }
                 held = null;
                 if (id == ItemId.Bat) held = BatModel.AttachToHand(rig.armR);
                 else if (id == ItemId.Pistol || id == ItemId.Shotgun)
@@ -516,7 +517,7 @@ namespace MarmaraForum
                     held.localScale = Vector3.one * 0.8f;
                 }
                 rends = GetComponentsInChildren<Renderer>();
-                lastThird = !lastThird;
+                foreach (var r in rends) if (r) r.shadowCastingMode = lastThird ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;   // hemen bu karede gizle/goster
             }
 
             bool gun = id == ItemId.Pistol || id == ItemId.Shotgun;

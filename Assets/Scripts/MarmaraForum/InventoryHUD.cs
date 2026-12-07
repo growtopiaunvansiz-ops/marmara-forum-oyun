@@ -20,7 +20,7 @@ namespace MarmaraForum
         InventorySlotView[] hotbar = new InventorySlotView[NetPlayer.HotbarSlots];
         InventorySlotView[] grid = new InventorySlotView[NetPlayer.Slots];
         GameObject panel;
-        Text prompt, ammo, toast, heldName;
+        Text prompt, ammo, toast, heldName, build;
         int picked = -1;
         internal int hover = -1;
 
@@ -57,6 +57,8 @@ namespace MarmaraForum
             toast = Txt(transform, new Vector2(0.5f, 0.5f), new Vector2(0, -110), new Vector2(700, 36), 20, TextAnchor.MiddleCenter);
             toast.color = new Color(1f, 0.85f, 0.5f);
             ammo = Txt(transform, new Vector2(1f, 0f), new Vector2(-30, 70), new Vector2(300, 60), 40, TextAnchor.LowerRight);
+            // insa modu paneli: sag ortada parca listesi ve maliyetler
+            build = Txt(transform, new Vector2(1f, 0.5f), new Vector2(-30, 0), new Vector2(380, 300), 19, TextAnchor.MiddleRight);
 
             // envanter ekrani (TAB)
             panel = new GameObject("InventoryPanel", typeof(RectTransform), typeof(Image));
@@ -121,7 +123,18 @@ namespace MarmaraForum
             else ammo.text = "";
 
             var t = np.LookTarget;
-            prompt.text = t && !dead ? $"<color=#FFB040>[E]</color> {t.Label} al" : "";
+            var ls = np.LookStructure;
+            if (np.Building && !dead)
+            {
+                prompt.text = np.GhostValid ? "" : $"<color=#FF6050>{np.GhostReason}</color>";
+                build.text = BuildPanel(np, ls);
+            }
+            else
+            {
+                build.text = "";
+                prompt.text = dead ? "" : t ? $"<color=#FFB040>[E]</color> {t.Label} al"
+                    : ls && ls.IsDoor ? $"<color=#FFB040>[E]</color> Kapıyı {(ls.IsOpen ? "kapat" : "aç")}" : "";
+            }
             toast.text = Time.time - np.ToastTime < 2f ? np.Toast : "";
         }
 
@@ -133,6 +146,25 @@ namespace MarmaraForum
             v.icon.enabled = true; v.icon.color = def.color;
             v.label.text = Short(def.name);
             v.count.text = def.kind == ItemKind.Gun ? s.ammo + "/" + def.magazine : s.count > 1 ? "x" + s.count : "";
+        }
+
+        static string BuildPanel(NetPlayer np, Structure look)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("<size=24>İNŞA MODU</size>\n");
+            int wood = np.ItemCount(ItemId.Wood), nails = np.ItemCount(ItemId.Nails);
+            var pieces = BuildDB.Pieces;
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                var p = pieces[i];
+                bool sel = p.id == np.BuildPiece, can = wood >= p.wood && nails >= p.nails;
+                string col = sel ? "#FFB040" : can ? "#FFFFFF" : "#999999";
+                sb.Append($"<color={col}>{(sel ? "> " : "")}{i + 1}. {p.name}   <size=15>{p.wood} tahta + {p.nails} çivi</size></color>\n");
+            }
+            sb.Append($"\n<size=17>Sende: {wood} tahta, {nails} çivi</size>\n");
+            if (look && look.Def != null) sb.Append($"<size=17>{look.Def.name}: {look.Hp}/{look.Def.hp} can  •  sağ tık: sök</size>\n");
+            sb.Append("<size=15><color=#CCCCCC>Sol tık: kur  •  R: döndür  •  B: çık</color></size>");
+            return sb.ToString();
         }
 
         static string Short(string n) => n.Length <= 11 ? n : n.Substring(0, 10) + ".";

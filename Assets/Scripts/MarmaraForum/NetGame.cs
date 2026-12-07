@@ -22,6 +22,7 @@ namespace MarmaraForum
         const string PlayerPrefabPath = "Network/NetPlayer";   // Assets/Resources/Network/NetPlayer.prefab (editor otomatik olusturur)
         const string ZombiePrefabPath = "Network/Zombie";      // Assets/Resources/Network/Zombie.prefab
         const string PickupPrefabPath = "Network/Pickup";      // Assets/Resources/Network/Pickup.prefab (yerdeki esya)
+        const string StructurePrefabPath = "Network/Structure"; // Assets/Resources/Network/Structure.prefab (insa edilen parca)
 
         public static NetGame Instance { get; private set; }
         public static NetworkManager NM => NetworkManager.Singleton;
@@ -81,6 +82,14 @@ namespace MarmaraForum
             {
                 if (!nm.NetworkConfig.Prefabs.Contains(pickup)) nm.AddNetworkPrefab(pickup);
                 LootDirector.Prefab = pickup;
+            }
+
+            var structure = Resources.Load<GameObject>(StructurePrefabPath);
+            if (!structure) Debug.LogError("NetGame: Resources/" + StructurePrefabPath + " bulunamadi. Unity menusunden 'Marmara Forum > Ag Prefablarini Olustur' calistirin.");
+            else
+            {
+                if (!nm.NetworkConfig.Prefabs.Contains(structure)) nm.AddNetworkPrefab(structure);
+                Structure.Prefab = structure;
             }
 
             nm.ConnectionApprovalCallback = Approve;

@@ -67,8 +67,9 @@ namespace MarmaraForum
             Vector3 fwd = cam ? cam.transform.forward : transform.forward;
             LookTarget = PlayerController.UIOpen ? null : Pickup.FindTarget(transform.position + Vector3.up * 1.6f, fwd);
 
-            if (kb.tabKey.wasPressedThisFrame) InventoryHUD.Toggle();
+            if (kb.tabKey.wasPressedThisFrame) { SetBuilding(false); InventoryHUD.Toggle(); }
             if (PlayerController.UIOpen) return;   // envanter acikken oyun girdisi yok (envanter ekrani kendi tiklamalarini isler)
+            if (BuildInput(pc, kb, ms, fwd)) { LookTarget = null; return; }   // insa modu: kendi tuslari (NetPlayer.Build.cs)
 
             // hizli yuvalar
             for (int i = 0; i < HotbarSlots; i++)
@@ -80,7 +81,11 @@ namespace MarmaraForum
                 else if (wheel < -0.1f) SelectSlot((selected.Value + 1) % HotbarSlots);
             }
 
-            if (kb.eKey.wasPressedThisFrame && LookTarget) PickupRpc(LookTarget.NetworkObjectId);
+            if (kb.eKey.wasPressedThisFrame)
+            {
+                if (LookTarget) PickupRpc(LookTarget.NetworkObjectId);
+                else if (LookStructure && LookStructure.IsDoor) DoorRpc(LookStructure.NetworkObjectId);
+            }
             if (kb.gKey.wasPressedThisFrame && !Held.IsEmpty) DropRpc((byte)selected.Value);
             if (kb.rKey.wasPressedThisFrame) TryReload();
 

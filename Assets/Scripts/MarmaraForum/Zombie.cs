@@ -29,6 +29,8 @@ namespace MarmaraForum
         const float WanderRadius = 14f;
         public const int MaxHp = 100;
         const float CorpseTime = 8f;                             // ceset bu kadar saniye sonra kaybolur
+        const int StructureDamage = 15;                          // insa edilmis parcaya vurus hasari (duvar 400 can)
+        const float BreachRange = 2.2f;                          // yolu kapatan parcaya bu kadar yakinsa ona vurur
 
         readonly NetworkVariable<byte> state = new NetworkVariable<byte>((byte)State.Idle);
         /// <summary>Gorunus tohumu (kiyafet/ten/cinsiyet). Sunucu dogururken verir, herkes ayni zombiyi cizer.</summary>
@@ -46,6 +48,9 @@ namespace MarmaraForum
         NavMeshAgent agent;
         Vector3 home;
         NetPlayer target;
+        Structure breach;                 // yolu kapatan ve su an vurdugu parca (yoksa null)
+        Vector3 breachPoint, stuckRef;
+        float stuckSince, breachGrace;
         float nextThink, nextAttack, hitAt = -1f, idleUntil, staggerUntil;
         System.Random rnd;
 
@@ -102,7 +107,8 @@ namespace MarmaraForum
             if (hitAt > 0f && Time.time >= hitAt)
             {
                 hitAt = -1f;
-                if (target && Flat(target.transform.position - transform.position) < AttackRange + 0.4f)
+                if (breach) { if (breach.IsSpawned) breach.ServerDamage(StructureDamage); }
+                else if (target && Flat(target.transform.position - transform.position) < AttackRange + 0.4f)
                     AttackLanded?.Invoke(this, target);
             }
 
@@ -133,14 +139,33 @@ namespace MarmaraForum
                         Set(State.Attack);
                     }
                     else if (Time.time > nextAttack - AttackCooldown + 0.8f) Set(State.Chase);
+                    breach = null;
+                    return;
+                }
+                agent.speed = ChaseSpeed;
+                agent.SetDestination(tp);
+                breach = FindBreach();
+                if (breach)
+                {
+                    // yol insa edilmis bir parcayla kapali: dur, parcaya don ve vur (Asama 8)
+                    agent.isStopped = true;
+                    agent.velocity = Vector3.zero;
+                    FaceTowards(breachPoint);
+                    if (Time.time >= nextAttack)
+                    {
+                        nextAttack = Time.time + AttackCooldown;
+                        hitAt = Time.time + AttackHitDelay;
+                        Set(State.Attack);
+                    }
+                    else if (Time.time > nextAttack - AttackCooldown + 0.8f) Set(State.Chase);
                     return;
                 }
                 agent.isStopped = false;
-                agent.speed = ChaseSpeed;
-                agent.SetDestination(tp);
                 Set(State.Chase);
                 return;
             }
+            breach = null;
+            stuckRef = transform.position; stuckSince = Time.time;   // kovalamiyor: takilma sayaci sifir
 
             // hedef yok: rastgele dolas, arada dur
             agent.speed = WanderSpeed;
@@ -155,6 +180,29 @@ namespace MarmaraForum
             var p = home + new Vector3(((float)rnd.NextDouble() * 2f - 1f) * WanderRadius, 0, ((float)rnd.NextDouble() * 2f - 1f) * WanderRadius);
             if (NavMesh.SamplePosition(p, out var hit, 4f, NavMesh.AllAreas)) agent.SetDestination(hit.position);
             Set(State.Wander);
+        }
+
+        /// <summary>
+        /// Hedefe giden yol insa edilmis bir parcayla kapali mi? Iki durum: (1) yol haritasi hedefe tam yol bulamadi
+        /// ve zombi yolun sonuna geldi, (2) zombi 2 saniyedir ilerleyemiyor. Ikisinde de yakinda bir parca varsa onu dondurur.
+        /// </summary>
+        Structure FindBreach()
+        {
+            if (Structure.All.Count == 0) return null;
+            if ((object)breach != null && (!breach || !breach.IsSpawned))
+            {
+                // vurdugu parca yikildi: yol haritasi guncellenene kadar 1 sn bekle, acilan bosluktan gecmeyi denesin
+                breach = null; breachGrace = Time.time + 1f;
+                stuckRef = transform.position; stuckSince = Time.time;
+            }
+            if (Time.time < breachGrace) return null;
+            if ((transform.position - stuckRef).sqrMagnitude > 0.36f) { stuckRef = transform.position; stuckSince = Time.time; }
+            if (breach && breach.IsSpawned)   // zaten vuruyorsa, parca yikilana kadar devam
+                return Structure.Nearest(transform.position, BreachRange + 0.4f, out breachPoint) == breach ? breach : Structure.Nearest(transform.position, BreachRange, out breachPoint);
+            bool partial = !agent.pathPending && agent.pathStatus != NavMeshPathStatus.PathComplete && agent.remainingDistance < 1.5f;
+            bool stuck = Time.time - stuckSince > 2f;
+            if (!partial && !stuck) return null;
+            return Structure.Nearest(transform.position, BreachRange, out breachPoint);
         }
 
         /// <summary>En yakin fark edilen oyuncu: gorus konisinde ve arada duvar yoksa, ya da sesi duyuluyorsa.</summary>

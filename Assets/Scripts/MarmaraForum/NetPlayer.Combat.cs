@@ -61,6 +61,7 @@ namespace MarmaraForum
 
         void CombatDespawn()
         {
+            BuildDespawn();
             if (Local == this)
             {
                 Local = null;
@@ -79,11 +80,12 @@ namespace MarmaraForum
 
             if (IsDead)
             {
+                SetBuilding(false);
                 if (Time.time >= RespawnAt && RespawnAt > 0f) { RespawnAt = 0f; RespawnRpc(); }
                 return;
             }
 
-            if (PlayerController.InMenu) { lockedSince = -1f; return; }
+            if (PlayerController.InMenu) { lockedSince = -1f; SetBuilding(false); return; }
             // imleci kilitleyen ilk tiklama vurus sayilmasin
             if (!pc.Locked) lockedSince = -1f;
             else if (lockedSince < 0f) lockedSince = Time.time;
