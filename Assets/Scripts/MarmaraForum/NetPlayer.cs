@@ -22,9 +22,12 @@ namespace MarmaraForum
         readonly NetworkVariable<Vector3> position = new NetworkVariable<Vector3>(Vector3.zero, R, W);
         readonly NetworkVariable<float> yaw = new NetworkVariable<float>(0, R, W);
         readonly NetworkVariable<float> pitch = new NetworkVariable<float>(0, R, W);
+        readonly NetworkVariable<bool> crouch = new NetworkVariable<bool>(false, R, W);   // egilmis mi (sahibi yazar)
 
         public int Character => character.Value;
         public float Pitch => pitch.Value;
+        /// <summary>Egilmis mi? Diger oyuncular comelmis gorur, zombiler daha az duyar.</summary>
+        public bool Crouching => crouch.Value;
         public string DisplayName => CharacterBuilder.Presets[Mathf.Clamp(character.Value, 0, CharacterBuilder.Presets.Length - 1)].name;
 
         /// <summary>Yatay hiz (m/s), her bilgisayarda olculur. Zombiler kosan oyuncuyu daha uzaktan duyar.</summary>
@@ -130,6 +133,7 @@ namespace MarmaraForum
             float y = t.eulerAngles.y;
             if (force || Mathf.Abs(Mathf.DeltaAngle(yaw.Value, y)) > 0.5f) yaw.Value = y;
             if (force || Mathf.Abs(pitch.Value - pc.Pitch) > 1f) pitch.Value = pc.Pitch;
+            if (force || crouch.Value != pc.Crouching) crouch.Value = pc.Crouching;
         }
     }
 }

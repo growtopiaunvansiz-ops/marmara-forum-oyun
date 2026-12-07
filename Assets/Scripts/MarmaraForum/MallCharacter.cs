@@ -501,7 +501,7 @@ namespace MarmaraForum
         public NetPlayer remote;
         Renderer[] rends;
         bool lastThird = true, rendsDirty = true;
-        float phase, deadT;
+        float phase, deadT, crouchT;
         Vector3 lastPos;
         Transform held;
         ItemId heldId = (ItemId)255;
@@ -543,10 +543,15 @@ namespace MarmaraForum
             float amp = Mathf.Clamp01(speed / 5f) * (speed > 6f ? 42f : 30f);
             phase += dt * (2.5f + speed * 1.3f);
             float sw = Mathf.Sin(phase) * amp;
-            rig.legL.localRotation = Quaternion.Euler(sw, 0, 0);
-            rig.legR.localRotation = Quaternion.Euler(-sw, 0, 0);
-            rig.kneeL.localRotation = Quaternion.Euler(Mathf.Max(0f, -Mathf.Cos(phase)) * amp * 1.1f, 0, 0);
-            rig.kneeR.localRotation = Quaternion.Euler(Mathf.Max(0f, Mathf.Cos(phase)) * amp * 1.1f, 0, 0);
+            // egilme: uyluk one (-75), diz geri (+105), govde hafif one egik, butun beden ~0.4 m asagi (asagida)
+            bool crouching = remote ? remote.Crouching : pc.Crouching;
+            crouchT = Mathf.MoveTowards(crouchT, crouching ? 1f : 0f, dt * 7f);
+            float c = crouchT, cs = 1f - c * 0.6f;   // egilmisken adimlar kisa
+            rig.legL.localRotation = Quaternion.Euler(sw * cs - 75f * c, 0, 0);
+            rig.legR.localRotation = Quaternion.Euler(-sw * cs - 75f * c, 0, 0);
+            rig.kneeL.localRotation = Quaternion.Euler(Mathf.Max(0f, -Mathf.Cos(phase)) * amp * 1.1f * cs + 105f * c, 0, 0);
+            rig.kneeR.localRotation = Quaternion.Euler(Mathf.Max(0f, Mathf.Cos(phase)) * amp * 1.1f * cs + 105f * c, 0, 0);
+            rig.torso.localRotation = Quaternion.Euler(14f * c, 0, 0);
             rig.armL.localRotation = Quaternion.Euler(-sw * 0.8f, 0, -4f);
             rig.armR.localRotation = Quaternion.Euler(sw * 0.8f, 0, 4f);
             rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop + Mathf.Abs(Mathf.Cos(phase)) * amp * 0.0008f, 0);
@@ -610,7 +615,7 @@ namespace MarmaraForum
             deadT = Mathf.MoveTowards(deadT, np.IsDead ? 1f : 0f, Time.deltaTime * (np.IsDead ? 1.8f : 10f));
             float e = 1f - (1f - deadT) * (1f - deadT);
             transform.localRotation = Quaternion.Euler(-85f * e, 0, 0);
-            transform.localPosition = new Vector3(0, 0.12f * e, 0);
+            transform.localPosition = new Vector3(0, 0.12f * e - 0.4f * crouchT * (1f - e), 0);
         }
     }
 }

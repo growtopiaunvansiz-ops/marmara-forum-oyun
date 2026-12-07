@@ -250,7 +250,7 @@ namespace MarmaraForum
                 if (d > Mathf.Max(SightRange, HearRun * NightHearMul, TorchSightRange)) continue;   // hicbir sekilde fark edemez
 
                 bool night = WorldClock.IsNight;
-                float hear = (p.Speed > 6f ? HearRun : p.Speed > 0.5f ? HearWalk : HearWalk * 0.4f) * (night ? NightHearMul : 1f);
+                float hear = (p.Crouching ? HearWalk * 0.35f : p.Speed > 6f ? HearRun : p.Speed > 0.5f ? HearWalk : HearWalk * 0.4f) * (night ? NightHearMul : 1f);   // egilen oyuncu cok az duyulur
                 bool heard = d < hear;
                 bool seen = false;
                 // gece acik el feneri: isigi uzaktan ve her yonden fark edilir (yeter ki arada duvar olmasin)

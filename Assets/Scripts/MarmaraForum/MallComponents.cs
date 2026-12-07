@@ -19,7 +19,7 @@ namespace MarmaraForum
         public static float InspYaw, InspPitch = 6f, InspDist = 3.4f;
         float curYaw, curPitch = 6f, curDist = 3.4f;
         bool dragging;
-        public float walkSpeed = 4.5f, runSpeed = 9f, jumpSpeed = 5.5f, gravity = -20f, mouseSensitivity = 0.1f;
+        public float crouchSpeed = 2f, walkSpeed = 4.5f, runSpeed = 9f, jumpSpeed = 5.5f, gravity = -20f, mouseSensitivity = 0.1f;
         public Vector3 spawnPos;
         public float spawnYaw;
 
@@ -30,6 +30,10 @@ namespace MarmaraForum
         public bool ThirdPerson { get; private set; } = false;
         /// <summary>C basili: kamera karakterin onune gecip yuzune bakar (arkaya bakma / ozcekim).</summary>
         public bool LookingBack { get; private set; }
+        /// <summary>Ctrl basili: egilmis (alcak boy, yavas, sessiz). Ustte engel varsa birakinca da kalkamaz.</summary>
+        public bool Crouching { get; private set; }
+        float crouchT;   // 0 ayakta .. 1 egilmis (kamera yumusak iner/kalkar)
+        const float StandH = 1.8f, CrouchH = 1.15f;
         /// <summary>Envanter gibi bir ekran acik: imlec serbest, tiklama imleci kilitlemez, hareket yok.</summary>
         public static bool UIOpen;
         public float Pitch => pitch;
@@ -58,6 +62,20 @@ namespace MarmaraForum
         }
 
         /// <summary>Otobusun icindeysek otobus bu karede ne kadar gittiyse/dondiyse biz de o kadar gideriz (93T'ye binmek).</summary>
+        void SetCrouch(bool on)
+        {
+            Crouching = on;
+            float h = on ? CrouchH : StandH;
+            if (!Mathf.Approximately(cc.height, h)) { cc.height = h; cc.center = new Vector3(0, h / 2f, 0); }
+        }
+
+        /// <summary>Kafamizin ustunde ayaga kalkacak kadar bos yer var mi? (masa, raf, otobus tavani...)</summary>
+        bool CanStand()
+        {
+            Vector3 top = transform.position + Vector3.up * (CrouchH - cc.radius);
+            return !Physics.SphereCast(top, cc.radius * 0.9f, Vector3.up, out _, StandH - CrouchH + 0.05f, ~0, QueryTriggerInteraction.Ignore);
+        }
+
         void RideBus()
         {
             foreach (var b in RouteBus.Buses)
@@ -89,6 +107,7 @@ namespace MarmaraForum
             transform.position = spawnPos;
             yaw = spawnYaw; pitch = 0;
             verticalVel = 0;
+            SetCrouch(false); crouchT = 0f;
             cc.enabled = true;
         }
 
@@ -173,14 +192,21 @@ namespace MarmaraForum
             if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) mv.x -= 1;
             bool running = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             if (!Locked) mv = Vector2.zero;
+
+            // egilme: Ctrl basili tutulur; birakinca ustte yer varsa kalkar
+            bool wantCrouch = Locked && !UIOpen && (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed);
+            if (wantCrouch) { if (!Crouching) SetCrouch(true); }
+            else if (Crouching && CanStand()) SetCrouch(false);
+            crouchT = Mathf.MoveTowards(crouchT, Crouching ? 1f : 0f, dt * 7f);
+
             Vector3 move = (transform.forward * mv.y + transform.right * mv.x);
             if (move.sqrMagnitude > 1) move.Normalize();
-            move *= running ? runSpeed : walkSpeed;
+            move *= Crouching ? crouchSpeed : running ? runSpeed : walkSpeed;
 
             if (cc.isGrounded)
             {
                 if (verticalVel < 0) verticalVel = -6f;
-                if (kb.spaceKey.wasPressedThisFrame) verticalVel = jumpSpeed;
+                if (kb.spaceKey.wasPressedThisFrame && !Crouching) verticalVel = jumpSpeed;
             }
             verticalVel += gravity * dt;
 
@@ -196,7 +222,7 @@ namespace MarmaraForum
             if (cc.isGrounded && sp > 0.1f) bobT += dt * sp * 1.8f; else bobT = Mathf.Lerp(bobT, Mathf.Round(bobT / Mathf.PI) * Mathf.PI, dt * 5);
             if (!ThirdPerson)
             {
-                cam.localPosition = new Vector3(0, 1.65f + Mathf.Sin(bobT * 2) * 0.035f, 0);
+                cam.localPosition = new Vector3(0, Mathf.Lerp(1.65f, 1.1f, crouchT) + Mathf.Sin(bobT * 2) * 0.035f, 0);
                 cam.localRotation = Quaternion.Euler(pitch, 0, 0);
             }
             else
@@ -204,7 +230,7 @@ namespace MarmaraForum
                 // over-the-shoulder orbit camera, pulled in when a wall is behind the character
                 if (ms != null) camDist = Mathf.Clamp(camDist - ms.scroll.ReadValue().y * 0.003f, 1.6f, 7f);
                 var rot = Quaternion.Euler(pitch, yaw, 0);
-                Vector3 pivot = transform.position + Vector3.up * 1.6f;
+                Vector3 pivot = transform.position + Vector3.up * Mathf.Lerp(1.6f, 1.1f, crouchT);
                 Vector3 dir = rot * new Vector3(0.35f, 0, -1f).normalized;
                 float d = camDist;
                 if (Physics.SphereCast(pivot, 0.2f, dir, out var hit, camDist, ~0, QueryTriggerInteraction.Ignore))
@@ -217,7 +243,7 @@ namespace MarmaraForum
             LookingBack = Locked && kb.cKey.isPressed;
             if (LookingBack)
             {
-                Vector3 face = transform.position + Vector3.up * 1.62f;
+                Vector3 face = transform.position + Vector3.up * Mathf.Lerp(1.62f, 1.18f, crouchT);
                 Vector3 fwd = Quaternion.Euler(Mathf.Clamp(-pitch * 0.3f, -20f, 20f), yaw, 0) * Vector3.forward;
                 float d = 1.6f;
                 if (Physics.SphereCast(face, 0.15f, fwd, out var hit, d, ~0, QueryTriggerInteraction.Ignore))
@@ -689,7 +715,7 @@ namespace MarmaraForum
 
             loc = MakeText("Location", new Vector2(0, 1), new Vector2(20, -20), new Vector2(560, 60), 30, TextAnchor.UpperLeft, true);
             help = MakeText("Help", new Vector2(0, 0), new Vector2(20, 20), new Vector2(1200, 40), 20, TextAnchor.LowerLeft, false);
-            help.text = "WASD: yürü  •  Shift: koş  •  Space: zıpla  •  Sol tık: kullan/vur/ateş  •  E: al  •  G: at  •  R: şarjör  •  1-5: yuva  •  TAB: envanter  •  B: inşa  •  F: fener  •  V: kamera  •  C: arkaya bak  •  F3: test paneli  •  ESC: imleç";
+            help.text = "WASD: yürü  •  Shift: koş  •  Space: zıpla  •  Ctrl: eğil  •  Sol tık: kullan/vur/ateş  •  E: al  •  G: at  •  R: şarjör  •  1-5: yuva  •  TAB: envanter  •  B: inşa  •  F: fener  •  V: kamera  •  C: arkaya bak  •  F3: test paneli  •  ESC: imleç";
             center = MakeText("Center", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 200), 40, TextAnchor.MiddleCenter, true);
             center.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
