@@ -257,12 +257,13 @@ namespace MarmaraForum
                 if (d > Mathf.Max(SightRange, HearRun * NightHearMul, TorchSightRange)) continue;   // hicbir sekilde fark edemez
 
                 bool night = WorldClock.IsNight;
-                float hear = (p.Crouching ? HearWalk * 0.35f : p.Speed > 6f ? HearRun : p.Speed > 0.5f ? HearWalk : HearWalk * 0.4f) * (night ? NightHearMul : 1f);   // egilen oyuncu cok az duyulur
+                float sneak = p.Crouching ? p.StealthMultiplier : 1f;   // Gizlilik yetenegi: egilen usta oyuncu daha da gec fark edilir
+                float hear = (p.Crouching ? HearWalk * 0.35f * sneak : p.Speed > 6f ? HearRun : p.Speed > 0.5f ? HearWalk : HearWalk * 0.4f) * (night ? NightHearMul : 1f);   // egilen oyuncu cok az duyulur
                 bool heard = d < hear;
                 bool seen = false;
                 // gece acik el feneri: isigi uzaktan ve her yonden fark edilir (yeter ki arada duvar olmasin)
                 bool torch = night && p.FlashlightOn && d < TorchSightRange;
-                if (!heard && (torch || (d < SightRange && Vector3.Angle(transform.forward, new Vector3(to.x, 0, to.z)) < SightAngle)))
+                if (!heard && (torch || (d < SightRange * (0.4f + 0.6f * sneak) && Vector3.Angle(transform.forward, new Vector3(to.x, 0, to.z)) < SightAngle)))
                 {
                     Vector3 chest = p.transform.position + Vector3.up * 1.2f;
                     // arada bir sey varsa (duvar) goremez; carpan sey oyuncunun kendisiyse (host'un CharacterController'i) gorur

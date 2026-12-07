@@ -157,9 +157,10 @@ namespace MarmaraForum
             for (int i = 0; i < pieces.Length; i++)
             {
                 var p = pieces[i];
-                bool sel = p.id == np.BuildPiece, can = !Outbreak.Enabled || (wood >= p.wood && nails >= p.nails);
+                np.BuildCost(p, out int cw, out int cn);   // Insa yetenegi indirimi dahil
+                bool sel = p.id == np.BuildPiece, can = wood >= cw && nails >= cn;
                 string col = sel ? "#FFB040" : can ? "#FFFFFF" : "#999999";
-                string cost = Outbreak.Enabled ? $"{p.wood} tahta + {p.nails} çivi" : "ücretsiz";
+                string cost = Outbreak.Enabled ? $"{cw} tahta + {cn} çivi" : "ücretsiz";
                 sb.Append($"<color={col}>{(sel ? "> " : "")}{i + 1}. {p.name}   <size=15>{cost}</size></color>\n");
             }
             if (Outbreak.Enabled) sb.Append($"\n<size=17>Sende: {wood} tahta, {nails} çivi</size>\n");

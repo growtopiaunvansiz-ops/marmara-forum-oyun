@@ -47,6 +47,7 @@ namespace MarmaraForum
         {
             InventorySpawn();
             SurvivalSpawn();
+            SkillsSpawn();
             health.OnValueChanged += (oldV, newV) =>
             {
                 if (newV >= oldV) return;
@@ -67,6 +68,7 @@ namespace MarmaraForum
                 Local = this;
                 new GameObject("CombatHUD").AddComponent<CombatHUD>();
                 new GameObject("InventoryHUD").AddComponent<InventoryHUD>();
+                new GameObject("SkillsHUD").AddComponent<SkillsHUD>();
                 FirstPersonBat.Ensure();
             }
         }
@@ -75,6 +77,7 @@ namespace MarmaraForum
         {
             BuildDespawn();
             LightDespawn();
+            SkillsDespawn();   // yetenekleri kaydet
             if (Local == this)
             {
                 Local = null;
@@ -149,7 +152,8 @@ namespace MarmaraForum
 
             // elde sopa: 34 hasar, 2.3 m; bos el (yumruk): 10 hasar, 1.7 m
             bool bat = HeldItem == ItemId.Bat;
-            int dmg = bat ? BatDamage : 10; float range = bat ? BatRange : 1.7f;
+            int dmg = Mathf.RoundToInt((bat ? BatDamage : 10) * MeleeMultiplier);   // Yakin dovus yetenegi
+            float range = bat ? BatRange : 1.7f;
             Vector3 flat = new Vector3(lookDir.x, 0, lookDir.z);
             if (flat.sqrMagnitude < 1e-4f) flat = transform.forward;
             flat.Normalize();
@@ -168,17 +172,22 @@ namespace MarmaraForum
                 if (d < d1) { second = first; d2 = d1; first = z; d1 = d; }
                 else if (d < d2) { second = z; d2 = d; }
             }
-            if (first) first.ServerHit(dmg, this);
-            if (second && bat) second.ServerHit(dmg, this);   // yumruk tek kisiye
+            if (first) { first.ServerHit(dmg, this); ServerAddXp(Skill.Melee, dmg * 0.4f); }
+            if (second && bat) { second.ServerHit(dmg, this); ServerAddXp(Skill.Melee, dmg * 0.2f); }   // yumruk tek kisiye
         }
 
         /// <summary>(Sunucu) Oyuncuya hasar verir; can biterse oyuncu olur.</summary>
         public void ServerDamage(int amount)
         {
             if (!IsServer || IsDead || amount <= 0) return;
+            if (amount < MaxHealth)   // araba carpmasi (aninda olum) haric: Dayaniklilik yetenegi hasari azaltir
+            {
+                ServerAddXp(Skill.Toughness, amount);
+                amount = Mathf.Max(1, Mathf.RoundToInt(amount * DamageTakenMultiplier));
+            }
             int h = Mathf.Max(0, health.Value - amount);
             health.Value = h;
-            if (h == 0) { dead.Value = true; ServerDropAllAsBag(); }
+            if (h == 0) { dead.Value = true; ServerDropAllAsBag(); ServerSkillDeathPenalty(); }
         }
 
         [Rpc(SendTo.Server)]

@@ -20,7 +20,7 @@ namespace MarmaraForum
         static System.Random rng;
 
         public static AudioClip Swing, BatHit, Punch, Gunshot, Hurt, PlayerDeath, ZombieDeath, ZombieAttack,
-            WoodHit, Door, Click, Horn, BusHiss, Engine, BusEngine, CityLoop, NightLoop;
+            WoodHit, Door, Click, LevelUp, Horn, BusHiss, Engine, BusEngine, CityLoop, NightLoop;
         public static AudioClip[] Steps, Groans, Growls, Chirps;
 
         // Editorde "Reload Domain" kapali: oyundan cikinca sesler silinir ama bu degisken kalir. Her oyunda bastan uret.
@@ -40,6 +40,7 @@ namespace MarmaraForum
             WoodHit = Clip("WoodHit", MakeWood(1f));
             Door = Clip("Door", MakeWood(0.6f), 0.7f);
             Click = Clip("Click", MakeClick(), 0.5f);
+            LevelUp = Clip("LevelUp", MakeLevelUp(), 0.6f);
             Horn = Clip("Horn", MakeHorn(), 0.8f);
             BusHiss = Clip("BusHiss", MakeHiss(), 0.7f);
             Engine = Clip("Engine", MakeEngine(40, 0.25f), 0.9f);
@@ -214,6 +215,20 @@ namespace MarmaraForum
             {
                 float t = (float)i / SR;
                 d[i] = Mathf.Sin(TAU * 1700f * t) * Mathf.Exp(-t * 130f) + N() * 0.3f * Mathf.Exp(-t * 400f);
+            }
+            return d;
+        }
+
+        /// <summary>Seviye atlama: yukselen iki nota (zil gibi, yavas sonen).</summary>
+        static float[] MakeLevelUp()
+        {
+            var d = Buf(0.7f);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = (float)i / SR;
+                float a = Mathf.Sin(TAU * 784f * t) + 0.3f * Mathf.Sin(TAU * 1568f * t);          // sol
+                float b = t > 0.12f ? Mathf.Sin(TAU * 1175f * t) + 0.3f * Mathf.Sin(TAU * 2350f * t) : 0f;   // re (ust)
+                d[i] = a * Mathf.Exp(-t * 7f) * 0.6f + b * Mathf.Exp(-(t - 0.12f) * 5f) * Mathf.Clamp01((t - 0.12f) / 0.005f);
             }
             return d;
         }

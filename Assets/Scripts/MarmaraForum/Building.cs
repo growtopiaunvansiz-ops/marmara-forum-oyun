@@ -82,8 +82,9 @@ namespace MarmaraForum
             {
                 Vector3 d = pos - by.transform.position;
                 if (new Vector2(d.x, d.z).magnitude > Reach + 1.5f || Mathf.Abs(d.y) > 3f) { reason = "Çok uzak"; return false; }
-                if (Outbreak.Enabled && (by.ItemCount(ItemId.Wood) < def.wood || by.ItemCount(ItemId.Nails) < def.nails))   // Gezinti: ucretsiz
-                { reason = $"Malzeme yetmiyor ({def.wood} tahta + {def.nails} çivi gerekli)"; return false; }
+                by.BuildCost(def, out int wood, out int nails);   // Insa yetenegi indirimi; Gezintide ucretsiz
+                if (by.ItemCount(ItemId.Wood) < wood || by.ItemCount(ItemId.Nails) < nails)
+                { reason = $"Malzeme yetmiyor ({wood} tahta + {nails} çivi gerekli)"; return false; }
             }
             if (Structure.All.Count >= MaxStructures) { reason = "Yapı sınırına ulaşıldı"; return false; }
 

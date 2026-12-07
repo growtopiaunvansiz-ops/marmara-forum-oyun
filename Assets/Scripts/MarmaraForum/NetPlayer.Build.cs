@@ -124,9 +124,11 @@ namespace MarmaraForum
             if (!BuildRules.Snap(hint, out var pos)) { ToastRpc("Düz bir zemine nişan al"); return; }
             var rot = BuildRules.Rotation(rotSteps);
             if (!BuildRules.Check(def, pos, rot, this, out var why)) { ToastRpc(why); return; }
-            if (Outbreak.Enabled && (CountOf(ItemId.Wood) < def.wood || CountOf(ItemId.Nails) < def.nails)) { ToastRpc("Malzeme yetmiyor"); return; }
-            if (Outbreak.Enabled) { ServerTake(ItemId.Wood, def.wood); ServerTake(ItemId.Nails, def.nails); }   // Gezinti: ucretsiz
+            BuildCost(def, out int wood, out int nails);   // Insa yetenegi indirimi; Gezintide 0
+            if (CountOf(ItemId.Wood) < wood || CountOf(ItemId.Nails) < nails) { ToastRpc("Malzeme yetmiyor"); return; }
+            ServerTake(ItemId.Wood, wood); ServerTake(ItemId.Nails, nails);
             Structure.ServerSpawn(def.id, pos, rot);
+            ServerAddXp(Skill.Building, 15f);
         }
 
         [Rpc(SendTo.Server)]

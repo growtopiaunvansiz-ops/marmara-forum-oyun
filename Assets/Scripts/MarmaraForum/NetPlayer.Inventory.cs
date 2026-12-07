@@ -281,7 +281,8 @@ namespace MarmaraForum
             var hits = new Dictionary<Zombie, int>();
             for (int i = 0; i < def.pellets; i++)
             {
-                Vector3 d = Quaternion.Euler(Random.Range(-def.spread, def.spread) * 0.5f, Random.Range(-def.spread, def.spread) * 0.5f, 0) * Vector3.forward;
+                float spread = def.spread * SpreadMultiplier;   // Aticilik yetenegi: daha az sekme
+                Vector3 d = Quaternion.Euler(Random.Range(-spread, spread) * 0.5f, Random.Range(-spread, spread) * 0.5f, 0) * Vector3.forward;
                 d = Quaternion.LookRotation(dir) * d;
                 ends[i] = origin + d * def.range;
                 if (Physics.Raycast(origin, d, out var h, def.range, ~0, QueryTriggerInteraction.Ignore))
@@ -291,7 +292,12 @@ namespace MarmaraForum
                     if (z && !z.IsDead) hits[z] = (hits.TryGetValue(z, out var v) ? v : 0) + def.damage;
                 }
             }
-            foreach (var kv in hits) kv.Key.ServerHit(kv.Value, this);
+            foreach (var kv in hits)
+            {
+                int dmg = Mathf.RoundToInt(kv.Value * GunMultiplier);   // Aticilik yetenegi: daha cok hasar
+                kv.Key.ServerHit(dmg, this);
+                ServerAddXp(Skill.Shooting, dmg * 0.3f);
+            }
 
             // silah sesi: yakindaki zombiler atese gelir
             foreach (var z in Zombie.All)
