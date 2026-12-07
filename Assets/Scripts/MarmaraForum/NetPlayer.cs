@@ -12,7 +12,7 @@ namespace MarmaraForum
     /// Hareket sahip-yetkili (owner authoritative): co-op icin akici his saglar. Hasar, envanter, zombiler ileride
     /// sunucu-yetkili olacak.
     /// </summary>
-    public class NetPlayer : NetworkBehaviour
+    public partial class NetPlayer : NetworkBehaviour
     {
         public static readonly List<NetPlayer> All = new List<NetPlayer>();
 
@@ -35,11 +35,12 @@ namespace MarmaraForum
         Vector3 speedRef;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => All.Clear();
+        static void ResetStatics() { All.Clear(); Local = null; }
 
         public override void OnNetworkSpawn()
         {
             All.Add(this);
+            CombatSpawn();   // can, olum, sopa (NetPlayer.Combat.cs)
             name = $"NetPlayer {OwnerClientId}";
             if (IsOwner)
             {
@@ -66,6 +67,7 @@ namespace MarmaraForum
         public override void OnNetworkDespawn()
         {
             All.Remove(this);
+            CombatDespawn();
             if (avatar) Destroy(avatar);
         }
 
@@ -88,6 +90,7 @@ namespace MarmaraForum
         {
             if (!IsSpawned) return;
             MeasureSpeed();
+            CombatUpdate();
             if (IsOwner) { PushLocalState(false); return; }
 
             // digerleri: hedef konuma yumusakca yaklas (ag 30 Hz, ekran 60+ Hz). Uzak sicrama = isinlanma (AVM kapisi).

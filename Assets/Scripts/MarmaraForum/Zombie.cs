@@ -14,10 +14,10 @@ namespace MarmaraForum
     /// </summary>
     public class Zombie : NetworkBehaviour
     {
-        public enum State : byte { Idle, Wander, Chase, Attack }
+        public enum State : byte { Idle, Wander, Chase, Attack, Dead }
 
         public static readonly List<Zombie> All = new List<Zombie>();
-        /// <summary>(Sunucu) Zombi bir oyuncuya vurdu. Asama 5'te hasar buraya baglanacak.</summary>
+        /// <summary>(Sunucu) Zombi bir oyuncuya vurdu; NetPlayer.Combat hasari buradan uygular.</summary>
         public static event System.Action<Zombie, NetPlayer> AttackLanded;
 
         // ---- ayarlar (normal zombi)
@@ -27,12 +27,18 @@ namespace MarmaraForum
         const float LoseRange = 35f;                             // bu mesafeden uzaklasan hedef birakilir
         const float AttackRange = 1.6f, AttackCooldown = 1.4f, AttackHitDelay = 0.45f;
         const float WanderRadius = 14f;
+        public const int MaxHp = 100;
+        const float CorpseTime = 8f;                             // ceset bu kadar saniye sonra kaybolur
 
         readonly NetworkVariable<byte> state = new NetworkVariable<byte>((byte)State.Idle);
         /// <summary>Gorunus tohumu (kiyafet/ten/cinsiyet). Sunucu dogururken verir, herkes ayni zombiyi cizer.</summary>
         public readonly NetworkVariable<int> look = new NetworkVariable<int>(0);
 
+        /// <summary>Can: sadece sunucu yazar.</summary>
+        readonly NetworkVariable<int> hp = new NetworkVariable<int>(MaxHp);
+
         public State Current => (State)state.Value;
+        public bool IsDead => hp.Value <= 0;
         /// <summary>(Sunucu) Spawn'dan ONCE ayarlanir; ag degiskeni ancak spawn sirasinda yazilabildigi icin orada aktarilir.</summary>
         [System.NonSerialized] public int pendingLook;
 
@@ -40,13 +46,13 @@ namespace MarmaraForum
         NavMeshAgent agent;
         Vector3 home;
         NetPlayer target;
-        float nextThink, nextAttack, hitAt = -1f, idleUntil;
+        float nextThink, nextAttack, hitAt = -1f, idleUntil, staggerUntil;
         System.Random rnd;
 
         // ---- gorunus / animasyon (her bilgisayarda)
         CharacterBuilder.Rig rig;
         Vector3 lastPos;
-        float phase, attackT = 10f;
+        float phase, attackT = 10f, hurtT = 10f, deadT;
         State lastState;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -60,6 +66,7 @@ namespace MarmaraForum
             else look.OnValueChanged += (_, __) => BuildAvatar();   // gorunus degeri gec gelirse yeniden ciz
             BuildAvatar();
             lastPos = transform.position;
+            hp.OnValueChanged += (oldV, newV) => { if (newV < oldV) hurtT = 0f; };
 
             if (IsServer)
             {
@@ -83,7 +90,7 @@ namespace MarmaraForum
 
         void Update()
         {
-            if (!IsSpawned || !IsServer || agent == null || !agent.isOnNavMesh) return;
+            if (!IsSpawned || !IsServer || IsDead || agent == null || !agent.isOnNavMesh) return;
 
             // saldiri: vurus ani kol savrulmasinin ortasina denk gelir
             if (hitAt > 0f && Time.time >= hitAt)
@@ -93,7 +100,7 @@ namespace MarmaraForum
                     AttackLanded?.Invoke(this, target);
             }
 
-            if (Time.time < nextThink) return;
+            if (Time.time < nextThink || Time.time < staggerUntil) return;
             nextThink = Time.time + 0.2f;   // saniyede 5 karar: 50 zombi icin bile hafif
             Think();
         }
@@ -101,7 +108,7 @@ namespace MarmaraForum
         void Think()
         {
             // hedef hala gecerli mi?
-            if (target && (!target.IsSpawned || Flat(target.transform.position - transform.position) > LoseRange)) target = null;
+            if (target && (!target.IsSpawned || target.IsDead || Flat(target.transform.position - transform.position) > LoseRange)) target = null;
             if (!target) target = Detect();
 
             if (target)
@@ -151,7 +158,7 @@ namespace MarmaraForum
             Vector3 eye = transform.position + Vector3.up * 1.6f;
             foreach (var p in NetPlayer.All)
             {
-                if (!p || !p.IsSpawned) continue;
+                if (!p || !p.IsSpawned || p.IsDead) continue;
                 Vector3 to = p.transform.position - transform.position;
                 float d = Flat(to);
                 if (d > SightRange && d > HearRun) continue;
@@ -177,6 +184,41 @@ namespace MarmaraForum
 
         void Set(State s) { if (state.Value != (byte)s) state.Value = (byte)s; }
         static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+
+        /// <summary>(Sunucu) Sopa vb. ile hasar. Vurulan zombi sendeler ve vurana doner; can biterse olur.</summary>
+        public void ServerHit(int dmg, NetPlayer from)
+        {
+            if (!IsServer || !IsSpawned || IsDead) return;
+            hp.Value = Mathf.Max(0, hp.Value - dmg);
+            hitAt = -1f;                                   // vurulunca saldirisi bozulur
+            if (from && !from.IsDead) target = from;       // arkadan vurulsa bile vurana doner
+            if (IsDead) { Die(); return; }
+
+            staggerUntil = Time.time + 0.45f;
+            if (agent && agent.isOnNavMesh)
+            {
+                agent.isStopped = true; agent.velocity = Vector3.zero;
+                if (from)
+                {
+                    Vector3 away = transform.position - from.transform.position; away.y = 0;
+                    if (away.sqrMagnitude > 1e-4f) agent.Move(away.normalized * 0.45f);   // geri sekme
+                }
+            }
+            nextThink = 0f;
+        }
+
+        void Die()
+        {
+            Set(State.Dead);
+            if (agent) agent.enabled = false;              // ceset yerinde kalir, yol tikamaz
+            StartCoroutine(RemoveLater());
+        }
+
+        System.Collections.IEnumerator RemoveLater()
+        {
+            yield return new WaitForSeconds(CorpseTime);
+            ServerRemove();
+        }
 
         /// <summary>(Sunucu) Zombiyi kaldirir; ZombieDirector uzaklasan zombiler icin cagirir.</summary>
         public void ServerRemove() { if (IsServer && IsSpawned) NetworkObject.Despawn(true); }
@@ -226,6 +268,24 @@ namespace MarmaraForum
             float speed = Mathf.Min(new Vector2(v.x, v.z).magnitude, 6f);
 
             var st = Current;
+            hurtT += dt;
+            if (st == State.Dead)
+            {
+                // yere yigilma: geriye dogru devrilir, kollar yana duser
+                deadT = Mathf.Min(deadT + dt * 1.8f, 1f);
+                float e = 1f - (1f - deadT) * (1f - deadT) * (1f - deadT);
+                rig.root.localRotation = Quaternion.Euler(-88f * e, 0, 0);
+                rig.root.localPosition = new Vector3(0, 0.12f * e, 0);
+                rig.armL.localRotation = Quaternion.Euler(Mathf.Lerp(-80f, -160f, e), 0, -30f * e);
+                rig.armR.localRotation = Quaternion.Euler(Mathf.Lerp(-80f, -150f, e), 0, 35f * e);
+                rig.legL.localRotation = Quaternion.Euler(-8f * e, 0, -6f * e);
+                rig.legR.localRotation = Quaternion.Euler(4f * e, 0, 8f * e);
+                rig.kneeL.localRotation = rig.kneeR.localRotation = Quaternion.identity;
+                rig.torso.localRotation = Quaternion.Euler(0, 0, 0);
+                rig.head.localRotation = Quaternion.Euler(0, 0, 40f * e);
+                lastState = st;
+                return;
+            }
             if (st == State.Attack && lastState != State.Attack) attackT = 0f;
             lastState = st;
             attackT += dt;
@@ -249,7 +309,8 @@ namespace MarmaraForum
             // kambur govde, yana dusuk bas
             float bob = Mathf.Abs(Mathf.Cos(phase)) * amp * 0.0007f;
             rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop - 0.03f + bob, 0);
-            rig.torso.localRotation = Quaternion.Euler(14f + strike * 18f, 0, Mathf.Sin(phase * 0.5f) * 4f);
+            float hurt = hurtT < 0.35f ? Mathf.Sin(hurtT / 0.35f * Mathf.PI) : 0f;   // darbe: govde geriye savrulur
+            rig.torso.localRotation = Quaternion.Euler(14f + strike * 18f - hurt * 30f, 0, Mathf.Sin(phase * 0.5f) * 4f + hurt * 8f);
             rig.head.localRotation = Quaternion.Euler(10f, 0, 16f + Mathf.Sin(Time.time * 0.7f + look.Value) * 5f);
         }
     }

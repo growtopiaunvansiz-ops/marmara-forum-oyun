@@ -19,7 +19,7 @@ namespace MarmaraForum
             public float legDrop;
         }
 
-        public enum Outfit { Biker, Hoodie, Suit, Puffer, Polo }
+        public enum Outfit { Biker, Hoodie, Suit, Puffer, Polo, Jersey }
         public enum Facial { None, Chinstrap, FullBeard }
 
         public class Style
@@ -69,6 +69,10 @@ namespace MarmaraForum
                 face = "AtaGuler", hat = "#1C1F26",
                 hair = "#1A1412", skin = "#B8948A", eye = "#3B2A1C", jacket = "#B8916A", jacketHi = "#A7825D", inner = "#151515",
                 pants = "#141416", shoe = "#121212", trim = "#262B38", outfit = Outfit.Puffer, facial = Facial.Chinstrap },
+            new Style { name = "Burak Uğur", desc = "Beyaz-altın çizgili forma, koyu kot, kumral dağınık saç",
+                face = "BurakUgur",
+                hair = "#4A3222", skin = "#A87562", eye = "#2A1D12", jacket = "#F5F3EC", jacketHi = "#FAFAF8", inner = "#F5F3EC",
+                pants = "#2B3445", shoe = "#E8E8E8", trim = "#B08C3E", outfit = Outfit.Jersey, facial = Facial.None },
         };
 
         public static Rig Build(Transform parent) => Build(parent, Presets[DefaultIndex]);
@@ -121,12 +125,22 @@ namespace MarmaraForum
 
         public static Rig Build(Transform parent, Style st)
         {
-            bool biker = st.outfit == Outfit.Biker, hoodie = st.outfit == Outfit.Hoodie, suit = st.outfit == Outfit.Suit, puffer = st.outfit == Outfit.Puffer, polo = st.outfit == Outfit.Polo;
+            bool biker = st.outfit == Outfit.Biker, hoodie = st.outfit == Outfit.Hoodie, suit = st.outfit == Outfit.Suit, puffer = st.outfit == Outfit.Puffer, polo = st.outfit == Outfit.Polo, jersey = st.outfit == Outfit.Jersey;
             var hair = B.Lit(Hex(st.hair), 0.25f);
             var skin = B.Lit(Hex(st.skin), 0.35f);
             var eye = B.Lit(Hex(st.eye), 0.6f);
             var white = B.Lit(new Color(0.95f, 0.94f, 0.92f), 0.5f);
             var leather = B.Lit(Hex(st.jacket), biker ? 0.62f : puffer ? 0.32f : 0.12f, biker ? 0.05f : 0f);
+            Material jerseyFront = null, jerseySleeve = null;
+            if (st.outfit == Outfit.Jersey)
+            {
+                // forma dokulari: Assets/Resources/Outfits (cizgili kumas + on baski)
+                var stripes = Resources.Load<Texture2D>("Outfits/JerseyStripes");
+                var frontTex = Resources.Load<Texture2D>("Outfits/JerseyFront");
+                leather = B.Lit(Color.white, 0.2f, 0f, stripes, new Vector2(4.5f, 1f));
+                jerseyFront = B.Lit(Color.white, 0.2f, 0f, frontTex);
+                jerseySleeve = B.Lit(Color.white, 0.2f, 0f, stripes, new Vector2(1.5f, 1f));   // dar kolda daha seyrek cizgi
+            }
             var leatherHi = B.Lit(Hex(st.jacketHi), biker ? 0.7f : 0.15f, biker ? 0.05f : 0f);
             var tee = B.Lit(Hex(st.inner), 0.08f);
             var silver = biker ? B.Lit(Hex(st.trim), 0.8f, 0.9f) : B.Lit(Hex(st.trim), 0.3f);
@@ -171,7 +185,7 @@ namespace MarmaraForum
             foreach (int side in new[] { -1, 1 })
             {
                 float x = side * 0.13f;
-                if (hoodie || polo) B.Box(T, new Vector3(x * 0.8f, 0.26f, 0.045f), new Vector3(0.21f, 0.6f, 0.16f), leather, false, null, polo ? "PoloFront" : "HoodieFront");
+                if (hoodie || polo || jersey) B.Box(T, new Vector3(x * 0.8f, 0.26f, 0.045f), new Vector3(0.21f, 0.6f, 0.16f), leather, false, null, hoodie ? "HoodieFront" : "PoloFront");
                 else B.Box(T, new Vector3(x, 0.26f, 0.045f), new Vector3(0.16f, 0.6f, 0.16f), leather, false, Quaternion.Euler(0, side * -6f, 0), "JacketFront");
                 B.Box(T, new Vector3(side * 0.205f, 0.27f, -0.01f), new Vector3(0.03f, 0.6f, 0.2f), leather, false, null, "JacketSide");
                 if (!biker) { if (suit) B.Box(T, new Vector3(side * 0.085f, 0.42f, 0.12f), new Vector3(0.06f, 0.22f, 0.02f), leatherHi, false, Quaternion.Euler(0, 0, side * 22f), "SuitLapel", false); continue; }
@@ -211,6 +225,16 @@ namespace MarmaraForum
                 for (int i = 0; i < 2; i++)
                     B.Sphere(T, new Vector3(0, 0.51f - i * 0.055f, 0.131f), Vector3.one * 0.011f, silver, false, "Button", false);
                 B.Box(T, new Vector3(0, -0.015f, 0.0f), new Vector3(0.425f, 0.04f, 0.27f), leatherHi, false, null, "RibHem", false);
+            }
+            if (jersey)
+            {
+                // futbol formasi: on yuz tek parca baski (cizgiler + V yaka + gogus yazisi + arma), beyaz polo yakasi
+                var front = B.Quad(T, new Vector3(0, 0.26f, 0.1265f), Vector3.forward, new Vector2(0.418f, 0.6f), jerseyFront, "JerseyFront");
+                front.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                foreach (int side in new[] { -1, 1 })
+                    B.Box(T, new Vector3(side * 0.06f, 0.575f, 0.09f), new Vector3(0.09f, 0.045f, 0.014f), leatherHi, false, Quaternion.Euler(-20f, side * -12f, side * 24f), "JerseyCollar", false);
+                B.Box(T, new Vector3(0, 0.6f, -0.03f), new Vector3(0.22f, 0.045f, 0.13f), leatherHi, false, null, "JerseyCollarBack", false);
+                B.Box(T, new Vector3(0, -0.015f, 0.0f), new Vector3(0.425f, 0.035f, 0.265f), leather, false, null, "JerseyHem", false);
             }
             if (puffer)
             {
@@ -252,9 +276,10 @@ namespace MarmaraForum
             foreach (int side in new[] { -1, 1 })
             {
                 var arm = Pivot(side < 0 ? "ArmL" : "ArmR", T, new Vector3(side * armX, 0.56f, 0));
-                B.Box(arm, new Vector3(side * 0.01f, -0.16f, 0), new Vector3(0.13f * arm2, 0.34f, 0.14f * arm2), leather, false, null, "UpperSleeve");
-                B.Box(arm, new Vector3(side * 0.012f, -0.45f, 0.01f), new Vector3(0.115f * arm2, 0.28f, 0.12f * arm2), leather, false, null, "LowerSleeve");
-                B.Box(arm, new Vector3(side * 0.012f, -0.32f, 0.01f), new Vector3(0.12f, 0.02f, 0.125f), leatherHi, false, null, "ElbowRib", false);
+                B.Box(arm, new Vector3(side * 0.01f, -0.16f, 0), new Vector3(0.13f * arm2, 0.34f, 0.14f * arm2), jersey ? jerseySleeve : leather, false, null, "UpperSleeve");
+                // formada kisa kol: on kol ciplak (ten), kol ucunda altin seritli band
+                B.Box(arm, new Vector3(side * 0.012f, -0.45f, 0.01f), new Vector3((jersey ? 0.085f : 0.115f) * arm2, 0.28f, (jersey ? 0.09f : 0.12f) * arm2), jersey ? skin : leather, false, null, jersey ? "Forearm" : "LowerSleeve");
+                B.Box(arm, new Vector3(side * 0.012f, -0.32f, 0.01f), new Vector3(0.12f, 0.02f, 0.125f), jersey ? silver : leatherHi, false, null, jersey ? "SleeveCuff" : "ElbowRib", false);
                 if (biker) B.Box(arm, new Vector3(side * (0.012f + 0.058f), -0.52f, 0.01f), new Vector3(0.008f, 0.1f, 0.01f), silver, false, null, "CuffZip", false);
                 if (puffer)
                     foreach (float yy in new[] { -0.08f, -0.2f, -0.42f, -0.52f })
@@ -405,8 +430,9 @@ namespace MarmaraForum
         public NetPlayer remote;
         Renderer[] rends;
         bool lastThird = true;
-        float phase;
+        float phase, deadT;
         Vector3 lastPos;
+        Transform bat;
 
         public static int Selected
         {
@@ -433,6 +459,13 @@ namespace MarmaraForum
         {
             var pc = PlayerController.Instance;
             if (rig == null || (!remote && !pc)) return;
+            if (!bat)
+            {
+                // elde beyzbol sopasi (Asama 5); renderer listesi yenilenir ki 1. sahista sopa da gizlensin
+                bat = BatModel.AttachToHand(rig.armR);
+                rends = GetComponentsInChildren<Renderer>();
+                lastThird = !lastThird;
+            }
             bool show = remote || pc.ThirdPerson || PlayerController.InMenu;
             if (show != lastThird)
             {
@@ -454,6 +487,26 @@ namespace MarmaraForum
             rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop + Mathf.Abs(Mathf.Cos(phase)) * amp * 0.0008f, 0);
             float headPitch = remote ? remote.Pitch : pc.Pitch;
             rig.head.localRotation = Quaternion.Euler(Mathf.Clamp(headPitch * 0.4f, -25f, 25f), 0, 0);
+
+            var np = remote ? remote : NetPlayer.Local;
+            if (!np) return;
+
+            // sag kol sopayi tutar; sol tiklamada: geri kaldir -> one-asagi savur -> geri don
+            float t = (Time.time - np.LastSwing) / 0.5f;
+            float ax = -20f + sw * 0.25f, az = 6f;
+            if (t < 1f)
+            {
+                if (t < 0.25f) { float k = t / 0.25f; ax = Mathf.Lerp(-20f, -165f, k); az = Mathf.Lerp(6f, 25f, k); }
+                else if (t < 0.6f) { float k = (t - 0.25f) / 0.35f; k = k * k * (3f - 2f * k); ax = Mathf.Lerp(-165f, -35f, k); az = Mathf.Lerp(25f, -25f, k); }
+                else { float k = (t - 0.6f) / 0.4f; ax = Mathf.Lerp(-35f, -20f, k); az = Mathf.Lerp(-25f, 6f, k); }
+            }
+            rig.armR.localRotation = Quaternion.Euler(ax, 0, az);
+
+            // olum: karakter geriye devrilip yerde yatar (herkes gorur)
+            deadT = Mathf.MoveTowards(deadT, np.IsDead ? 1f : 0f, Time.deltaTime * (np.IsDead ? 1.8f : 10f));
+            float e = 1f - (1f - deadT) * (1f - deadT);
+            transform.localRotation = Quaternion.Euler(-85f * e, 0, 0);
+            transform.localPosition = new Vector3(0, 0.12f * e, 0);
         }
     }
 }
@@ -526,8 +579,8 @@ namespace MarmaraForum
             for (int i = 0; i < ps.Length; i++)
             {
                 int idx = i;
-                var pos = new Vector2(70 + (i % 2) * 230, -350 - (i / 2) * 84);
-                var b = Button(st, "", pos, new Vector2(215, 74), false, () => Select(idx));
+                var pos = new Vector2(70 + (i % 2) * 230, -345 - (i / 2) * 70);   // 9 karakter: 5 sira, alttaki yazilarla cakismaz
+                var b = Button(st, "", pos, new Vector2(215, 62), false, () => Select(idx));
                 var img = b.GetComponent<Image>(); cards.Add(img);
                 // colour swatches: jacket / inner / hair
                 string[] sw = { ps[i].jacket, ps[i].inner, ps[i].hair };
@@ -537,13 +590,13 @@ namespace MarmaraForum
                     var s = Panel(b.transform, "Swatch", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + k * 26, -10), new Vector2(20, 20), c);
                     s.gameObject.AddComponent<Outline>().effectColor = new Color(1, 1, 1, 0.35f);
                 }
-                Label(b.transform, (i + 1) + ". " + ps[i].name, new Vector2(12, -36), new Vector2(200, 30), 18, FontStyle.Bold, TextAnchor.UpperLeft);
+                Label(b.transform, (i + 1) + ". " + ps[i].name, new Vector2(12, -32), new Vector2(200, 28), 18, FontStyle.Bold, TextAnchor.UpperLeft);
             }
-            charName = Label(st, "", new Vector2(70, -690), new Vector2(520, 36), 26, FontStyle.Bold, TextAnchor.UpperLeft);
+            charName = Label(st, "", new Vector2(70, -700), new Vector2(520, 36), 26, FontStyle.Bold, TextAnchor.UpperLeft);
             charName.color = Accent;
-            charDesc = Label(st, "", new Vector2(70, -726), new Vector2(480, 50), 19, FontStyle.Normal, TextAnchor.UpperLeft);
-            Button(st, "‹  GERİ", new Vector2(70, -790), new Vector2(215, 58), false, () => Show(false));
-            Button(st, "TAMAM  ›", new Vector2(300, -790), new Vector2(215, 58), true, () => Show(false));
+            charDesc = Label(st, "", new Vector2(70, -734), new Vector2(480, 50), 19, FontStyle.Normal, TextAnchor.UpperLeft);
+            Button(st, "‹  GERİ", new Vector2(70, -800), new Vector2(215, 58), false, () => Show(false));
+            Button(st, "TAMAM  ›", new Vector2(300, -800), new Vector2(215, 58), true, () => Show(false));
 
             Label(transform, "Karakter önizlemesi", new Vector2(-40, 40), new Vector2(400, 30), 18, FontStyle.Italic, TextAnchor.LowerRight, new Vector2(1, 0)).color = new Color(1, 1, 1, 0.55f);
 

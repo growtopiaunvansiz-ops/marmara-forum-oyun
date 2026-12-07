@@ -1,0 +1,156 @@
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace MarmaraForum
+{
+    /// <summary>
+    /// Oyuncunun savas kismi (Asama 5): can, olum/yeniden dogma ve beyzbol sopasi.
+    ///
+    /// SUNUCU-YETKILI: can ve olum durumunu sadece sunucu yazar. Oyuncu sol tikladiginda sadece "salladim" der
+    /// (SwingRpc); kime isabet ettigine, ne kadar hasar verdigine sunucu kendi bildigi konumlara bakarak karar verir.
+    /// Boylece kimse kendi canini arttiramaz veya uzaktaki zombiye vuramaz.
+    /// </summary>
+    public partial class NetPlayer
+    {
+        public const int MaxHealth = 100;
+        const float SwingCooldown = 0.6f;          // saniyede ~1.7 vurus
+        const float BatRange = 2.3f, BatAngle = 55f;
+        const int BatDamage = 34;                  // normal zombi (100 can) 3 vurusta duser
+        const float RespawnDelay = 5f;
+
+        /// <summary>Bu bilgisayardaki oyuncunun kendi NetPlayer'i (yoksa null).</summary>
+        public static NetPlayer Local { get; private set; }
+
+        readonly NetworkVariable<int> health = new NetworkVariable<int>(MaxHealth);       // sadece sunucu yazar
+        readonly NetworkVariable<bool> dead = new NetworkVariable<bool>(false);          // sadece sunucu yazar
+        readonly NetworkVariable<byte> swings = new NetworkVariable<byte>(0, R, W);       // sahibi yazar: digerleri animasyonu oynatir
+
+        public int Health => health.Value;
+        public bool IsDead => dead.Value;
+        /// <summary>Son sopa sallama ani (Time.time); avatar animasyonu kullanir.</summary>
+        public float LastSwing { get; private set; } = -99f;
+        /// <summary>Son hasar alma ani (Time.time); ekranin kizarmasi icin.</summary>
+        public float LastHurt { get; private set; } = -99f;
+        public float RespawnAt { get; private set; }
+
+        float serverNextSwing, lockedSince = -1f, localNextSwing;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void HookZombies()
+        {
+            // zombi vurusu (sunucuda) -> oyuncu hasari. 12-16 arasi: ~7 vurusta olum, kacmaya vakit var.
+            Zombie.AttackLanded += (z, p) => { if (p) p.ServerDamage(Random.Range(12, 17)); };
+        }
+
+        void CombatSpawn()
+        {
+            health.OnValueChanged += (oldV, newV) => { if (newV < oldV) LastHurt = Time.time; };
+            swings.OnValueChanged += (_, __) => { if (!IsOwner) LastSwing = Time.time; };
+            dead.OnValueChanged += (_, isDead) => OnDeadChanged(isDead);
+            if (IsOwner)
+            {
+                Local = this;
+                new GameObject("CombatHUD").AddComponent<CombatHUD>();
+                FirstPersonBat.Ensure();
+            }
+        }
+
+        void CombatDespawn()
+        {
+            if (Local == this)
+            {
+                Local = null;
+                var pc = PlayerController.Instance;
+                if (pc) pc.Dead = false;
+            }
+        }
+
+        // =================================================================== sahip: girdi
+
+        void CombatUpdate()
+        {
+            if (!IsOwner) return;
+            var pc = PlayerController.Instance;
+            if (!pc) return;
+
+            if (IsDead)
+            {
+                if (Time.time >= RespawnAt && RespawnAt > 0f) { RespawnAt = 0f; RespawnRpc(); }
+                return;
+            }
+
+            // imleci kilitleyen ilk tiklama vurus sayilmasin
+            if (!pc.Locked || PlayerController.InMenu) { lockedSince = -1f; return; }
+            if (lockedSince < 0f) lockedSince = Time.time;
+            var ms = Mouse.current;
+            if (ms == null || !ms.leftButton.wasPressedThisFrame || Time.time - lockedSince < 0.15f) return;
+            if (Time.time < localNextSwing) return;
+
+            localNextSwing = Time.time + SwingCooldown;
+            LastSwing = Time.time;
+            swings.Value++;
+            var cam = Camera.main;
+            SwingRpc(cam ? cam.transform.forward : transform.forward);
+        }
+
+        // =================================================================== sunucu
+
+        [Rpc(SendTo.Server)]
+        void SwingRpc(Vector3 lookDir)
+        {
+            if (IsDead || Time.time < serverNextSwing - 0.1f) return;   // hile/spam korumasi (kucuk ag payi)
+            serverNextSwing = Time.time + SwingCooldown;
+
+            Vector3 flat = new Vector3(lookDir.x, 0, lookDir.z);
+            if (flat.sqrMagnitude < 1e-4f) flat = transform.forward;
+            flat.Normalize();
+            Vector3 me = transform.position;
+
+            // sopa yay cizer: menzildeki en fazla 2 zombiye vurur (en yakindan baslayarak)
+            Zombie first = null, second = null; float d1 = float.MaxValue, d2 = float.MaxValue;
+            foreach (var z in Zombie.All)
+            {
+                if (!z || z.IsDead) continue;
+                Vector3 to = z.transform.position - me;
+                if (Mathf.Abs(to.y) > 1.6f) continue;
+                to.y = 0;
+                float d = to.magnitude;
+                if (d > BatRange || (d > 0.4f && Vector3.Angle(flat, to) > BatAngle)) continue;
+                if (d < d1) { second = first; d2 = d1; first = z; d1 = d; }
+                else if (d < d2) { second = z; d2 = d; }
+            }
+            if (first) first.ServerHit(BatDamage, this);
+            if (second) second.ServerHit(BatDamage, this);
+        }
+
+        /// <summary>(Sunucu) Oyuncuya hasar verir; can biterse oyuncu olur.</summary>
+        public void ServerDamage(int amount)
+        {
+            if (!IsServer || IsDead || amount <= 0) return;
+            int h = Mathf.Max(0, health.Value - amount);
+            health.Value = h;
+            if (h == 0) dead.Value = true;
+        }
+
+        [Rpc(SendTo.Server)]
+        void RespawnRpc()
+        {
+            if (!IsDead) return;
+            health.Value = MaxHealth;
+            dead.Value = false;
+        }
+
+        // =================================================================== olum / dogma (herkes)
+
+        void OnDeadChanged(bool isDead)
+        {
+            if (!IsOwner) return;
+            var pc = PlayerController.Instance;
+            if (!pc) return;
+            pc.Dead = isDead;
+            if (isDead) RespawnAt = Time.time + RespawnDelay;
+            else pc.Respawn();   // baslangic noktasinda, can dolu
+        }
+    }
+}

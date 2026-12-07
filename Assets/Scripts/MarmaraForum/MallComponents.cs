@@ -24,6 +24,9 @@ namespace MarmaraForum
         public bool ThirdPerson { get; private set; } = false;
         public float Pitch => pitch;
         float camDist = 3.2f;
+        /// <summary>Oldu (NetPlayer can sistemi ayarlar): hareket yok, kamera yere yatar.</summary>
+        public bool Dead;
+        float deadT;
 
         void Awake()
         {
@@ -84,6 +87,19 @@ namespace MarmaraForum
                 wasLocked = false;
                 return;
             }
+
+            if (Dead)
+            {
+                // olu: yere yigil, kamera yan yatarak asagi iner; yeniden dogana kadar kontrol yok
+                deadT = Mathf.Min(deadT + dt, 1f);
+                verticalVel = cc.isGrounded ? -1f : verticalVel + gravity * dt;
+                cc.Move(Vector3.up * verticalVel * Mathf.Min(dt, 0.05f));
+                float e = 1f - (1f - deadT) * (1f - deadT);
+                cam.localPosition = new Vector3(0, Mathf.Lerp(1.65f, 0.25f, e), 0);
+                cam.localRotation = Quaternion.Euler(Mathf.Lerp(pitch, -10f, e), 0, Mathf.Lerp(0, 75f, e));
+                return;
+            }
+            deadT = 0f;
 
             if (!Locked)
             {
