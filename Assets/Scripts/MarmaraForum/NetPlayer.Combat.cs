@@ -91,6 +91,7 @@ namespace MarmaraForum
             // imleci kilitleyen ilk tiklama vurus sayilmasin
             if (!pc.Locked) lockedSince = -1f;
             else if (lockedSince < 0f) lockedSince = Time.time;
+            if (BotInput.TakeSwing()) TrySwing(pc.transform.forward);   // test botu: ara sira sopa/yumruk sallar
             InventoryInput(pc);   // tum tuslar ve sol tik: NetPlayer.Inventory.cs
         }
 

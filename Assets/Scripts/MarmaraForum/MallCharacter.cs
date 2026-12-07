@@ -506,9 +506,12 @@ namespace MarmaraForum
         Transform held;
         ItemId heldId = (ItemId)255;
 
+        /// <summary>Komut satirindan (-character N) veya bot icin secilen karakter; kayitli secimi degistirmez. -1: yok.</summary>
+        public static int Override = -1;
+
         public static int Selected
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt("mf_character7", CharacterBuilder.DefaultIndex), 0, CharacterBuilder.Presets.Length - 1);
+            get => Mathf.Clamp(Override >= 0 ? Override : PlayerPrefs.GetInt("mf_character7", CharacterBuilder.DefaultIndex), 0, CharacterBuilder.Presets.Length - 1);
             set { PlayerPrefs.SetInt("mf_character7", value); PlayerPrefs.Save(); }
         }
 
@@ -727,6 +730,10 @@ namespace MarmaraForum
 
             NetGame.Connected += OnConnected;
             NetGame.Disconnected += OnDisconnected;
+
+            // komut satiri: -host ise dogrudan oyun kur, -join IP ise o adrese katil (test penceleri / botlar icin)
+            if (LaunchArgs.Host) Invoke(nameof(HostGame), 1f);
+            else if (LaunchArgs.JoinIp != null) { ipField.text = LaunchArgs.JoinIp; Invoke(nameof(JoinGame), 1f + LaunchArgs.JoinDelay); }
         }
 
         void OnDestroy()
@@ -775,6 +782,8 @@ namespace MarmaraForum
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             ShowPage(mainPage);
             status.text = string.IsNullOrEmpty(reason) ? "" : reason;
+            // -join ile acilan pencere (bot): host henuz hazir degilse ya da baglanti koptuysa 3 sn sonra tekrar dene
+            if (LaunchArgs.JoinIp != null && !string.IsNullOrEmpty(reason)) Invoke(nameof(JoinGame), 3f);
         }
 
         void Select(int i, bool rebuild = true)

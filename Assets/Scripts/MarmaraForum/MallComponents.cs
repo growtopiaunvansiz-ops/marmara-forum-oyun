@@ -26,7 +26,7 @@ namespace MarmaraForum
         CharacterController cc;
         Transform cam;
         float pitch, yaw, verticalVel, bobT;
-        public bool Locked => Cursor.lockState == CursorLockMode.Locked;
+        public bool Locked => BotInput.Active || Cursor.lockState == CursorLockMode.Locked;   // bot penceresi: imlec kilidi gerekmez
         public bool ThirdPerson { get; private set; } = false;
         /// <summary>C basili: kamera karakterin onune gecip yuzune bakar (arkaya bakma / ozcekim).</summary>
         public bool LookingBack { get; private set; }
@@ -176,7 +176,13 @@ namespace MarmaraForum
 
             if (Locked && !wasLocked) lookSkip = 3; // ignore the jump of the cursor when the lock engages
             wasLocked = Locked;
-            if (Locked && ms != null && lookSkip-- <= 0)
+            if (BotInput.Active)
+            {
+                // test botu: bakis yonunu BotDriver belirler
+                yaw += BotInput.YawDelta * dt;
+                pitch = Mathf.MoveTowards(pitch, BotInput.Pitch, dt * 30f);
+            }
+            else if (Locked && ms != null && lookSkip-- <= 0)
             {
                 Vector2 raw = Vector2.ClampMagnitude(ms.delta.ReadValue(), 200f);
                 Vector2 d = raw * mouseSensitivity;
@@ -192,9 +198,10 @@ namespace MarmaraForum
             if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) mv.x -= 1;
             bool running = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             if (!Locked) mv = Vector2.zero;
+            if (BotInput.Active) { mv = BotInput.Move; running = BotInput.Run; }
 
             // egilme: Ctrl basili tutulur; birakinca ustte yer varsa kalkar
-            bool wantCrouch = Locked && !UIOpen && (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed);
+            bool wantCrouch = Locked && !UIOpen && (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed || (BotInput.Active && BotInput.Crouch));
             if (wantCrouch) { if (!Crouching) SetCrouch(true); }
             else if (Crouching && CanStand()) SetCrouch(false);
             crouchT = Mathf.MoveTowards(crouchT, Crouching ? 1f : 0f, dt * 7f);
@@ -206,7 +213,7 @@ namespace MarmaraForum
             if (cc.isGrounded)
             {
                 if (verticalVel < 0) verticalVel = -6f;
-                if (kb.spaceKey.wasPressedThisFrame && !Crouching) verticalVel = jumpSpeed;
+                if ((kb.spaceKey.wasPressedThisFrame || BotInput.TakeJump()) && !Crouching) verticalVel = jumpSpeed;
             }
             verticalVel += gravity * dt;
 
