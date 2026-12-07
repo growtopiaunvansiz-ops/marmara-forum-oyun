@@ -18,6 +18,7 @@ namespace MarmaraForum.EditorTools
         const string Folder = "Assets/Resources/Network";
         const string PlayerPath = Folder + "/NetPlayer.prefab";
         const string ZombiePath = Folder + "/Zombie.prefab";
+        const string PickupPath = Folder + "/Pickup.prefab";
 
         static NetworkPrefabs() { EditorApplication.delayCall += () => Ensure(false); }
 
@@ -44,6 +45,13 @@ namespace MarmaraForum.EditorTools
                     nt.SyncRotAngleX = false; nt.SyncRotAngleZ = false;
                     nt.SyncScaleX = false; nt.SyncScaleY = false; nt.SyncScaleZ = false;
                     go.AddComponent<Zombie>();
+                });
+
+            if (force || !AssetDatabase.LoadAssetAtPath<GameObject>(PickupPath))
+                Save(PickupPath, go =>
+                {
+                    go.AddComponent<NetworkObject>();   // yerdeki esya hareket etmez: NetworkTransform gerekmez
+                    go.AddComponent<Pickup>();
                 });
         }
 

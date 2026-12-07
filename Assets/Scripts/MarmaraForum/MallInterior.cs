@@ -256,6 +256,13 @@ namespace MarmaraForum
             Color signCol = BrandCol.TryGetValue(name ?? "", out var bc) ? bc : Color.HSVToRGB(Mathf.Abs((name ?? "").GetHashCode() % 1000) / 1000f, 0.55f, 0.95f);
             bool closed = type == "service" || type == "parking";
 
+            // ganimet noktalari (Asama 6): kapali servis/otopark odalari haric, buyuk magazalarda iki nokta
+            if (!closed)
+            {
+                LootSpots.Add(P(x0 + w * 0.38f, 0.1f, (z0 + z1) / 2), type);
+                if (w * dpt > 150f) LootSpots.Add(P(x0 + w * 0.68f, 0.1f, z0 + dpt * 0.35f), type);
+            }
+
             // floor finish
             B.Box(stat, P((x0 + x1) / 2, 0.005f, (z0 + z1) / 2), new Vector3(w - 0.3f, 0.012f, dpt - 0.3f), IFloorMat(type), false, null, "ShopFloor", false);
 

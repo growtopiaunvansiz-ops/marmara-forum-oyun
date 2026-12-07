@@ -320,6 +320,8 @@ namespace MarmaraForum
             foreach (int side in new[] { -1, 1 })
                 B.Sphere(Hd, new Vector3(side * earX, 0.12f, -0.005f), new Vector3(0.025f, 0.055f, 0.04f), skin, false, "Ear");
             bool beanie = !string.IsNullOrEmpty(st.hat);
+            // fotograftan uretilen kafada sac zaten var (sekil + doku): ilkel sac parcalarini ekleme
+            bool photoHair = realFace && FaceMesh.HasHair(st.face);
             if (beanie)
             {
                 // orme bere: kafanin ustunu orten kubbe + alnin ustunde katlanmis kenar; sacin sadece arkasi/yanlari gorunur
@@ -327,16 +329,19 @@ namespace MarmaraForum
                 B.Sphere(Hd, new Vector3(0, 0.215f, -0.008f), new Vector3(0.2f, 0.17f, 0.218f), knit, false, "Beanie");
                 B.Sphere(Hd, new Vector3(0, 0.178f, 0.0f), new Vector3(0.205f, 0.06f, 0.218f), knit, false, "BeanieCuff");
             }
-            else
+            else if (!photoHair)
             {
             // thick, voluminous, swept-back hair with a slight off-centre part, partly over the ears
             B.Sphere(Hd, new Vector3(0, 0.215f, -0.015f), new Vector3(0.2f, 0.12f, 0.235f), hair, false, "HairTop");
             B.Sphere(Hd, new Vector3(0.0f, 0.245f, 0.03f), new Vector3(0.17f, 0.08f, 0.17f), hair, false, "HairVolume");
             }
+            if (!photoHair)
+            {
             B.Sphere(Hd, new Vector3(0, 0.15f, -0.065f), new Vector3(0.19f, 0.2f, 0.12f), hair, false, "HairBack");
             foreach (int side in new[] { -1, 1 })
                 B.Sphere(Hd, new Vector3(side * 0.088f, 0.165f, -0.02f), new Vector3(0.035f, 0.1f, 0.13f), hair, false, "HairSide");
-            if (!beanie) B.Box(Hd, new Vector3(0.025f, 0.272f, 0.03f), new Vector3(0.006f, 0.01f, 0.12f), skin, false, null, "Part", false);
+            }
+            if (!beanie && !photoHair) B.Box(Hd, new Vector3(0.025f, 0.272f, 0.03f), new Vector3(0.006f, 0.01f, 0.12f), skin, false, null, "Part", false);
             if (st.longHair)
             {
                 // long hair falling past the shoulders at the back and framing the face
@@ -380,9 +385,13 @@ namespace MarmaraForum
     {
         static readonly System.Collections.Generic.Dictionary<string, Mesh> meshes = new System.Collections.Generic.Dictionary<string, Mesh>();
         static readonly System.Collections.Generic.Dictionary<string, Material> mats = new System.Collections.Generic.Dictionary<string, Material>();
+        static readonly System.Collections.Generic.HashSet<string> withHair = new System.Collections.Generic.HashSet<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { meshes.Clear(); mats.Clear(); }
+        static void ResetStatics() { meshes.Clear(); mats.Clear(); withHair.Clear(); }
+
+        /// <summary>Fotograf kafasi sacini da iceriyor mu (.txt icinde "h 1" satiri)?</summary>
+        public static bool HasHair(string name) { return Get(name) && withHair.Contains(name); }
 
         public static Mesh Get(string name)
         {
@@ -397,6 +406,7 @@ namespace MarmaraForum
             foreach (var line in txt.text.Split((char)10))
             {
                 var p = line.Trim().Split(' ');
+                if (p.Length == 2 && p[0] == "h" && p[1] == "1") { withHair.Add(name); continue; }
                 if (p.Length < 3) continue;
                 if (p[0] == "v") v.Add(new Vector3(float.Parse(p[1], inv), float.Parse(p[2], inv), float.Parse(p[3], inv)));
                 else if (p[0] == "t") uv.Add(new Vector2(float.Parse(p[1], inv), float.Parse(p[2], inv)));
@@ -432,7 +442,8 @@ namespace MarmaraForum
         bool lastThird = true;
         float phase, deadT;
         Vector3 lastPos;
-        Transform bat;
+        Transform held;
+        ItemId heldId = (ItemId)255;
 
         public static int Selected
         {
@@ -459,14 +470,7 @@ namespace MarmaraForum
         {
             var pc = PlayerController.Instance;
             if (rig == null || (!remote && !pc)) return;
-            if (!bat)
-            {
-                // elde beyzbol sopasi (Asama 5); renderer listesi yenilenir ki 1. sahista sopa da gizlensin
-                bat = BatModel.AttachToHand(rig.armR);
-                rends = GetComponentsInChildren<Renderer>();
-                lastThird = !lastThird;
-            }
-            bool show = remote || pc.ThirdPerson || PlayerController.InMenu;
+            bool show = remote || pc.ThirdPerson || pc.LookingBack || PlayerController.InMenu;
             if (show != lastThird)
             {
                 lastThird = show;
@@ -491,6 +495,43 @@ namespace MarmaraForum
             var np = remote ? remote : NetPlayer.Local;
             if (!np) return;
 
+            // eldeki esya (Asama 6): degisince modeli yeniden tak; renderer listesi yenilenir ki 1. sahista o da gizlensin
+            var id = np.HeldItem;
+            if (id != heldId)
+            {
+                heldId = id;
+                if (held) Destroy(held.gameObject);
+                held = null;
+                if (id == ItemId.Bat) held = BatModel.AttachToHand(rig.armR);
+                else if (id == ItemId.Pistol || id == ItemId.Shotgun)
+                {
+                    held = ItemModels.Gun(id, rig.armR);
+                    held.localPosition = new Vector3(0, -0.62f, 0.02f);
+                    held.localRotation = Quaternion.Euler(90f, 0, 0);   // namlu kolun uzandigi yone
+                }
+                else if (id != ItemId.None)
+                {
+                    held = ItemModels.World(id, rig.armR);
+                    held.localPosition = new Vector3(0, -0.66f, 0.04f);
+                    held.localScale = Vector3.one * 0.8f;
+                }
+                rends = GetComponentsInChildren<Renderer>();
+                lastThird = !lastThird;
+            }
+
+            bool gun = id == ItemId.Pistol || id == ItemId.Shotgun;
+            if (gun)
+            {
+                // nisan: sag kol one uzanir, bakis acisini izler; ateste geri teper. Pompalida sol el namluyu destekler.
+                float aim = -88f + Mathf.Clamp(headPitch, -60f, 60f) * 0.9f;
+                float rk = (Time.time - np.LastShot) / 0.25f; float kick = rk < 1f ? (1f - rk) * 12f : 0f;
+                bool reloading = remote ? false : Time.time < np.ReloadUntil;
+                rig.armR.localRotation = Quaternion.Euler(reloading ? -45f : aim - kick, 0, 4f);
+                if (id == ItemId.Shotgun) rig.armL.localRotation = Quaternion.Euler(aim + 6f - kick, 0, -32f);
+            }
+            else
+            {
+
             // sag kol sopayi tutar; sol tiklamada: geri kaldir -> one-asagi savur -> geri don
             float t = (Time.time - np.LastSwing) / 0.5f;
             float ax = -20f + sw * 0.25f, az = 6f;
@@ -501,6 +542,7 @@ namespace MarmaraForum
                 else { float k = (t - 0.6f) / 0.4f; ax = Mathf.Lerp(-35f, -20f, k); az = Mathf.Lerp(-25f, 6f, k); }
             }
             rig.armR.localRotation = Quaternion.Euler(ax, 0, az);
+            }
 
             // olum: karakter geriye devrilip yerde yatar (herkes gorur)
             deadT = Mathf.MoveTowards(deadT, np.IsDead ? 1f : 0f, Time.deltaTime * (np.IsDead ? 1.8f : 10f));

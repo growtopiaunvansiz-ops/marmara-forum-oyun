@@ -45,6 +45,7 @@ namespace MarmaraForum
 
         void CombatSpawn()
         {
+            InventorySpawn();
             health.OnValueChanged += (oldV, newV) => { if (newV < oldV) LastHurt = Time.time; };
             swings.OnValueChanged += (_, __) => { if (!IsOwner) LastSwing = Time.time; };
             dead.OnValueChanged += (_, isDead) => OnDeadChanged(isDead);
@@ -52,6 +53,7 @@ namespace MarmaraForum
             {
                 Local = this;
                 new GameObject("CombatHUD").AddComponent<CombatHUD>();
+                new GameObject("InventoryHUD").AddComponent<InventoryHUD>();
                 FirstPersonBat.Ensure();
             }
         }
@@ -80,18 +82,21 @@ namespace MarmaraForum
                 return;
             }
 
+            if (PlayerController.InMenu) { lockedSince = -1f; return; }
             // imleci kilitleyen ilk tiklama vurus sayilmasin
-            if (!pc.Locked || PlayerController.InMenu) { lockedSince = -1f; return; }
-            if (lockedSince < 0f) lockedSince = Time.time;
-            var ms = Mouse.current;
-            if (ms == null || !ms.leftButton.wasPressedThisFrame || Time.time - lockedSince < 0.15f) return;
-            if (Time.time < localNextSwing) return;
+            if (!pc.Locked) lockedSince = -1f;
+            else if (lockedSince < 0f) lockedSince = Time.time;
+            InventoryInput(pc);   // tum tuslar ve sol tik: NetPlayer.Inventory.cs
+        }
 
+        /// <summary>Yakin dovus: elde sopa varsa sopa, yoksa yumruk.</summary>
+        void TrySwing(Vector3 fwd)
+        {
+            if (Time.time < localNextSwing) return;
             localNextSwing = Time.time + SwingCooldown;
             LastSwing = Time.time;
             swings.Value++;
-            var cam = Camera.main;
-            SwingRpc(cam ? cam.transform.forward : transform.forward);
+            SwingRpc(fwd);
         }
 
         // =================================================================== sunucu
@@ -102,6 +107,9 @@ namespace MarmaraForum
             if (IsDead || Time.time < serverNextSwing - 0.1f) return;   // hile/spam korumasi (kucuk ag payi)
             serverNextSwing = Time.time + SwingCooldown;
 
+            // elde sopa: 34 hasar, 2.3 m; bos el (yumruk): 10 hasar, 1.7 m
+            bool bat = HeldItem == ItemId.Bat;
+            int dmg = bat ? BatDamage : 10; float range = bat ? BatRange : 1.7f;
             Vector3 flat = new Vector3(lookDir.x, 0, lookDir.z);
             if (flat.sqrMagnitude < 1e-4f) flat = transform.forward;
             flat.Normalize();
@@ -116,12 +124,12 @@ namespace MarmaraForum
                 if (Mathf.Abs(to.y) > 1.6f) continue;
                 to.y = 0;
                 float d = to.magnitude;
-                if (d > BatRange || (d > 0.4f && Vector3.Angle(flat, to) > BatAngle)) continue;
+                if (d > range || (d > 0.4f && Vector3.Angle(flat, to) > BatAngle)) continue;
                 if (d < d1) { second = first; d2 = d1; first = z; d1 = d; }
                 else if (d < d2) { second = z; d2 = d; }
             }
-            if (first) first.ServerHit(BatDamage, this);
-            if (second) second.ServerHit(BatDamage, this);
+            if (first) first.ServerHit(dmg, this);
+            if (second && bat) second.ServerHit(dmg, this);   // yumruk tek kisiye
         }
 
         /// <summary>(Sunucu) Oyuncuya hasar verir; can biterse oyuncu olur.</summary>
@@ -130,7 +138,7 @@ namespace MarmaraForum
             if (!IsServer || IsDead || amount <= 0) return;
             int h = Mathf.Max(0, health.Value - amount);
             health.Value = h;
-            if (h == 0) dead.Value = true;
+            if (h == 0) { dead.Value = true; ServerDropAllAsBag(); }
         }
 
         [Rpc(SendTo.Server)]
@@ -139,6 +147,7 @@ namespace MarmaraForum
             if (!IsDead) return;
             health.Value = MaxHealth;
             dead.Value = false;
+            GiveStarter();   // canta yerde kaldi; yeni bir sopayla basla
         }
 
         // =================================================================== olum / dogma (herkes)

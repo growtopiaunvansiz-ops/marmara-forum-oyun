@@ -35,14 +35,16 @@ namespace MarmaraForum
     }
 
     /// <summary>
-    /// Birinci sahis gorunumde ekranin sag altinda gorunen sopa (karakter modeli bu gorunumde gizli oldugu icin).
-    /// Sol tiklamada yukaridan asagi-sola savrulur. Sadece bu bilgisayarin oyuncusu icin; aga bir sey gondermez.
+    /// Birinci sahis gorunumde ekranin sag altinda gorunen eldeki esya (karakter modeli bu gorunumde gizli).
+    /// Sopa: sol tiklamada savrulur. Silah: nisan alir, ateste geri teper, sarjor degisirken asagi iner.
+    /// Diger esyalar (yiyecek, ilk yardim...) elde tutulur. Sadece bu bilgisayarin oyuncusu icin; aga bir sey gondermez.
     /// </summary>
     public class FirstPersonBat : MonoBehaviour
     {
         static FirstPersonBat instance;
-        Transform pivot, bat;
-        Renderer[] rends;
+        Transform pivot, model;
+        Renderer[] rends = new Renderer[0];
+        ItemId shown = (ItemId)255;
 
         public static void Ensure()
         {
@@ -50,7 +52,7 @@ namespace MarmaraForum
             var pc = PlayerController.Instance;
             var cam = pc ? pc.GetComponentInChildren<Camera>() : null;
             if (!cam) return;
-            instance = new GameObject("FirstPersonBat").AddComponent<FirstPersonBat>();
+            instance = new GameObject("FirstPersonItem").AddComponent<FirstPersonBat>();
             instance.transform.SetParent(cam.transform, false);
         }
 
@@ -58,9 +60,17 @@ namespace MarmaraForum
         {
             pivot = new GameObject("Pivot").transform;
             pivot.SetParent(transform, false);
-            bat = BatModel.Build(pivot, "ViewBat", false);
-            bat.localPosition = new Vector3(0, -0.12f, 0);
-            rends = GetComponentsInChildren<Renderer>();
+        }
+
+        void Rebuild(ItemId id)
+        {
+            shown = id;
+            if (model) Destroy(model.gameObject);
+            model = null;
+            if (id == ItemId.Bat) { model = BatModel.Build(pivot, "ViewBat", false); model.localPosition = new Vector3(0, -0.12f, 0); }
+            else if (id == ItemId.Pistol || id == ItemId.Shotgun) model = ItemModels.Gun(id, pivot, false);
+            else if (id != ItemId.None) { model = ItemModels.World(id, pivot); model.localScale = Vector3.one * 0.8f; }
+            rends = model ? model.GetComponentsInChildren<Renderer>() : new Renderer[0];
             foreach (var r in rends) r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
@@ -68,16 +78,38 @@ namespace MarmaraForum
         {
             var pc = PlayerController.Instance;
             var np = NetPlayer.Local;
-            bool show = pc && np && !pc.ThirdPerson && !PlayerController.InMenu && !np.IsDead;
-            foreach (var r in rends) r.enabled = show;
-            if (!show) return;
+            if (!pivot) return;
+            bool show = pc && np && !pc.ThirdPerson && !pc.LookingBack && !PlayerController.InMenu && !np.IsDead;
+            var id = np ? np.HeldItem : ItemId.None;
+            if (id != shown) Rebuild(id);
+            foreach (var r in rends) if (r) r.enabled = show;
+            if (!show || !model) return;
 
+            float bob = Mathf.Sin(Time.time * 7f) * Mathf.Clamp01(np.Speed / 5f) * 0.012f;
+            Vector3 pos, rot;
+            if (id == ItemId.Bat) BatPose(np, out pos, out rot);
+            else if (id == ItemId.Pistol || id == ItemId.Shotgun)
+            {
+                bool sg = id == ItemId.Shotgun;
+                pos = sg ? new Vector3(0.2f, -0.2f, 0.32f) : new Vector3(0.2f, -0.17f, 0.36f);
+                rot = new Vector3(0, -2f, 0);
+                float k = (Time.time - np.LastShot) / (sg ? 0.35f : 0.18f);           // geri tepme
+                if (k < 1f) { float e = 1f - k; pos += new Vector3(0, 0.02f, -(sg ? 0.09f : 0.05f)) * e; rot += new Vector3(-(sg ? 14f : 9f) * e, 0, 0); }
+                if (Time.time < np.ReloadUntil) { pos += new Vector3(0, -0.12f, -0.05f); rot += new Vector3(30f, 0, 20f); }   // sarjor degisiyor
+            }
+            else { pos = new Vector3(0.24f, -0.24f, 0.45f); rot = new Vector3(10f, -20f, 0); }
+            pivot.localPosition = pos + new Vector3(bob * 0.5f, bob, 0);
+            pivot.localRotation = Quaternion.Euler(rot);
+        }
+
+        static void BatPose(NetPlayer np, out Vector3 pos, out Vector3 rot)
+        {
             // dinlenme: sag altta, sopa omuza yaslanmis gibi yukari-geri
             Vector3 restPos = new Vector3(0.32f, -0.30f, 0.42f);
             Vector3 restRot = new Vector3(-25f, -10f, -20f);
             // vurus: once biraz geri (0-25%), sonra hizla one-asagi-sola (25-60%), sonra geri donus
             float t = (Time.time - np.LastSwing) / 0.5f;
-            Vector3 pos = restPos, rot = restRot;
+            pos = restPos; rot = restRot;
             if (t < 1f)
             {
                 Vector3 backPos = new Vector3(0.38f, -0.18f, 0.32f), backRot = new Vector3(-55f, -5f, -35f);
@@ -86,10 +118,6 @@ namespace MarmaraForum
                 else if (t < 0.6f) { float k = Smooth((t - 0.25f) / 0.35f); pos = Vector3.Lerp(backPos, hitPos, k); rot = Vector3.Lerp(backRot, hitRot, k); }
                 else { float k = Smooth((t - 0.6f) / 0.4f); pos = Vector3.Lerp(hitPos, restPos, k); rot = Vector3.Lerp(hitRot, restRot, k); }
             }
-            // yururken hafif sallanma
-            float bob = Mathf.Sin(Time.time * 7f) * Mathf.Clamp01(np.Speed / 5f) * 0.012f;
-            pivot.localPosition = pos + new Vector3(bob * 0.5f, bob, 0);
-            pivot.localRotation = Quaternion.Euler(rot);
         }
 
         static float Smooth(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }

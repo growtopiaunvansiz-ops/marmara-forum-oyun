@@ -21,6 +21,7 @@ namespace MarmaraForum
         public const ushort Port = 7777;
         const string PlayerPrefabPath = "Network/NetPlayer";   // Assets/Resources/Network/NetPlayer.prefab (editor otomatik olusturur)
         const string ZombiePrefabPath = "Network/Zombie";      // Assets/Resources/Network/Zombie.prefab
+        const string PickupPrefabPath = "Network/Pickup";      // Assets/Resources/Network/Pickup.prefab (yerdeki esya)
 
         public static NetGame Instance { get; private set; }
         public static NetworkManager NM => NetworkManager.Singleton;
@@ -74,6 +75,14 @@ namespace MarmaraForum
                 ZombieDirector.Prefab = zombie;
             }
 
+            var pickup = Resources.Load<GameObject>(PickupPrefabPath);
+            if (!pickup) Debug.LogError("NetGame: Resources/" + PickupPrefabPath + " bulunamadi. Unity menusunden 'Marmara Forum > Ag Prefablarini Olustur' calistirin.");
+            else
+            {
+                if (!nm.NetworkConfig.Prefabs.Contains(pickup)) nm.AddNetworkPrefab(pickup);
+                LootDirector.Prefab = pickup;
+            }
+
             nm.ConnectionApprovalCallback = Approve;
             nm.OnClientConnectedCallback += OnClientConnected;
             nm.OnClientDisconnectCallback += OnClientDisconnected;
@@ -86,7 +95,7 @@ namespace MarmaraForum
         {
             transport.SetConnectionData("127.0.0.1", Port, "0.0.0.0");   // her ag kartindan baglantiyi dinle
             bool ok = NM.StartHost();
-            if (ok) ZombieDirector.StartServer();   // yapay zeka sadece sunucuda calisir
+            if (ok) { ZombieDirector.StartServer(); LootDirector.StartServer(); }   // yapay zeka ve ganimet sadece sunucuda
             return ok;
         }
 
@@ -102,6 +111,7 @@ namespace MarmaraForum
         {
             if (Online) NM.Shutdown();
             ZombieDirector.Stop();
+            LootDirector.Stop();
             wasConnected = false;
             Disconnected?.Invoke("");
         }

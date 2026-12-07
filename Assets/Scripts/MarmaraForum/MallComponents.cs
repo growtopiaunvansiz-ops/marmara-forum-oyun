@@ -22,6 +22,10 @@ namespace MarmaraForum
         float pitch, yaw, verticalVel, bobT;
         public bool Locked => Cursor.lockState == CursorLockMode.Locked;
         public bool ThirdPerson { get; private set; } = false;
+        /// <summary>C basili: kamera karakterin onune gecip yuzune bakar (arkaya bakma / ozcekim).</summary>
+        public bool LookingBack { get; private set; }
+        /// <summary>Envanter gibi bir ekran acik: imlec serbest, tiklama imleci kilitlemez, hareket yok.</summary>
+        public static bool UIOpen;
         public float Pitch => pitch;
         float camDist = 3.2f;
         /// <summary>Oldu (NetPlayer can sistemi ayarlar): hareket yok, kamera yere yatar.</summary>
@@ -103,7 +107,7 @@ namespace MarmaraForum
 
             if (!Locked)
             {
-                if (ms != null && ms.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+                if (!UIOpen && ms != null && ms.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             }
             else if (kb.escapeKey.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
 
@@ -139,7 +143,7 @@ namespace MarmaraForum
             Vector3 push = Escalator.GetPush(transform.position);
             cc.Move((move + push + Vector3.up * verticalVel) * Mathf.Min(dt, 0.05f));
 
-            if (kb.rKey.wasPressedThisFrame) Respawn();
+            // R artik sarjor degistirme (Asama 6); "girise don" isinlanmasi hayatta kalma oyununda hile olacagi icin kaldirildi
             if (kb.vKey.wasPressedThisFrame) ThirdPerson = !ThirdPerson;
             if (transform.position.y < -20) Respawn();
 
@@ -163,6 +167,19 @@ namespace MarmaraForum
                     d = Mathf.Max(0.5f, hit.distance - 0.05f);
                 cam.position = pivot + dir * d;
                 cam.rotation = rot;
+            }
+
+            // C basili tutulunca: kamera karakterin onunde, yuzune bakar (1. ve 3. sahista calisir)
+            LookingBack = Locked && kb.cKey.isPressed;
+            if (LookingBack)
+            {
+                Vector3 face = transform.position + Vector3.up * 1.62f;
+                Vector3 fwd = Quaternion.Euler(Mathf.Clamp(-pitch * 0.3f, -20f, 20f), yaw, 0) * Vector3.forward;
+                float d = 1.6f;
+                if (Physics.SphereCast(face, 0.15f, fwd, out var hit, d, ~0, QueryTriggerInteraction.Ignore))
+                    d = Mathf.Max(0.45f, hit.distance - 0.05f);
+                cam.position = face + fwd * d + Vector3.up * 0.05f;
+                cam.rotation = Quaternion.LookRotation(face - cam.position);
             }
         }
     }
@@ -623,7 +640,7 @@ namespace MarmaraForum
 
             loc = MakeText("Location", new Vector2(0, 1), new Vector2(20, -20), new Vector2(560, 60), 30, TextAnchor.UpperLeft, true);
             help = MakeText("Help", new Vector2(0, 0), new Vector2(20, 20), new Vector2(1200, 40), 20, TextAnchor.LowerLeft, false);
-            help.text = "WASD / Oklar: yürü   •   Fare: bak   •   Shift: koş   •   Space: zıpla   •   R: girişe dön   •   V: 1./3. şahıs kamera   •   ESC: imleci serbest bırak";
+            help.text = "WASD: yürü  •  Shift: koş  •  Space: zıpla  •  Sol tık: kullan/vur/ateş  •  E: al  •  G: at  •  R: şarjör  •  1-5: yuva  •  TAB: envanter  •  V: kamera  •  C: arkaya bak  •  ESC: imleç";
             center = MakeText("Center", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 200), 40, TextAnchor.MiddleCenter, true);
             center.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 

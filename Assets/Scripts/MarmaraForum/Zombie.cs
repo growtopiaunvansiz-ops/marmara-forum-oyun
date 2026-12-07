@@ -51,6 +51,7 @@ namespace MarmaraForum
 
         // ---- gorunus / animasyon (her bilgisayarda)
         CharacterBuilder.Rig rig;
+        CapsuleCollider body;
         Vector3 lastPos;
         float phase, attackT = 10f, hurtT = 10f, deadT;
         State lastState;
@@ -67,6 +68,11 @@ namespace MarmaraForum
             BuildAvatar();
             lastPos = transform.position;
             hp.OnValueChanged += (oldV, newV) => { if (newV < oldV) hurtT = 0f; };
+            // kursunlarin carpabilmesi ve oyuncunun zombinin icinden gecmemesi icin govde carpisma kapsulu
+            body = gameObject.AddComponent<CapsuleCollider>();
+            body.height = 1.75f; body.radius = 0.3f; body.center = new Vector3(0, 0.88f, 0);
+            body.enabled = !IsDead;
+            state.OnValueChanged += (_, s) => { if (body) body.enabled = (State)s != State.Dead; };
 
             if (IsServer)
             {
@@ -204,6 +210,14 @@ namespace MarmaraForum
                     if (away.sqrMagnitude > 1e-4f) agent.Move(away.normalized * 0.45f);   // geri sekme
                 }
             }
+            nextThink = 0f;
+        }
+
+        /// <summary>(Sunucu) Silah sesi vb.: hedefi yoksa sesin kaynagina yonelir.</summary>
+        public void ServerAlert(NetPlayer p)
+        {
+            if (!IsServer || IsDead || !p || p.IsDead) return;
+            if (!target || Flat(target.transform.position - transform.position) > Flat(p.transform.position - transform.position) + 5f) target = p;
             nextThink = 0f;
         }
 

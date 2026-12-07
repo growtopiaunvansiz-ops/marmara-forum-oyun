@@ -1055,6 +1055,7 @@ namespace MarmaraForum
             g.SetParent(parent, false);
             g.localPosition = pos;
             g.localRotation = Quaternion.Euler(0, yaw, 0);
+            LootSpots.Add(g.position + g.right * 1.5f + Vector3.up * 0.1f, "car");   // terk edilmis arabanin yaninda ganimet
             B.Box(g, new Vector3(0, 0.62f, 0), new Vector3(1.8f, 0.62f, 4.2f), B.Lit(col, 0.75f, 0.5f), collider, null, "Body");
             B.Box(g, new Vector3(0, 1.17f, -0.2f), new Vector3(1.6f, 0.52f, 2.2f), mCarGlass, false, null, "Cabin");
             B.Box(g, new Vector3(0, 1.44f, -0.2f), new Vector3(1.5f, 0.04f, 2.0f), B.Lit(col, 0.75f, 0.5f), false, null, "RoofTop");
@@ -1845,6 +1846,7 @@ namespace MarmaraForum
                 float yaw = Rnd(0f, 360f);
                 var bench = new GameObject("ParkBench").transform;
                 bench.SetParent(stat, false); bench.position = new Vector3(x, 0, z); bench.rotation = Quaternion.Euler(0, yaw, 0);
+                LootSpots.Add(bench.position + bench.rotation * new Vector3(0, 0.1f, 0.9f), "park");
                 B.Box(bench, new Vector3(0, 0.45f, 0), new Vector3(1.9f, 0.06f, 0.48f), wood, true, null, "BenchSeat");
                 B.Box(bench, new Vector3(0, 0.8f, -0.24f), new Vector3(1.9f, 0.4f, 0.05f), wood, false, Quaternion.Euler(-10f, 0, 0), "BenchBack");
                 foreach (float sx in new[] { -0.85f, 0.85f })
