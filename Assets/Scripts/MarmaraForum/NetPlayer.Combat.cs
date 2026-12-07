@@ -87,6 +87,7 @@ namespace MarmaraForum
             }
 
             if (PlayerController.InMenu) { lockedSince = -1f; SetBuilding(false); return; }
+            CarHitCheck(pc);
             // imleci kilitleyen ilk tiklama vurus sayilmasin
             if (!pc.Locked) lockedSince = -1f;
             else if (lockedSince < 0f) lockedSince = Time.time;
@@ -102,6 +103,27 @@ namespace MarmaraForum
             swings.Value++;
             SwingRpc(fwd);
         }
+
+        /// <summary>Son olum bir araba carpmasiyla mi oldu? (olum ekraninda neden yazilir)</summary>
+        public bool KilledByCar { get; private set; }
+
+        /// <summary>(Sahip) Hareket eden bir arac govdemize girdiyse: aninda olum. Arabalar her bilgisayarda yerel
+        /// surulur, bu yuzden kontrolu oyuncunun kendisi yapar ve sunucuya bildirir (hile yapan sadece kendini oldurur).</summary>
+        void CarHitCheck(PlayerController pc)
+        {
+            if (KilledByCar) return;   // carpma zaten bildirildi, olum gelene kadar tekrar gonderme
+            Vector3 p = pc.transform.position + Vector3.up * 0.9f;
+            foreach (var v in RoadVehicle.All)
+                if (v && v.Speed > 2f && v.Hits(p, 0.3f) && !(v is RouteBus rb && rb.Inside(p)))   // otobusun icindeyken ezilmezsin
+                {
+                    KilledByCar = true;
+                    HitByCarRpc();
+                    return;
+                }
+        }
+
+        [Rpc(SendTo.Server)]
+        void HitByCarRpc() => ServerDamage(MaxHealth * 10);
 
         // =================================================================== sunucu
 
@@ -164,7 +186,7 @@ namespace MarmaraForum
             if (!pc) return;
             pc.Dead = isDead;
             if (isDead) RespawnAt = Time.time + RespawnDelay;
-            else pc.Respawn();   // baslangic noktasinda, can dolu
+            else { pc.Respawn(); KilledByCar = false; }   // baslangic noktasinda, can dolu
         }
     }
 }

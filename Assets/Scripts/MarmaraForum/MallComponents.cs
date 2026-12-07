@@ -13,6 +13,12 @@ namespace MarmaraForum
         public static PlayerController Instance;
         public static bool InMenu;
         float menuT;
+        /// <summary>Karakter secme sayfasi acik: fareyle karakter dondurulup yakinlastirilabilir.</summary>
+        public static bool MenuInspect;
+        /// <summary>Inceleme kamerasinin hedef acisi/uzakligi (menu butonlari da degistirir).</summary>
+        public static float InspYaw, InspPitch = 6f, InspDist = 3.4f;
+        float curYaw, curPitch = 6f, curDist = 3.4f;
+        bool dragging;
         public float walkSpeed = 4.5f, runSpeed = 9f, jumpSpeed = 5.5f, gravity = -20f, mouseSensitivity = 0.1f;
         public Vector3 spawnPos;
         public float spawnYaw;
@@ -51,6 +57,22 @@ namespace MarmaraForum
             Respawn();
         }
 
+        /// <summary>Otobusun icindeysek otobus bu karede ne kadar gittiyse/dondiyse biz de o kadar gideriz (93T'ye binmek).</summary>
+        void RideBus()
+        {
+            foreach (var b in RouteBus.Buses)
+                if (b && b.Carry(transform.position, out var p, out float dy))
+                {
+                    if ((p - transform.position).sqrMagnitude < 1e-8f && Mathf.Abs(dy) < 1e-4f) return;
+                    cc.enabled = false;
+                    transform.position = p;
+                    yaw += dy;
+                    transform.rotation = Quaternion.Euler(0, yaw, 0);
+                    cc.enabled = true;
+                    return;
+                }
+        }
+
         /// <summary>Moves the player instantly (used by the mall doors).</summary>
         public void Teleport(Vector3 pos, float yawDeg)
         {
@@ -75,6 +97,7 @@ namespace MarmaraForum
             var kb = Keyboard.current; var ms = Mouse.current;
             if (kb == null) return;
             float dt = Time.deltaTime;
+            RideBus();
 
             if (InMenu)
             {
@@ -82,11 +105,32 @@ namespace MarmaraForum
                 verticalVel = cc.isGrounded ? -1f : verticalVel + gravity * dt;
                 cc.Move(Vector3.up * verticalVel * Mathf.Min(dt, 0.05f));
                 transform.rotation = Quaternion.Euler(0, yaw, 0);
-                menuT += dt;
+                // inceleme (karakter secme sayfasi): sag tarafta surukle = dondur, tekerlek = yakinlastir
+                if (MenuInspect && ms != null)
+                {
+                    bool overUI = UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+                    if (ms.leftButton.wasPressedThisFrame) dragging = !overUI;
+                    if (!ms.leftButton.isPressed) dragging = false;
+                    if (dragging)
+                    {
+                        Vector2 d = ms.delta.ReadValue();
+                        InspYaw += d.x * 0.35f;
+                        InspPitch = Mathf.Clamp(InspPitch - d.y * 0.2f, -15f, 45f);
+                    }
+                    float wheel = ms.scroll.ReadValue().y;
+                    if (!overUI && Mathf.Abs(wheel) > 0.01f)
+                        InspDist = Mathf.Clamp(InspDist * (wheel > 0 ? 0.85f : 1f / 0.85f), 0.55f, 4.5f);
+                }
+                else { dragging = false; InspYaw = 0f; InspPitch = 6f; InspDist = 3.4f; menuT += dt; }   // menude yavas salinim
+
+                float k = 1f - Mathf.Exp(-10f * dt);   // yumusak gecis
+                curYaw = Mathf.Lerp(curYaw, InspYaw, k); curPitch = Mathf.Lerp(curPitch, InspPitch, k); curDist = Mathf.Lerp(curDist, InspDist, k);
                 float orbit = Mathf.Sin(menuT * 0.35f) * 18f;
-                var look = Quaternion.Euler(6f, yaw + 180f + orbit, 0);
-                Vector3 target = transform.position + Vector3.up * 1.05f;
-                cam.position = target - look * Vector3.forward * 3.4f - look * Vector3.right * 0.9f;
+                var look = Quaternion.Euler(curPitch, yaw + 180f + orbit + curYaw, 0);
+                // yaklastikca odak gogusten yuze cikar; karakter sag bolmede kalsin diye kaydirma mesafeyle kuculur
+                float zoom = Mathf.InverseLerp(3.4f, 0.7f, curDist);
+                Vector3 target = transform.position + Vector3.up * Mathf.Lerp(1.05f, 1.62f, zoom);
+                cam.position = target - look * Vector3.forward * curDist - look * Vector3.right * (0.9f * curDist / 3.4f);
                 cam.rotation = look;
                 wasLocked = false;
                 return;
@@ -246,7 +290,7 @@ namespace MarmaraForum
             if (!fade)
             {
                 var go = new GameObject("Fade", typeof(Canvas), typeof(Image));
-                var cv = go.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 500;
+                var cv = go.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.pixelPerfect = true; cv.sortingOrder = 500;
                 fade = go.GetComponent<Image>(); fade.raycastTarget = false;
             }
             for (float t = 0; t < 1f; t += Time.deltaTime * 5f) { fade.color = new Color(0, 0, 0, t); yield return null; }
@@ -471,13 +515,15 @@ namespace MarmaraForum
         public static Material GreenMat => Make(ref green, GreenOn);
         public static Material PedRedMat => Make(ref pedRed, RedOn);
         public static Material PedGreenMat => Make(ref pedGreen, GreenOn);
+        /// <summary>Verilen ortak saat anindaki arac isigi (0 yesil, 1 sari, 2 kirmizi). Otobus filosu kullanir.</summary>
+        public static int CarStateAt(double clock) { float t = (float)(clock % Cycle); return t < Green ? 0 : t < Green + Amber ? 1 : 2; }
         static void Set(Material m, Color on, bool lit) => m.SetColor("_BaseColor", lit ? on * 1.6f : Color.Lerp(on, Color.black, 0.82f));
 
         void Update()
         {
             // ortak ag saati: tum oyuncular isiklari ayni anda ayni renkte gorur
             double clock = NetGame.Clock;
-            if (Outbreak.Enabled)
+            if (Outbreak.Enabled && !Outbreak.Traffic)
             {
                 // kiyamet: sistem arizada, tum isiklar sonuk, sadece sari yanip soner
                 bool on = clock % 1.2 < 0.6;
@@ -504,8 +550,12 @@ namespace MarmaraForum
         public static readonly List<RoadVehicle> All = new List<RoadVehicle>();
         /// <summary>Crossing centres for traffic going +x (near carriageway) and -x (far carriageway).</summary>
         public static float[] StopsEast = new float[0], StopsWest = new float[0];
-        public float dir = 1, maxSpeed = 12f, halfLen = 2.3f;
+        public float dir = 1, maxSpeed = 12f, halfLen = 2.3f, halfWid = 0.95f;
+        /// <summary>Aracin boyu yerel x ekseninde mi (otobus) yoksa z'de mi (araba)?</summary>
+        public bool longX;
         protected float speed;
+        /// <summary>Anlik hiz (m/s). Carpma kontrolu kullanir: duran arac oldurmez.</summary>
+        public float Speed => speed;
         protected Transform[] wheels;
 
         protected virtual void OnEnable() { All.Add(this); }
@@ -538,18 +588,17 @@ namespace MarmaraForum
                     if (TrafficSignals.CarState == 1 && dist < 6f) continue;   // too close to stop on amber: go
                     if (dist > -0.5f && dist < 45f) target = Mathf.Min(target, Mathf.Max(0f, dist * 0.7f));
                 }
-            // any player (ours or another online player) standing in the lane ahead
-            var pl = PlayerController.Instance;
-            if (pl && PlayerAhead(pl.transform.position, pos)) target = 0;
-            foreach (var np in NetPlayer.All)
-                if (np && !np.IsOwner && PlayerAhead(np.transform.position, pos)) target = 0;
+            // yayalar (oyuncular) icin DURMAZ: yesilde yola cikan ezilir, karsiya isikta gecmek gerekir
             return target;
         }
 
-        bool PlayerAhead(Vector3 player, Vector3 pos)
+        /// <summary>Bu nokta aracin govdesinin icinde mi? (arac x ekseninde gider; kucuk bir pay eklenir)</summary>
+        public bool Hits(Vector3 p, float margin)
         {
-            Vector3 rel = player - pos;
-            return Mathf.Abs(rel.z) < 2.2f && rel.x * dir > 0 && rel.x * dir < halfLen + 12f;
+            Vector3 rel = Quaternion.Inverse(transform.rotation) * (p - transform.position);   // aracin kendi eksenlerinde (donen otobus icin)
+            if (rel.y < -0.5f || rel.y > (longX ? 3.4f : 2.5f)) return false;
+            float along = longX ? rel.x : rel.z, across = longX ? rel.z : rel.x;
+            return Mathf.Abs(along) < halfLen + margin && Mathf.Abs(across) < halfWid + margin;
         }
 
         protected void Drive(float target)
@@ -588,7 +637,7 @@ namespace MarmaraForum
         public float[] stopsWest = new float[0], stopsEast = new float[0];
         float dwell, lastStop = float.NaN;
 
-        void Start() { halfLen = 6f; speed = maxSpeed * 0.5f; FindWheels(); Face(); }
+        void Start() { halfLen = 6f; halfWid = 1.25f; longX = true; speed = maxSpeed * 0.5f; FindWheels(); Face(); }
 
         void Face()
         {
@@ -631,7 +680,7 @@ namespace MarmaraForum
         void Start()
         {
             var cv = gameObject.AddComponent<Canvas>();
-            cv.renderMode = RenderMode.ScreenSpaceOverlay;
+            cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.pixelPerfect = true;
             cv.sortingOrder = 100;
             var scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

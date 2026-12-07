@@ -11,6 +11,10 @@ namespace MarmaraForum
     {
         public static readonly bool Enabled = true;   // readonly (const degil): derleyici "erisilemeyen kod" uyarisi vermesin
 
+        /// <summary>Kiyamette de cadde trafigi akar ve isiklar calisir. Arabalar yayalar icin durmaz: carpan araba oldurur.
+        /// false yapilirsa eski hal: arabalar terk edilmis durur, isiklar sari yanip soner.</summary>
+        public static readonly bool Traffic = true;
+
         // ---- zombi nufusu (sunucu tarafi, ZombieDirector kullanir)
         /// <summary>Ayni anda dunyadaki en fazla zombi: taban + oyuncu basina ek.</summary>
         public const int ZombiesBase = 18, ZombiesPerPlayer = 6;

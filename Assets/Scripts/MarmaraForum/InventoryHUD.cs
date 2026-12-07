@@ -33,7 +33,7 @@ namespace MarmaraForum
         {
             instance = this;
             var cv = gameObject.AddComponent<Canvas>();
-            cv.renderMode = RenderMode.ScreenSpaceOverlay;
+            cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.pixelPerfect = true;
             cv.sortingOrder = 130;
             var scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

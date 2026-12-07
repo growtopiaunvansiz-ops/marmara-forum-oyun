@@ -63,7 +63,7 @@ namespace MarmaraForum
             }
 
             var cv = gameObject.AddComponent<Canvas>();
-            cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 110;
+            cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.pixelPerfect = true; cv.sortingOrder = 110;
             var scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1600, 900); scaler.matchWidthOrHeight = 0.5f;

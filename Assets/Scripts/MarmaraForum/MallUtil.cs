@@ -252,6 +252,7 @@ namespace MarmaraForum
             go.transform.localRotation = Quaternion.LookRotation(-facing.normalized);
             var canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
+            var scaler = go.AddComponent<UnityEngine.UI.CanvasScaler>();
             var rt = (RectTransform)go.transform;
             rt.sizeDelta = new Vector2(w, h) * 100f;
             rt.localScale = Vector3.one * 0.01f;
@@ -278,6 +279,9 @@ namespace MarmaraForum
             tx.horizontalOverflow = HorizontalWrapMode.Wrap;
             tx.verticalOverflow = VerticalWrapMode.Truncate;
             tx.raycastTarget = false;
+            // kucuk yazilar daha yuksek cozunurlukte cizilsin (yaklasinca bulanik olmasin), ama bir harf ~110 pikseli gecmesin:
+            // cok buyuk harfler ortak yazi tipi dokusunu tasirir ve Unity bazi harfleri dokudan atar (menude "marmara" -> "aaa")
+            scaler.dynamicPixelsPerUnit = Mathf.Clamp(110f / tx.resizeTextMaxSize, 1f, 3f);
             return go;
         }
 

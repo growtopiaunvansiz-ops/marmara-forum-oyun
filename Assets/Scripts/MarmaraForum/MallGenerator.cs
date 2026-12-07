@@ -161,7 +161,9 @@ namespace MarmaraForum
             var data = cam.GetUniversalAdditionalCameraData();
             data.stopNaN = true;   // never let a bad pixel bloom into a white flare
             data.renderPostProcessing = true;
-            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            // kenar yumusatma: SMAA tum goruntuyu (yazilar, dokular) hafifce bulaniklastiriyordu; yerine MSAA (PC_RPAsset, 4x)
+            // sadece nesne kenarlarini yumusatir, dokular ve yazilar keskin kalir
+            data.antialiasing = AntialiasingMode.None;
 
             var pc = p.AddComponent<PlayerController>();
             pc.spawnPos = new Vector3(EX - 26f, 0.4f, SW0 + 2.2f);
@@ -1255,8 +1257,9 @@ namespace MarmaraForum
             // the 93T buses: one starts on the park side heading -x, the other on the mall side heading +x
             foreach (var (bx, bd) in new[] { (XB + 120f, -1f), (EX - 150f, 1f) })
             {
+                if (!Outbreak.Enabled || Outbreak.Traffic) continue;   // trafik akarken 93T Fikret Yuzatli hattinda calisir (BuildBusLine)
                 var bus = CityBus(new Vector3(bx, 0.04f, 0));
-                if (Outbreak.Enabled) { bus.SetPositionAndRotation(new Vector3(bx, 0.04f, bd < 0 ? AV3 - 1.7f : AV0 + 1.7f), Quaternion.Euler(0, bd < 0 ? 0f : 180f, 0)); continue; }   // kiyamet: terk edilmis otobus
+                if (Outbreak.Enabled && !Outbreak.Traffic) { bus.SetPositionAndRotation(new Vector3(bx, 0.04f, bd < 0 ? AV3 - 1.7f : AV0 + 1.7f), Quaternion.Euler(0, bd < 0 ? 0f : 180f, 0)); continue; }   // kiyamet: terk edilmis otobus
                 var bdv = bus.gameObject.AddComponent<BusDriver>();
                 bdv.dir = bd; bdv.maxSpeed = 10f; bdv.laneFar = AV3 - 1.7f; bdv.laneNear = AV0 + 1.7f;
                 bdv.stopsWest = new[] { XB + 14f + 1f };
@@ -1265,12 +1268,14 @@ namespace MarmaraForum
             for (int i = 0; i < 18; i++)
             {
                 bool east = i % 2 == 0;
-                float lane = east ? AV0 + 1.66f + 3.33f * rng.Next(3) : AV2 + 1.66f + 3.33f * rng.Next(3);
+                int li = rng.Next(3);
+                if (!east && (!Outbreak.Enabled || Outbreak.Traffic)) li %= 2;   // park tarafindaki kaldirim seridi 93T'ye ayrildi (otobus yolu)
+                float lane = east ? AV0 + 1.66f + 3.33f * li : AV2 + 1.66f + 3.33f * li;
                 bool taxi = Rnd() < 0.3f;
                 var col = taxi ? new Color(0.98f, 0.78f, 0.05f) : carColors[rng.Next(carColors.Length)];
                 var car = Car(dyn, new Vector3(Rnd(-300f, 300f), 0.04f, lane), east ? 90f : -90f, col, false);
                 if (taxi) B.Box(car, new Vector3(0, 1.55f, -0.2f), new Vector3(0.6f, 0.2f, 0.25f), B.Unlit(new Color(1f, 0.85f, 0.2f)), false, null, "TaxiSign", false);
-                if (Outbreak.Enabled) continue;   // kiyamet: araba yolun ortasinda terk edilmis durur
+                if (Outbreak.Enabled && !Outbreak.Traffic) continue;   // trafik kapaliysa: araba yolun ortasinda terk edilmis durur
                 var ac = car.gameObject.AddComponent<AvenueCar>();
                 ac.dir = east ? 1f : -1f; ac.maxSpeed = Rnd(10f, 15f); ac.crossingX = EX;
             }
@@ -1970,6 +1975,70 @@ namespace MarmaraForum
                     if (Mathf.Abs(x - x74) < 16f || Mathf.Abs(x - xSite) < 16f) continue;
                     Tower(new Vector3(x, 0, zr), Rnd(18f, 23f), Rnd(13f, 16f), 6 + rng.Next(4), blockCols[rng.Next(blockCols.Length)]);
                 }
+            BuildBusLine(cx);
+        }
+
+        /// <summary>
+        /// 93T hatti: Gunes Cd.'nin dogu ucundan baslar, kuzey kaldirimindaki duraktan yolcu alir, Fikret Yuzatli Cd.'ye
+        /// sola doner, asagi inip donus yolundan caddeye katilir ve Marmara Forum'un karsisindaki Cirpici Park duraginda
+        /// yolcu indirir. Caddenin bati ucunda (gorus disinda) hattin basina doner. Iki otobus yarim hat arayla calisir.
+        /// </summary>
+        void BuildBusLine(float cx)
+        {
+            if (Outbreak.Enabled && !Outbreak.Traffic) return;
+            float zw = ZN + 11.75f, xStop = cx + 204f;   // bati yonlu kaldirim seridi, kalkis duragi
+
+            // kalkis duragi: Cirpici Park duragiyla ayni model; BusStop caddenin park kenarina (AV3) gore kurar, z'si kaydirilmis bir kapta kur
+            var holder = new GameObject("BusStopRezidans").transform;
+            holder.SetParent(stat, false);
+            holder.localPosition = new Vector3(0f, 0f, ZN + 14f - AV3);
+            var keep = stat; stat = holder;
+            BusStop(xStop, "İSTANBUL REZİDANS");
+            stat = keep;
+
+            var pts = new List<Vector2> { new Vector2(cx + 258f, zw) };
+            // sola donus: Gunes Cd. -> Fikret Yuzatli Cd.'nin guneye inen (bati) yarisi; yumusak kavisle
+            float Off(float z) => Mathf.Lerp(9f, 4.5f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(SlipCentre.y + 8f, SlipCentre.y + 40f, z)));
+            var corner = CrossPt(zw - CrossN(zw).y * 4.5f, 4.5f);
+            var after = CrossPt(ZN - 24f, 4.5f);
+            Vector2 din = Vector2.left, dout = (after - corner).normalized;
+            float T = 11f * Mathf.Tan(Vector2.Angle(din, dout) * 0.5f * Mathf.Deg2Rad);
+            Vector2 p1 = corner - din * T, p2 = corner + dout * T;
+            for (float k = 0f; k <= 1.001f; k += 0.1f) pts.Add((1 - k) * (1 - k) * p1 + 2 * k * (1 - k) * corner + k * k * p2);
+            // Fikret Yuzatli boyunca asagi; kavsaga yaklasirken donus yoluna (x = XA + 18) kayar
+            for (float z = p2.y - 6f; z > SlipCentre.y + 0.5f; z -= 6f) pts.Add(CrossPt(z, Off(z)));
+            // donus yolu (yay) -> katilma seridi -> caddenin park tarafi kaldirim seridi
+            float rr = CR + SL / 2;
+            for (float a = 0f; a >= -90.01f; a -= 5f) { float r = a * Mathf.Deg2Rad; pts.Add(SlipCentre + rr * new Vector2(Mathf.Cos(r), Mathf.Sin(r))); }
+            float zm = SlipCentre.y - rr, zl = AV3 - 1.7f;
+            for (float x = XA - 6f; x > MX1; x -= 6f) pts.Add(new Vector2(x, zm));
+            for (float x = MX1; x >= MX0 - 0.01f; x -= 3f) pts.Add(new Vector2(x, Mathf.Lerp(zl, zm, Mathf.SmoothStep(0f, 1f, (x - MX0) / (MX1 - MX0)))));
+            pts.Add(new Vector2(-320f, zl));
+            var line = new BusLine(pts);
+
+            var up = holder.gameObject.AddComponent<BusStopPoint>();
+            up.pickup = true; up.waitX = xStop; up.kerbZ = ZN + 14f; up.walkY = 0.15f;
+            up.s = line.Nearest(new Vector3(xStop + 1f, 0f, zw));
+            var downGo = new GameObject("BusStopCirpiciPark").transform;
+            downGo.SetParent(dyn, false);
+            var down = downGo.gameObject.AddComponent<BusStopPoint>();
+            down.pickup = false; down.waitX = XB + 14f; down.kerbZ = AV3; down.walkY = 0.15f;
+            down.s = line.Nearest(new Vector3(XB + 15f, 0f, zl));
+
+            var fleet = dyn.gameObject.AddComponent<BusFleet>();
+            for (int i = 0; i < 2; i++)
+            {
+                var bus = CityBus(Vector3.zero);
+                var rb = bus.gameObject.AddComponent<RouteBus>();
+                rb.line = line; rb.s0 = rb.s = line.Length * 0.5f * i; rb.maxSpeed = 10f;
+                rb.avenueZ = AV3 + 2.5f; rb.stops = new[] { up, down };
+                rb.ResetState();
+                fleet.buses.Add(rb);
+                // sofor + birkac oturan yolcu (sadece gorsel)
+                BusPassenger.SeatIn(bus, new Vector3(-4.72f, -0.15f, -0.7f));
+                foreach (var sp in new[] { new Vector3(-2.33f, -0.15f, -0.95f), new Vector3(0.52f, -0.15f, -0.5f), new Vector3(-1.0f, -0.15f, 0.86f), new Vector3(3.92f, -0.15f, 0.86f) })
+                    if ((i == 0) || sp.z > 0f) BusPassenger.SeatIn(bus, sp);
+            }
         }
 
         /// <summary>Duz catili yuksek konut kulesi (kirmizi catili Apartment'tan farkli): pencere dokulu govde, cati plakasi, cati ustu kabin.</summary>
@@ -2301,51 +2370,94 @@ namespace MarmaraForum
             }
         }
 
-        /// <summary>Octagonal wooden gazebo with a pointed roof, railing and benches inside; open towards `yaw`.</summary>
+        /// <summary>
+        /// Kare ahsap cardak (fotograftaki gibi): acik renk direkler, X caprazli korkuluklar, yesil piramit cati.
+        /// Ortada masa yok; on yuz (yaw yonu, +z) ortadan acik, diger uc kenarin icinde boydan boya bank var.
+        /// </summary>
         void Gazebo(Vector3 c, float yaw)
         {
             parkClear.Add(new Vector3(c.x, c.z, 7f));
-            var wood = B.Lit(new Color(0.55f, 0.34f, 0.18f), 0.3f);
-            var woodLight = B.Lit(new Color(0.78f, 0.6f, 0.4f), 0.3f);
-            var roof = B.Lit(new Color(0.35f, 0.18f, 0.14f), 0.25f);
+            var wood = B.Lit(new Color(0.82f, 0.68f, 0.47f), 0.3f);
+            var woodDark = B.Lit(new Color(0.68f, 0.53f, 0.33f), 0.3f);
+            var roofM = B.Lit(new Color(0.2f, 0.42f, 0.3f), 0.25f);
             var stone = B.Lit(new Color(0.72f, 0.7f, 0.66f), 0.15f);
+            var floorM = B.Lit(new Color(0.6f, 0.58f, 0.55f), 0.15f);
             var g = new GameObject("Gazebo").transform;
             g.SetParent(stat, false); g.position = c; g.rotation = Quaternion.Euler(0, yaw, 0);
-            const float R0 = 3.2f, PH = 2.6f;
-            B.Cyl(g, new Vector3(0, 0.15f, 0), R0 + 0.4f, 0.3f, stone, true, null, "GazeboBase");
-            B.Cyl(g, new Vector3(0, 0.32f, 0), R0 + 0.2f, 0.04f, woodLight, false, null, "GazeboFloor");
+            const float S = 2.6f, PH = 2.5f, Y0 = 0.32f;
+            B.Box(g, new Vector3(0, 0.15f, 0), new Vector3(2 * S + 0.8f, 0.3f, 2 * S + 0.8f), stone, true, null, "GazeboBase");
+            B.Box(g, new Vector3(0, 0.31f, 0), new Vector3(2 * S + 0.2f, 0.03f, 2 * S + 0.2f), floorM, false, null, "GazeboFloor", false);
             // short path from the gazebo step to the park path
             B.Box(g, new Vector3(0, 0.03f, 5.5f), new Vector3(1.8f, 0.06f, 4.6f), B.Lit(new Color(0.78f, 0.74f, 0.66f), 0.1f), false, null, "GazeboPath", false);
-            for (int i = 0; i < 8; i++)
+
+            var corners = new[] { new Vector3(-S, 0, S), new Vector3(S, 0, S), new Vector3(S, 0, -S), new Vector3(-S, 0, -S) };
+            for (int k = 0; k < 4; k++)   // k = 0: on yuz (+z, giris)
             {
-                float a = (i * 45f + 22.5f) * Mathf.Deg2Rad, a2 = ((i + 1) * 45f + 22.5f) * Mathf.Deg2Rad;
-                var p0 = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * R0;
-                var p1 = new Vector3(Mathf.Sin(a2), 0, Mathf.Cos(a2)) * R0;
-                B.Box(g, p0 + Vector3.up * (0.34f + PH / 2), new Vector3(0.18f, PH, 0.18f), wood, true, null, "GazeboPost");
-                var mid = (p0 + p1) / 2; var rot = Quaternion.LookRotation(p1 - p0);
-                float len = (p1 - p0).magnitude;
-                // top beam with a little fretwork, railing + bench on every side but the entrance (+z)
-                B.Box(g, mid + Vector3.up * (0.34f + PH - 0.1f), new Vector3(0.12f, 0.2f, len), wood, false, rot, "GazeboBeam");
-                B.Box(g, mid + Vector3.up * (0.34f + PH - 0.4f), new Vector3(0.04f, 0.3f, len - 0.2f), woodLight, false, rot, "GazeboFret", false);
-                if (i == 7) continue;   // entrance (between posts 7 and 0, facing +z)
-                B.Box(g, mid + Vector3.up * 1.2f, new Vector3(0.08f, 0.08f, len), wood, false, rot, "GazeboRail");
-                for (int k = 1; k < 5; k++)
-                    B.Box(g, Vector3.Lerp(p0, p1, k / 5f) + Vector3.up * 0.77f, new Vector3(0.05f, 0.86f, 0.05f), woodLight, false, null, "Baluster", false);
+                Vector3 a = corners[k], b = corners[(k + 1) % 4], mid = (a + b) / 2;
+                var rot = Quaternion.LookRotation(b - a);
+                float len = (b - a).magnitude;
+                B.Box(g, a + Vector3.up * (Y0 + PH / 2), new Vector3(0.16f, PH, 0.16f), wood, true, null, "GazeboPost");
+                B.Box(g, mid + Vector3.up * (Y0 + PH - 0.08f), new Vector3(0.14f, 0.16f, len + 0.3f), woodDark, false, rot, "GazeboBeam");
+                var stops = k == 0 ? new[] { 0f, 0.36f, 0.64f, 1f } : new[] { 0f, 0.5f, 1f };
+                for (int j = 1; j < stops.Length - 1; j++)
+                    B.Box(g, Vector3.Lerp(a, b, stops[j]) + Vector3.up * (Y0 + PH / 2), new Vector3(0.14f, PH, 0.14f), wood, true, null, "GazeboPost");
+                for (int j = 0; j + 1 < stops.Length; j++)
+                {
+                    if (k == 0 && j == 1) continue;   // giris
+                    GazeboPanel(g, Vector3.Lerp(a, b, stops[j]), Vector3.Lerp(a, b, stops[j + 1]), Y0, wood, woodDark);
+                }
+                if (k == 0) continue;
+                // bank: korkulugun icinde boydan boya, korkuluk sirtlik gorevi gorur
                 var inward = -mid.normalized;
-                B.Box(g, mid + inward * 0.3f + Vector3.up * 0.8f, new Vector3(0.45f, 0.06f, len - 0.3f), woodLight, true, rot, "GazeboBench");
+                B.Box(g, mid + inward * 0.38f + Vector3.up * (Y0 + 0.45f), new Vector3(0.46f, 0.06f, len - 0.7f), wood, true, rot, "GazeboBench");
+                foreach (float t in new[] { 0.2f, 0.5f, 0.8f })
+                    B.Box(g, Vector3.Lerp(a, b, t) + inward * 0.38f + Vector3.up * (Y0 + 0.21f), new Vector3(0.4f, 0.42f, 0.06f), woodDark, false, rot, "BenchLeg", false);
             }
-            // pointed roof: tapering octagonal rings
-            for (int k = 0; k < 7; k++)
+
+            // yesil piramit cati (dis ve ic yuzu ayri: altindan bakinca da gorunsun) + saçak tahtasi + tepe
+            float ry = Y0 + PH, rs = S + 0.5f, rh = 1.5f;
+            var apex = new Vector3(0, ry + rh, 0);
+            var rc = new[] { new Vector3(-rs, ry, rs), new Vector3(rs, ry, rs), new Vector3(rs, ry, -rs), new Vector3(-rs, ry, -rs) };
+            var verts = new List<Vector3>(); var tris = new List<int>();
+            for (int pass = 0; pass < 2; pass++)
+                for (int k = 0; k < 4; k++)
+                {
+                    int i0 = verts.Count;
+                    verts.Add(rc[k]); verts.Add(rc[(k + 1) % 4]); verts.Add(apex);
+                    if (pass == 0) tris.AddRange(new[] { i0, i0 + 1, i0 + 2 }); else tris.AddRange(new[] { i0, i0 + 2, i0 + 1 });
+                }
+            var rm = new Mesh { name = "GazeboRoof" };
+            rm.SetVertices(verts); rm.SetTriangles(tris, 0); rm.RecalculateNormals(); rm.RecalculateBounds();
+            var roofGo = new GameObject("GazeboRoof");
+            roofGo.transform.SetParent(g, false);
+            roofGo.AddComponent<MeshFilter>().sharedMesh = rm;
+            roofGo.AddComponent<MeshRenderer>().sharedMaterial = roofM;
+            for (int k = 0; k < 4; k++)
             {
-                float t = k / 7f, rr = Mathf.Lerp(R0 + 0.9f, 0.35f, t);
-                B.Cyl(g, new Vector3(0, 0.34f + PH + 0.12f + k * 0.28f, 0), rr, 0.3f, roof, false, null, "GazeboRoof");
+                Vector3 a = rc[k], b = rc[(k + 1) % 4];
+                B.Box(g, (a + b) / 2 - Vector3.up * 0.08f, new Vector3(0.06f, 0.18f, (b - a).magnitude), woodDark, false, Quaternion.LookRotation(b - a), "GazeboFascia", false);
             }
-            B.Cyl(g, new Vector3(0, 0.34f + PH + 2.3f, 0), 0.06f, 0.6f, wood, false, null, "Finial");
-            B.Sphere(g, new Vector3(0, 0.34f + PH + 2.65f, 0), Vector3.one * 0.18f, B.Lit(new Color(0.8f, 0.65f, 0.25f), 0.6f, 0.8f), false, "FinialBall");
+            B.Box(g, apex + Vector3.up * 0.12f, new Vector3(0.18f, 0.3f, 0.18f), woodDark, false, null, "Finial", false);
+        }
+
+        /// <summary>Cardak korkulugu: ust ve alt kusak arasinda X caprazi (iki direk arasi).</summary>
+        void GazeboPanel(Transform g, Vector3 p, Vector3 q, float y0, Material wood, Material woodDark)
+        {
+            var rot = Quaternion.LookRotation(q - p);
+            float len = (q - p).magnitude;
+            var mid = (p + q) / 2;
+            B.Box(g, mid + Vector3.up * (y0 + 0.95f), new Vector3(0.09f, 0.09f, len), wood, true, rot, "GazeboRail");
+            B.Box(g, mid + Vector3.up * (y0 + 0.3f), new Vector3(0.07f, 0.07f, len), wood, false, rot, "GazeboRail", false);
+            const float H = 0.6f;
+            foreach (float sg in new[] { 1f, -1f })
+            {
+                var d = (q - p) + Vector3.up * (sg * H);
+                B.Box(g, mid + Vector3.up * (y0 + 0.625f), new Vector3(0.05f, 0.05f, d.magnitude), woodDark, false, Quaternion.LookRotation(d), "GazeboBrace", false);
+            }
         }
 
         // ---- bus stop on the park side of the avenue (dark steel shelter, glass, wooden bench, stop name)
-        void BusStop(float x)
+        void BusStop(float x, string name = "ÇIRPICI PARK")
         {
             float z = AV3 + 1.2f;
             var steel = B.Lit(new Color(0.28f, 0.31f, 0.33f), 0.5f, 0.6f);
@@ -2364,7 +2476,7 @@ namespace MarmaraForum
             // sloped roof with the stop name on the fascia
             B.Box(stat, new Vector3(x, 2.85f, z + 0.5f), new Vector3(8.4f, 0.12f, 2.6f), steel, false, Quaternion.Euler(-4f, 0, 0), "ShelterRoof");
             B.Box(stat, new Vector3(x, 2.72f, z - 0.75f), new Vector3(8.4f, 0.35f, 0.08f), steel, false, null, "ShelterFascia");
-            B.Sign(stat, "ÇIRPICI PARK", new Vector3(x, 2.72f, z - 0.8f), Vector3.back, 4f, 0.28f, new Color(0, 0, 0, 0), Color.white, true, 30);
+            B.Sign(stat, name, new Vector3(x, 2.72f, z - 0.8f), Vector3.back, 4f, 0.28f, new Color(0, 0, 0, 0), Color.white, true, 30);
             // back + side glass with frames
             B.Box(stat, new Vector3(x, 1.4f, z + 1.4f), new Vector3(7.6f, 2.3f, 0.04f), glass, true, null, "ShelterGlass", false);
             B.Box(stat, new Vector3(x + 3.8f, 1.4f, z + 0.6f), new Vector3(0.04f, 2.3f, 1.6f), glass, true, null, "ShelterGlass", false);
@@ -2393,9 +2505,7 @@ namespace MarmaraForum
         {
             var bus = new GameObject("CityBus").transform;
             bus.SetParent(dyn, false); bus.position = pos;
-            B.Box(bus, new Vector3(0, 1.75f, 0), new Vector3(12f, 2.9f, 2.5f), B.Lit(new Color(0.95f, 0.75f, 0.1f), 0.5f), true, null, "BusBody");
-            B.Box(bus, new Vector3(0, 2.3f, 0), new Vector3(11.2f, 1.1f, 2.52f), mCarGlass, false, null, "BusWindows");
-            B.Box(bus, new Vector3(-6.01f, 2.0f, 0), new Vector3(0.04f, 1.6f, 2.2f), mCarGlass, false, null, "BusWindscreen");
+            BusShell(bus);
             B.Box(bus, new Vector3(-6.02f, 3.0f, 0), new Vector3(0.04f, 0.34f, 1.7f), mDark, false, null, "BusRouteLed", false);
             var led = new Color(1f, 0.6f, 0.1f);
             B.Sign(bus, "93T  ÇOBANÇEŞME", new Vector3(-6.05f, 3.0f, 0), Vector3.left, 1.6f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
@@ -2408,9 +2518,97 @@ namespace MarmaraForum
             foreach (float wx in new[] { -3.8f, 3.6f })
                 foreach (float wz in new[] { -1.15f, 1.15f })
                     B.Cyl(bus, new Vector3(wx, 0.5f, wz), 0.5f, 0.3f, mTire, false, Quaternion.Euler(90, 0, 0), "BusWheel");
-            // the bus moves: give it a kinematic body so the player bumps into it
-            bus.Find("BusBody").gameObject.AddComponent<Rigidbody>().isKinematic = true;
+            // the bus moves: give it a kinematic body so the player bumps into it (tum duvarlar tek govde)
+            bus.gameObject.AddComponent<Rigidbody>().isKinematic = true;
             return bus;
+        }
+
+        /// <summary>
+        /// Otobusun ici bos govdesi (onu yerel -x, kapilar +z tarafinda): alcak taban, yanlarda alt panel / cam / ust bant,
+        /// on kapi (x=-4.4) ve arka kapi (x=1.6) iki kanatli surgulu (RouteBus durakta acar), on cam, tavan.
+        /// Icerde: sofor yeri ve gosterge paneli, mavi koltuklar (solda ikili, sagda tekli; ortada yurume koridoru),
+        /// sari tutunma direkleri ve tavan tutamaklari, tavan lambalari.
+        /// </summary>
+        void BusShell(Transform bus)
+        {
+            var yellow = B.Lit(new Color(0.95f, 0.75f, 0.1f), 0.5f);
+            var glass = B.Glass(new Color(0.55f, 0.65f, 0.7f), 0.35f);
+            var frame = B.Lit(new Color(0.12f, 0.12f, 0.13f), 0.4f);
+            var inner = B.Lit(new Color(0.86f, 0.86f, 0.84f), 0.3f);
+            var floor = B.Lit(new Color(0.32f, 0.34f, 0.36f), 0.2f);
+            const float W = 1.21f, FD0 = -5.0f, FD1 = -3.8f, RD0 = 1.0f, RD1 = 2.2f;
+
+            B.Box(bus, new Vector3(0, 0.27f, 0), new Vector3(11.8f, 0.1f, 2.4f), floor, true, null, "BusFloor");   // taban ust yuzu 0.32
+            B.Box(bus, new Vector3(0, 0.17f, 0), new Vector3(12f, 0.14f, 2.5f), frame, false, null, "BusChassis");
+            // yan duvarlar: alt panel (0.3-1.15), cam (1.15-2.5), ust bant (2.5-3.2). Kapi tarafinda kapilar acik birakilir.
+            void Side(float z, float x0, float x1, bool upper)
+            {
+                float cx = (x0 + x1) / 2, w = x1 - x0;
+                B.Box(bus, new Vector3(cx, 0.72f, z), new Vector3(w, 0.85f, 0.08f), yellow, true, null, "BusSide");
+                B.Box(bus, new Vector3(cx, 1.82f, z), new Vector3(w, 1.35f, 0.05f), glass, true, null, "BusWindow", false);
+                if (upper) B.Box(bus, new Vector3(cx, 2.85f, z), new Vector3(w, 0.7f, 0.08f), yellow, true, null, "BusSide");
+            }
+            Side(-W, -6f, 6f, true);
+            foreach (var seg in new[] { new Vector2(-6f, FD0), new Vector2(FD1, RD0), new Vector2(RD1, 6f) }) Side(W, seg.x, seg.y, false);
+            B.Box(bus, new Vector3(0, 2.85f, W), new Vector3(12f, 0.7f, 0.08f), yellow, true, null, "BusSide");   // kapilarin ustu dahil
+            // pencere dikmeleri
+            for (float x = -4.6f; x < 6f; x += 1.55f)
+                foreach (float z in new[] { -W - 0.03f, W + 0.03f })
+                    if (z < 0f || (x < FD0 - 0.1f || x > FD1 + 0.1f) && (x < RD0 - 0.1f || x > RD1 + 0.1f))
+                        B.Box(bus, new Vector3(x, 1.82f, z), new Vector3(0.1f, 1.35f, 0.03f), frame, false, null, "WindowPillar", false);
+            // on: alt panel + buyuk on cam + ust bant; arka: duz duvar ve kucuk cam
+            B.Box(bus, new Vector3(-5.96f, 0.72f, 0), new Vector3(0.08f, 0.85f, 2.5f), yellow, true, null, "BusFront");
+            B.Box(bus, new Vector3(-5.98f, 1.95f, 0), new Vector3(0.05f, 1.6f, 2.3f), glass, true, null, "BusWindscreen", false);
+            B.Box(bus, new Vector3(-5.96f, 2.95f, 0), new Vector3(0.08f, 0.5f, 2.5f), yellow, true, null, "BusFront");
+            B.Box(bus, new Vector3(5.96f, 1.75f, 0), new Vector3(0.08f, 2.9f, 2.5f), yellow, true, null, "BusRear");
+            B.Box(bus, new Vector3(5.99f, 2.2f, 0), new Vector3(0.03f, 0.8f, 1.8f), glass, false, null, "BusRearWindow", false);
+            B.Box(bus, new Vector3(0, 3.22f, 0), new Vector3(12f, 0.1f, 2.5f), yellow, true, null, "BusRoof");
+            B.Box(bus, new Vector3(0, 3.15f, 0), new Vector3(11.8f, 0.03f, 2.35f), inner, false, null, "BusCeiling", false);
+            // surgulu kapi kanatlari (RouteBus "DoorPanel" adli parcalari durakta iki yana kaydirir)
+            foreach (float dc in new[] { -4.4f, 1.6f })
+                foreach (float sx in new[] { -0.3f, 0.3f })
+                    B.Box(bus, new Vector3(dc + sx, 1.42f, W + 0.07f), new Vector3(0.58f, 2.2f, 0.05f), glass, true, null, "DoorPanel", false);
+            // kapi esiklerinde sari uyari seridi
+            foreach (float dc in new[] { -4.4f, 1.6f })
+                B.Box(bus, new Vector3(dc, 0.33f, W - 0.15f), new Vector3(1.2f, 0.01f, 0.25f), yellow, false, null, "DoorStep", false);
+
+            // sofor yeri: koltuk, direksiyon, gosterge paneli, arkasinda bolme
+            B.Box(bus, new Vector3(-5.7f, 1.0f, 0), new Vector3(0.45f, 0.35f, 2.3f), frame, true, null, "Dashboard");
+            B.Box(bus, new Vector3(-5.45f, 1.18f, -0.7f), new Vector3(0.25f, 0.02f, 0.5f), B.Unlit(new Color(0.2f, 0.6f, 0.9f)), false, null, "DashScreen", false);
+            B.Cyl(bus, new Vector3(-5.2f, 1.2f, -0.7f), 0.22f, 0.04f, frame, false, Quaternion.Euler(0, 0, 60f), "SteeringWheel");
+            BusSeat(bus, -4.75f, -0.7f, 0.5f, frame);
+            B.Box(bus, new Vector3(-4.4f, 0.95f, -0.75f), new Vector3(0.05f, 1.25f, 0.85f), glass, true, null, "DriverScreen", false);
+            B.Box(bus, new Vector3(-3.6f, 1.15f, 0.8f), new Vector3(0.15f, 0.32f, 0.12f), B.Lit(new Color(0.95f, 0.8f, 0.15f), 0.4f), false, null, "CardReader");
+            B.Box(bus, new Vector3(-3.6f, 0.65f, 0.8f), new Vector3(0.06f, 0.65f, 0.06f), frame, false, null, "CardReaderPost");
+
+            // koltuklar: solda (-z) ikili, sagda (+z) tekli; koridor z -0.3..0.6
+            var seat = B.Lit(new Color(0.12f, 0.28f, 0.62f), 0.2f);
+            for (float x = -3.3f; x < 5.5f; x += 0.95f) BusSeat(bus, x, -0.72f, 0.88f, seat);
+            foreach (float x in new[] { -2.95f, -2.0f, -1.05f, -0.1f, 3.0f, 3.95f, 4.9f }) BusSeat(bus, x, 0.86f, 0.46f, seat);
+            // tutunma direkleri ve tavan tutamaklari
+            var pole = B.Lit(new Color(0.95f, 0.8f, 0.1f), 0.6f, 0.3f);
+            foreach (float x in new[] { -3.5f, -1.6f, 0.3f, 2.4f, 4.2f })
+                B.Cyl(bus, new Vector3(x, 1.75f, -0.3f), 0.025f, 2.85f, pole, false, null, "GrabPole", false);
+            foreach (float x in new[] { -3.0f, 0.6f, 2.6f })
+                B.Cyl(bus, new Vector3(x, 1.75f, 0.62f), 0.025f, 2.85f, pole, false, null, "GrabPole", false);
+            foreach (float z in new[] { -0.3f, 0.62f })
+                B.Cyl(bus, new Vector3(0.6f, 2.25f, z), 0.02f, 10.5f, pole, false, Quaternion.Euler(0, 0, 90f), "GrabRail", false);
+            // tavan lambalari + icerideki isik
+            var lamp = B.Unlit(new Color(1f, 0.97f, 0.88f));
+            foreach (float z in new[] { -0.75f, 0.75f })
+                B.Box(bus, new Vector3(0.4f, 3.12f, z), new Vector3(10f, 0.03f, 0.14f), lamp, false, null, "CeilingLamp", false);
+            var lg = new GameObject("BusLight").transform;
+            lg.SetParent(bus, false); lg.localPosition = new Vector3(0.3f, 2.7f, 0);
+            var li = lg.gameObject.AddComponent<Light>();
+            li.type = LightType.Point; li.range = 7.5f; li.intensity = 1.2f; li.color = new Color(1f, 0.96f, 0.88f); li.shadows = LightShadows.None;
+        }
+
+        /// <summary>Otobus koltugu (yuzu -x'e): ayak, oturak, sirtlik. Carpismasiz (koridor dar, oyuncu takilmasin).</summary>
+        void BusSeat(Transform bus, float x, float z, float w, Material m)
+        {
+            B.Box(bus, new Vector3(x, 0.48f, z), new Vector3(0.3f, 0.32f, w * 0.8f), mDark, false, null, "SeatBase", false);
+            B.Box(bus, new Vector3(x, 0.68f, z), new Vector3(0.46f, 0.1f, w), m, false, null, "SeatPan");
+            B.Box(bus, new Vector3(x + 0.24f, 1.03f, z), new Vector3(0.08f, 0.7f, w), m, false, null, "SeatBack");
         }
 
         void Apartment(Vector3 p, float w, float d, int floors)
@@ -2476,16 +2674,7 @@ namespace MarmaraForum
             B.Box(stat, new Vector3(18f, 23.3f, -63f), new Vector3(77f, 0.3f, 0.3f), mMetal, false, null, "DeckBeam");
             B.Box(stat, new Vector3(18f, 23.3f, -49f), new Vector3(77f, 0.3f, 0.3f), mMetal, false, null, "DeckBeam");
 
-            // distant city
-            for (int i = 0; i < 70; i++)
-            {
-                float a = Rnd(0, Mathf.PI * 2), d = Rnd(280f, 560f);
-                if (Mathf.Abs(Mathf.Sin(a) * d - 65f) < 30f || Mathf.Sin(a) * d > 40f) continue;
-                float w = Rnd(18f, 45f), dd = Rnd(18f, 45f), h = Rnd(12f, 75f);
-                var m = B.Lit(Color.Lerp(new Color(0.75f, 0.74f, 0.72f), new Color(0.95f, 0.93f, 0.9f), Rnd()), 0.3f, 0.05f, Tex.Windows(),
-                    new Vector2(Mathf.Round(w / 8f), Mathf.Round(h / 8f)));
-                B.Box(stat, new Vector3(Mathf.Cos(a) * d, h / 2, Mathf.Sin(a) * d), new Vector3(w, h, dd), m, false, Quaternion.Euler(0, Rnd(0, 90), 0), "CityBlock");
-            }
+            // (AVM'nin arkasindaki uzak gri sehir bloklari kaldirildi)
         }
 
         // =================================================================== shoppers

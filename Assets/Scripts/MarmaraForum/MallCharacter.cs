@@ -19,7 +19,7 @@ namespace MarmaraForum
             public float legDrop;
         }
 
-        public enum Outfit { Biker, Hoodie, Suit, Puffer, Polo, Jersey }
+        public enum Outfit { Biker, Hoodie, Suit, Puffer, Polo, Jersey, Tee, Sweater }
         public enum Facial { None, Chinstrap, FullBeard }
 
         public class Style
@@ -37,13 +37,18 @@ namespace MarmaraForum
             public float neck = 1f;
             /// <summary>Bere rengi (hex). Bos ise bere yok, sac gorunur.</summary>
             public string hat;
+            /// <summary>Boyunda gumus zincir kolye.</summary>
+            public bool chain;
+            /// <summary>Basta beyaz oyuncu kulakligi (mikrofonlu).</summary>
+            public bool headset;
         }
 
         public static readonly Style[] Presets =
         {
-            new Style { name = "Melih Efe Peker", desc = "Siyah kapüşonlu sweatshirt, gri kot, beyaz spor ayakkabı",
-                hair = "#3B2618", skin = "#E8BFA2", eye = "#4A3320", jacket = "#18181B", jacketHi = "#26262B", inner = "#18181B",
-                pants = "#5A5E66", shoe = "#EDEDED", trim = "#EDEDED", outfit = Outfit.Hoodie, facial = Facial.None },
+            new Style { name = "Melih Efe Peker", desc = "Bordo örgü kazak, beyaz oyuncu kulaklığı, gri kot, bıyık ve keçi sakal",
+                face = "MelihEfePeker", headset = true,
+                hair = "#261E18", skin = "#D29B7C", eye = "#4A3320", jacket = "#5A1E22", jacketHi = "#4A181C", inner = "#5A1E22",
+                pants = "#5A5E66", shoe = "#EDEDED", trim = "#EDEDED", outfit = Outfit.Sweater, facial = Facial.None },
             new Style { name = "Enes Gül", desc = "Siyah deri motorcu ceketi, siyah tişört, bıyık ve ince sakal, şişko",
                 face = "EnesGul", girth = 1.45f, legs = 0.88f, neck = 0.4f,
                 hair = "#2A1E18", skin = "#E0A088", eye = "#5C4328", jacket = "#141414", jacketHi = "#262626", inner = "#141414",
@@ -55,9 +60,10 @@ namespace MarmaraForum
             new Style { name = "Aybars Emir Arabul", desc = "Antrasit takım elbise, beyaz gömlek, siyah kravat",
                 hair = "#101010", skin = "#E0B092", eye = "#2A1D12", jacket = "#34363C", jacketHi = "#41444B", inner = "#F4F4F2",
                 pants = "#34363C", shoe = "#101010", trim = "#141414", outfit = Outfit.Suit, facial = Facial.FullBeard },
-            new Style { name = "Furkan İncel", desc = "Lacivert kapüşonlu, siyah eşofman, sakallı",
-                hair = "#1A1412", skin = "#C99272", eye = "#2A1D12", jacket = "#1E2A4A", jacketHi = "#28365C", inner = "#1E2A4A",
-                pants = "#141418", shoe = "#E8E8E8", trim = "#E8E8E8", outfit = Outfit.Hoodie, facial = Facial.FullBeard },
+            new Style { name = "Furkan İncel", desc = "Beyaz tişört, gümüş zincir, gözlüklü, bıyıklı, koyu kot",
+                face = "FurkanIncel",
+                hair = "#191513", skin = "#E4B9A4", eye = "#2A1D12", jacket = "#F4F4F2", jacketHi = "#FAFAF8", inner = "#F4F4F2",
+                pants = "#2B3445", shoe = "#E8E8E8", trim = "#C8CACE", outfit = Outfit.Tee, facial = Facial.None, chain = true },
             new Style { name = "Emir Varlı", desc = "Kahverengi polo triko, siyah pantolon, beyaz spor ayakkabı",
                 face = "EmirVarli",
                 hair = "#15100D", skin = "#AF7B66", eye = "#3B2A1C", jacket = "#3A2A24", jacketHi = "#45332C", inner = "#3A2A24",
@@ -125,7 +131,7 @@ namespace MarmaraForum
 
         public static Rig Build(Transform parent, Style st)
         {
-            bool biker = st.outfit == Outfit.Biker, hoodie = st.outfit == Outfit.Hoodie, suit = st.outfit == Outfit.Suit, puffer = st.outfit == Outfit.Puffer, polo = st.outfit == Outfit.Polo, jersey = st.outfit == Outfit.Jersey;
+            bool biker = st.outfit == Outfit.Biker, hoodie = st.outfit == Outfit.Hoodie, suit = st.outfit == Outfit.Suit, puffer = st.outfit == Outfit.Puffer, polo = st.outfit == Outfit.Polo, jersey = st.outfit == Outfit.Jersey, tshirt = st.outfit == Outfit.Tee, sweater = st.outfit == Outfit.Sweater;
             var hair = B.Lit(Hex(st.hair), 0.25f);
             var skin = B.Lit(Hex(st.skin), 0.35f);
             var eye = B.Lit(Hex(st.eye), 0.6f);
@@ -185,7 +191,7 @@ namespace MarmaraForum
             foreach (int side in new[] { -1, 1 })
             {
                 float x = side * 0.13f;
-                if (hoodie || polo || jersey) B.Box(T, new Vector3(x * 0.8f, 0.26f, 0.045f), new Vector3(0.21f, 0.6f, 0.16f), leather, false, null, hoodie ? "HoodieFront" : "PoloFront");
+                if (hoodie || polo || jersey || tshirt || sweater) B.Box(T, new Vector3(x * 0.8f, 0.26f, 0.045f), new Vector3(0.21f, 0.6f, 0.16f), leather, false, null, hoodie ? "HoodieFront" : "PoloFront");
                 else B.Box(T, new Vector3(x, 0.26f, 0.045f), new Vector3(0.16f, 0.6f, 0.16f), leather, false, Quaternion.Euler(0, side * -6f, 0), "JacketFront");
                 B.Box(T, new Vector3(side * 0.205f, 0.27f, -0.01f), new Vector3(0.03f, 0.6f, 0.2f), leather, false, null, "JacketSide");
                 if (!biker) { if (suit) B.Box(T, new Vector3(side * 0.085f, 0.42f, 0.12f), new Vector3(0.06f, 0.22f, 0.02f), leatherHi, false, Quaternion.Euler(0, 0, side * 22f), "SuitLapel", false); continue; }
@@ -236,6 +242,31 @@ namespace MarmaraForum
                 B.Box(T, new Vector3(0, 0.6f, -0.03f), new Vector3(0.22f, 0.045f, 0.13f), leatherHi, false, null, "JerseyCollarBack", false);
                 B.Box(T, new Vector3(0, -0.015f, 0.0f), new Vector3(0.425f, 0.035f, 0.265f), leather, false, null, "JerseyHem", false);
             }
+            if (tshirt)
+            {
+                // duz kisa kollu tisort: bisiklet yaka, ince etek
+                B.Box(T, new Vector3(0, 0.585f, 0.02f), new Vector3(0.17f, 0.035f, 0.16f), leatherHi, false, null, "TeeCollar", false);
+                B.Box(T, new Vector3(0, -0.015f, 0.0f), new Vector3(0.425f, 0.03f, 0.265f), leather, false, null, "TeeHem", false);
+            }
+            if (sweater)
+            {
+                // orgu kazak: bisiklet yaka (rib), etekte kalin rib bant, govdede ince dikey orgu cizgileri
+                B.Box(T, new Vector3(0, 0.59f, 0.02f), new Vector3(0.18f, 0.045f, 0.165f), leatherHi, false, null, "SweaterCollar", false);
+                B.Box(T, new Vector3(0, -0.02f, 0.0f), new Vector3(0.43f, 0.06f, 0.27f), leatherHi, false, null, "SweaterHem", false);
+                for (int i = -3; i <= 3; i++)
+                    B.Box(T, new Vector3(i * 0.05f, 0.27f, 0.1275f), new Vector3(0.008f, 0.5f, 0.004f), leatherHi, false, null, "KnitRib", false);
+            }
+            if (st.chain)
+            {
+                // gumus zincir: boynun iki yanindan gogse inen U
+                var chainM = B.Lit(Hex(st.trim), 0.85f, 0.95f);
+                for (int i = 0; i <= 12; i++)
+                {
+                    float t = i / 12f, ang = Mathf.Lerp(-1f, 1f, t);
+                    var cp = new Vector3(ang * 0.075f, 0.42f + 0.17f * ang * ang, 0.127f - 0.03f * ang * ang);
+                    B.Sphere(T, cp, Vector3.one * 0.011f, chainM, false, "Chain", false);
+                }
+            }
             if (puffer)
             {
                 // kapitone mont: on paneller ve sirtta yatay dikis cizgileri, koyu katlanmis yaka, kalin etek bandi
@@ -277,9 +308,10 @@ namespace MarmaraForum
             {
                 var arm = Pivot(side < 0 ? "ArmL" : "ArmR", T, new Vector3(side * armX, 0.56f, 0));
                 B.Box(arm, new Vector3(side * 0.01f, -0.16f, 0), new Vector3(0.13f * arm2, 0.34f, 0.14f * arm2), jersey ? jerseySleeve : leather, false, null, "UpperSleeve");
+                bool shortSleeve = jersey || tshirt;
                 // formada kisa kol: on kol ciplak (ten), kol ucunda altin seritli band
-                B.Box(arm, new Vector3(side * 0.012f, -0.45f, 0.01f), new Vector3((jersey ? 0.085f : 0.115f) * arm2, 0.28f, (jersey ? 0.09f : 0.12f) * arm2), jersey ? skin : leather, false, null, jersey ? "Forearm" : "LowerSleeve");
-                B.Box(arm, new Vector3(side * 0.012f, -0.32f, 0.01f), new Vector3(0.12f, 0.02f, 0.125f), jersey ? silver : leatherHi, false, null, jersey ? "SleeveCuff" : "ElbowRib", false);
+                B.Box(arm, new Vector3(side * 0.012f, -0.45f, 0.01f), new Vector3((shortSleeve ? 0.085f : 0.115f) * arm2, 0.28f, (shortSleeve ? 0.09f : 0.12f) * arm2), shortSleeve ? skin : leather, false, null, shortSleeve ? "Forearm" : "LowerSleeve");
+                B.Box(arm, new Vector3(side * 0.012f, -0.32f, 0.01f), new Vector3(0.12f, 0.02f, 0.125f), jersey ? silver : leatherHi, false, null, shortSleeve ? "SleeveCuff" : "ElbowRib", false);
                 if (biker) B.Box(arm, new Vector3(side * (0.012f + 0.058f), -0.52f, 0.01f), new Vector3(0.008f, 0.1f, 0.01f), silver, false, null, "CuffZip", false);
                 if (puffer)
                     foreach (float yy in new[] { -0.08f, -0.2f, -0.42f, -0.52f })
@@ -319,6 +351,33 @@ namespace MarmaraForum
             float earX = 0.092f * (g > 1f ? 1.08f : 1f);
             foreach (int side in new[] { -1, 1 })
                 B.Sphere(Hd, new Vector3(side * earX, 0.12f, -0.005f), new Vector3(0.025f, 0.055f, 0.04f), skin, false, "Ear");
+            if (st.headset)
+            {
+                // beyaz oyuncu kulakligi: kulaklarin ustunde iki kupa (bej yastik), kafanin ustunden gecen bant, sol kupadan agza inen mikrofon
+                var shell = B.Lit(new Color(0.94f, 0.93f, 0.9f), 0.45f);
+                var pad = B.Lit(new Color(0.78f, 0.68f, 0.52f), 0.1f);
+                var dark = B.Lit(new Color(0.1f, 0.1f, 0.11f), 0.3f);
+                float cx = earX + 0.03f;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    B.Box(Hd, new Vector3(side * cx, 0.11f, -0.005f), new Vector3(0.035f, 0.09f, 0.08f), shell, false, null, "HeadsetCup", false);
+                    B.Box(Hd, new Vector3(side * (cx - 0.02f), 0.11f, -0.005f), new Vector3(0.012f, 0.075f, 0.068f), pad, false, null, "HeadsetPad", false);
+                }
+                const int N = 12;
+                float br = cx + 0.005f, by = 0.13f, bh = 0.135f;
+                for (int i = 0; i < N; i++)
+                {
+                    float a0 = Mathf.PI * i / N, a1 = Mathf.PI * (i + 1) / N;
+                    var p0 = new Vector3(Mathf.Cos(a0) * br, by + Mathf.Sin(a0) * bh, -0.01f);
+                    var p1 = new Vector3(Mathf.Cos(a1) * br, by + Mathf.Sin(a1) * bh, -0.01f);
+                    var d = p1 - p0;
+                    B.Box(Hd, (p0 + p1) / 2, new Vector3(0.03f, 0.012f, d.magnitude + 0.004f), shell, false, Quaternion.LookRotation(d, Vector3.forward), "HeadsetBand", false);
+                }
+                var m0 = new Vector3(-cx, 0.07f, 0.02f); var m1 = new Vector3(-0.045f, 0.0f, 0.105f);
+                var md = m1 - m0;
+                B.Box(Hd, (m0 + m1) / 2, new Vector3(0.008f, 0.008f, md.magnitude), dark, false, Quaternion.LookRotation(md), "HeadsetMic", false);
+                B.Sphere(Hd, m1, new Vector3(0.018f, 0.014f, 0.022f), shell, false, "HeadsetMicTip", false);
+            }
             bool beanie = !string.IsNullOrEmpty(st.hat);
             // fotograftan uretilen kafada sac zaten var (sekil + doku): ilkel sac parcalarini ekleme
             bool photoHair = realFace && FaceMesh.HasHair(st.face);
@@ -564,7 +623,7 @@ namespace MarmaraForum
     /// While it is open the camera frames the player's character so the selection is previewed live.</summary>
     public class MainMenu : MonoBehaviour
     {
-        GameObject mainPage, settingsPage, joinPage, root;
+        GameObject mainPage, settingsPage, joinPage, root, inspectBar;
         Text status;
         InputField ipField;
         readonly System.Collections.Generic.List<Image> cards = new System.Collections.Generic.List<Image>();
@@ -583,7 +642,7 @@ namespace MarmaraForum
             }
             root = gameObject;
             var cv = gameObject.AddComponent<Canvas>();
-            cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 200;
+            cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.pixelPerfect = true; cv.sortingOrder = 200;
             var sc = gameObject.AddComponent<CanvasScaler>();
             sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             sc.referenceResolution = new Vector2(1600, 900); sc.matchWidthOrHeight = 0.5f;
@@ -591,6 +650,7 @@ namespace MarmaraForum
 
             // dark band on the left so the text reads over the 3D scene
             var band = Panel(transform, "Band", new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(620, 0), new Color(0.03f, 0.04f, 0.06f, 0.78f));
+            band.GetComponent<Image>().raycastTarget = true;   // sol bolmede surukleme/tekerlek karakteri dondurmesin
             Panel(band, "AccentLine", new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(4, 0), Accent);
 
             var title = Label(band, "marmara", new Vector2(70, -110), new Vector2(520, 90), 76, FontStyle.Bold, TextAnchor.UpperLeft);
@@ -643,6 +703,17 @@ namespace MarmaraForum
 
             Label(transform, "Karakter önizlemesi", new Vector2(-40, 40), new Vector2(400, 30), 18, FontStyle.Italic, TextAnchor.LowerRight, new Vector2(1, 0)).color = new Color(1, 1, 1, 0.55f);
 
+            // inceleme: sag altta hizli kamera dugmeleri + nasil kullanilacagi
+            inspectBar = new GameObject("InspectBar", typeof(RectTransform));
+            inspectBar.transform.SetParent(transform, false);
+            var ib = (RectTransform)inspectBar.transform; ib.anchorMin = ib.anchorMax = ib.pivot = new Vector2(1, 0);
+            ib.anchoredPosition = new Vector2(-40, 80); ib.sizeDelta = new Vector2(560, 110);
+            Label(inspectBar.transform, "Sürükle: döndür   •   Tekerlek: yakınlaştır", new Vector2(0, 0), new Vector2(560, 30), 18, FontStyle.Bold, TextAnchor.UpperRight).color = new Color(1, 1, 1, 0.8f);
+            Button(inspectBar.transform, "YÜZ", new Vector2(0, -44), new Vector2(130, 54), false, () => Inspect(0f, 2f, 0.75f));
+            Button(inspectBar.transform, "GÖVDE", new Vector2(143, -44), new Vector2(130, 54), false, () => Inspect(0f, 6f, 1.7f));
+            Button(inspectBar.transform, "ARKA", new Vector2(286, -44), new Vector2(130, 54), false, () => Inspect(180f, 8f, 2.6f));
+            Button(inspectBar.transform, "TAM BOY", new Vector2(429, -44), new Vector2(131, 54), false, () => Inspect(0f, 6f, 3.4f));
+
             Select(PlayerAvatar.Selected, false);
             Show(false);
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
@@ -662,6 +733,8 @@ namespace MarmaraForum
         void ShowPage(GameObject page)
         {
             mainPage.SetActive(page == mainPage); settingsPage.SetActive(page == settingsPage); joinPage.SetActive(page == joinPage);
+            PlayerController.MenuInspect = page == settingsPage;   // karakter secerken fareyle incele
+            if (inspectBar) inspectBar.SetActive(page == settingsPage);
             if (status && page != joinPage && !NetGame.Online) status.text = "";
         }
 
@@ -716,8 +789,15 @@ namespace MarmaraForum
             charDesc.text = CharacterBuilder.Presets[i].desc;
         }
 
+        /// <summary>Inceleme kamerasini hazir bir aciya goturur (yumusak gecisle).</summary>
+        static void Inspect(float yaw, float pitch, float dist)
+        {
+            PlayerController.InspYaw = yaw; PlayerController.InspPitch = pitch; PlayerController.InspDist = dist;
+        }
+
         void StartGame()
         {
+            PlayerController.MenuInspect = false;
             PlayerController.InMenu = false;
             Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
             root.SetActive(false);
