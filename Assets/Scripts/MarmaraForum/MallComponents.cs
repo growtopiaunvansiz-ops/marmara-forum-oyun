@@ -689,7 +689,7 @@ namespace MarmaraForum
 
             loc = MakeText("Location", new Vector2(0, 1), new Vector2(20, -20), new Vector2(560, 60), 30, TextAnchor.UpperLeft, true);
             help = MakeText("Help", new Vector2(0, 0), new Vector2(20, 20), new Vector2(1200, 40), 20, TextAnchor.LowerLeft, false);
-            help.text = "WASD: yürü  •  Shift: koş  •  Space: zıpla  •  Sol tık: kullan/vur/ateş  •  E: al  •  G: at  •  R: şarjör  •  1-5: yuva  •  TAB: envanter  •  B: inşa  •  F: fener  •  V: kamera  •  C: arkaya bak  •  ESC: imleç";
+            help.text = "WASD: yürü  •  Shift: koş  •  Space: zıpla  •  Sol tık: kullan/vur/ateş  •  E: al  •  G: at  •  R: şarjör  •  1-5: yuva  •  TAB: envanter  •  B: inşa  •  F: fener  •  V: kamera  •  C: arkaya bak  •  F3: test paneli  •  ESC: imleç";
             center = MakeText("Center", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 200), 40, TextAnchor.MiddleCenter, true);
             center.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
