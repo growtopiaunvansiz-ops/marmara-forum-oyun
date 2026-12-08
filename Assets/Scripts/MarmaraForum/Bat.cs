@@ -47,6 +47,17 @@ namespace MarmaraForum
                     B.Cyl(t, new Vector3(0.1f, 0.77f, 0), 0.013f, 0.07f, red, false, Quaternion.Euler(0, 0, -110f), "HookTip", shadows);
                     B.Box(t, new Vector3(0, -0.01f, 0), new Vector3(0.035f, 0.05f, 0.012f), steel, false, null, "Flat", shadows);
                     break;
+                case ItemId.Cleaver:   // kisa sap + genis dikdortgen bicak
+                    var dark = B.Lit(new Color(0.12f, 0.1f, 0.09f), 0.3f);
+                    B.Cyl(t, new Vector3(0, 0.12f, 0), 0.02f, 0.26f, dark, false, null, "Handle", shadows);
+                    B.Box(t, new Vector3(0.045f, 0.4f, 0), new Vector3(0.13f, 0.32f, 0.012f), steel, false, null, "Blade", shadows);
+                    B.Box(t, new Vector3(0.11f, 0.4f, 0), new Vector3(0.006f, 0.32f, 0.006f), B.Lit(new Color(0.5f, 0.06f, 0.05f), 0.4f), false, null, "Blood", shadows);
+                    break;
+                case ItemId.Sledgehammer:   // uzun sap + buyuk celik blok
+                    B.Cyl(t, new Vector3(0, 0.42f, 0), 0.02f, 0.86f, handle, false, null, "Handle", shadows);
+                    B.Box(t, new Vector3(0, 0.86f, 0), new Vector3(0.24f, 0.1f, 0.1f), B.Lit(new Color(0.3f, 0.31f, 0.34f), 0.5f, 0.8f), false, null, "Head", shadows);
+                    B.Cyl(t, new Vector3(0, 0.62f, 0), 0.008f, 0.2f, steel, false, null, "Chain", shadows);   // sapa sarili zincir
+                    break;
                 case ItemId.SpikedBat:   // sopa + govdeden disari cikan civiler
                     Build(t, "Bat", shadows);
                     for (int i = 0; i < 10; i++)

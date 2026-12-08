@@ -10,6 +10,7 @@ namespace MarmaraForum
     {
         None = 0, Bat, Pistol, Shotgun, Ammo9mm, Shells, CannedFood, Simit, Water, Medkit, Bandage, Wood, Nails, Metal,
         Axe, Crowbar, SpikedBat,   // Asama 15: tezgahta yapilan aletler
+        Cleaver, HeavyChain, Sledgehammer,   // Asama 17: boss odulleri
     }
 
     public enum ItemKind { None, Melee, Gun, Ammo, Food, Drink, Heal, Material }
@@ -40,6 +41,10 @@ namespace MarmaraForum
             // Asama 15: tezgahta yapilan aletler (Crafting.cs'teki tarifler)
             Add(new ItemDef { id = ItemId.Axe, name = "Balta", kind = ItemKind.Melee, damage = 30, cooldown = 0.7f, range = 2.2f, chop = 3f, pry = 0.6f, color = new Color(0.55f, 0.56f, 0.6f), info = "ağacı 3 kat hızlı keser • 30 hasar" });
             Add(new ItemDef { id = ItemId.Crowbar, name = "Levye", kind = ItemKind.Melee, damage = 28, cooldown = 0.55f, range = 2.1f, chop = 0.6f, pry = 3f, color = new Color(0.7f, 0.12f, 0.1f), info = "hurdayı 3 kat hızlı söker • 28 hasar" });
+            // Asama 17: boss odulleri (Bosses.cs)
+            Add(new ItemDef { id = ItemId.Cleaver, name = "Kasap Satırı", kind = ItemKind.Melee, damage = 75, cooldown = 0.5f, range = 2.2f, chop = 1.5f, pry = 1f, color = new Color(0.75f, 0.76f, 0.8f), info = "75 hasar, hızlı • Kasap'tan düşer" });
+            Add(new ItemDef { id = ItemId.HeavyChain, name = "Ağır Zincir", kind = ItemKind.Material, maxStack = 5, color = new Color(0.4f, 0.4f, 0.43f), info = "Hurdacı'dan düşer • Balyoz yapılır" });
+            Add(new ItemDef { id = ItemId.Sledgehammer, name = "Balyoz", kind = ItemKind.Melee, damage = 90, cooldown = 0.95f, range = 2.4f, chop = 2f, pry = 4f, color = new Color(0.35f, 0.36f, 0.4f), info = "90 hasar, yavaş • hurdayı 4 kat hızlı söker" });
             Add(new ItemDef { id = ItemId.SpikedBat, name = "Çivili Sopa", kind = ItemKind.Melee, damage = 52, cooldown = 0.65f, range = 2.3f, color = new Color(0.6f, 0.45f, 0.3f), info = "52 hasar (zombi 2 vuruşta düşer)" });
             Add(new ItemDef { id = ItemId.Pistol, name = "Tabanca", kind = ItemKind.Gun, damage = 45, magazine = 12, cooldown = 0.28f, range = 60f, spread = 1.2f, noise = 35f, ammo = ItemId.Ammo9mm, color = new Color(0.2f, 0.2f, 0.22f) });
             Add(new ItemDef { id = ItemId.Shotgun, name = "Pompalı Tüfek", kind = ItemKind.Gun, damage = 15, pellets = 8, magazine = 6, cooldown = 0.95f, range = 25f, spread = 6f, noise = 48f, ammo = ItemId.Shells, color = new Color(0.35f, 0.24f, 0.15f) });

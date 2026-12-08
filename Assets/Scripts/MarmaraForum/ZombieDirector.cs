@@ -41,6 +41,7 @@ namespace MarmaraForum
         {
             if (Instance) Destroy(Instance.gameObject);
             Instance = null;
+            Bosses.ResetServer();
         }
 
         void Update()
@@ -60,7 +61,7 @@ namespace MarmaraForum
             for (int i = Zombie.All.Count - 1; i >= 0; i--)
             {
                 var z = Zombie.All[i];
-                if (z && !z.IsHorde && NearestPlayer(z.transform.position) > Outbreak.DespawnDistance) z.ServerRemove();
+                if (z && !z.IsHorde && !z.IsBoss && NearestPlayer(z.transform.position) > Outbreak.DespawnDistance) z.ServerRemove();
             }
 
             // 2) eksik varsa her turda en fazla 2 tane dogur (birden hepsi belirmesin). Gece nufus 1.5 kat.
@@ -70,7 +71,8 @@ namespace MarmaraForum
             float dens = 0f; int alivePlayers = 0;
             foreach (var p in players) if (p) { dens += DangerZones.At(p.transform.position).density; alivePlayers++; }
             if (alivePlayers > 0) cap = Mathf.Max(3, Mathf.RoundToInt(cap * dens / alivePlayers));
-            int normal = 0; foreach (var z in Zombie.All) if (z && !z.IsHorde) normal++;
+            int normal = 0; foreach (var z in Zombie.All) if (z && !z.IsHorde && !z.IsBoss) normal++;
+            Bosses.ServerTick(Prefab, players);   // Asama 17: tehlikeli bolgelerin bosslari
             for (int n = 0; n < 2 && normal < cap && Zombie.All.Count < MaxTotalZombies; n++, normal++)
                 if (!TrySpawn(players)) break;
         }
@@ -196,7 +198,7 @@ namespace MarmaraForum
             if (hp > 1.2f) z.pendingLook |= Zombie.StrongBit;
         }
 
-        static float NearestPlayer(Vector3 pos)
+        public static float NearestPlayer(Vector3 pos)
         {
             float best = float.MaxValue;
             foreach (var p in NetPlayer.All)

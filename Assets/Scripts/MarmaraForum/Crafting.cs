@@ -24,6 +24,7 @@ namespace MarmaraForum
             R(ItemId.Axe,       new[] { ItemId.Wood, ItemId.Metal, ItemId.Nails }, new[] { 3, 2, 4 }),
             R(ItemId.Crowbar,   new[] { ItemId.Metal, ItemId.Nails },              new[] { 4, 2 }),
             R(ItemId.SpikedBat, new[] { ItemId.Bat, ItemId.Nails, ItemId.Metal },  new[] { 1, 15, 1 }),
+            R(ItemId.Sledgehammer, new[] { ItemId.HeavyChain, ItemId.Metal, ItemId.Wood }, new[] { 1, 6, 3 }),   // Asama 17: Hurdaci'yi yenmek gerekir
         };
 
         static Recipe R(ItemId r, ItemId[] i, int[] a) => new Recipe { result = r, items = i, amounts = a };

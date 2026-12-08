@@ -54,6 +54,19 @@ namespace MarmaraForum
         public const int StrongBit = 1 << 30;
         public bool IsStrong => (look.Value & StrongBit) != 0;
 
+        // ---- boss (Asama 17): 0 = normal zombi, digerleri Bosses.cs'deki BossDef.id
+        readonly NetworkVariable<byte> boss = new NetworkVariable<byte>(0);
+        readonly NetworkVariable<int> maxHp = new NetworkVariable<int>(MaxHp);
+        /// <summary>(Sunucu) Spawn'dan ONCE: bu zombi hangi boss olacak (0 = normal).</summary>
+        [System.NonSerialized] public byte pendingBoss;
+        [System.NonSerialized] public int pendingMaxHp;
+        public bool IsBoss => boss.Value != 0;
+        public BossDef Boss => Bosses.Get(boss.Value);
+        public int Hp => hp.Value;
+        public int MaxHpNow => maxHp.Value;
+        float nextSlam, slamAt = -1f;
+        float AtkRange => IsBoss ? 2.4f : AttackRange;
+
         // ---- sunucu tarafi
         NavMeshAgent agent;
         Vector3 home;
@@ -83,7 +96,15 @@ namespace MarmaraForum
         {
             All.Add(this);
             name = "Zombie " + NetworkObjectId;
-            if (IsServer) { look.Value = pendingLook; hp.Value = Mathf.Max(1, Mathf.RoundToInt(MaxHp * pendingHpMul)); DamageMul = pendingDmgMul; }
+            if (IsServer)
+            {
+                look.Value = pendingLook;
+                boss.Value = pendingBoss;
+                int m = pendingBoss != 0 ? pendingMaxHp : Mathf.Max(1, Mathf.RoundToInt(MaxHp * pendingHpMul));
+                maxHp.Value = m; hp.Value = m;
+                DamageMul = pendingBoss != 0 ? Boss.dmgMul : pendingDmgMul;
+                nextSlam = Time.time + 4f;
+            }
             else look.OnValueChanged += (_, __) => BuildAvatar();   // gorunus degeri gec gelirse yeniden ciz
             BuildAvatar();
             lastPos = transform.position;
@@ -128,9 +149,10 @@ namespace MarmaraForum
             {
                 hitAt = -1f;
                 if (breach) { if (breach.IsSpawned) breach.ServerDamage(StructureDamage); }
-                else if (target && Flat(target.transform.position - transform.position) < AttackRange + 0.4f)
+                else if (target && Flat(target.transform.position - transform.position) < AtkRange + 0.4f)
                     AttackLanded?.Invoke(this, target);
             }
+            if (IsBoss) BossSlamUpdate();
 
             if (Time.time < nextThink || Time.time < staggerUntil) return;
             nextThink = Time.time + 0.2f;   // saniyede 5 karar: 50 zombi icin bile hafif
@@ -141,13 +163,16 @@ namespace MarmaraForum
         {
             // hedef hala gecerli mi?
             if (target && (!target.IsSpawned || target.IsDead || Flat(target.transform.position - transform.position) > (horde ? HordeLoseRange : LoseRange))) target = null;
+            // boss kendi bolgesinden cok uzaklasmaz: evinden 45 m'yi gecince birakir ve geri doner
+            if (IsBoss && target && Flat(transform.position - home) > Bosses.Leash) target = null;
             if (!target) target = Detect();
+            if (IsBoss && target && Flat(target.transform.position - home) > Bosses.Leash + 5f) target = null;
 
             if (target)
             {
                 Vector3 tp = target.transform.position;
                 float d = Flat(tp - transform.position);
-                if (d <= AttackRange)
+                if (d <= AtkRange)
                 {
                     agent.isStopped = true;
                     agent.velocity = Vector3.zero;
@@ -162,7 +187,7 @@ namespace MarmaraForum
                     breach = null;
                     return;
                 }
-                agent.speed = WorldClock.IsNight ? NightChaseSpeed : ChaseSpeed;
+                agent.speed = IsBoss ? Boss.speed : WorldClock.IsNight ? NightChaseSpeed : ChaseSpeed;
                 agent.SetDestination(tp);
                 breach = FindBreach();
                 if (breach) { AttackBreach(); return; }
@@ -299,6 +324,7 @@ namespace MarmaraForum
             if (from && !from.IsDead) target = from;       // arkadan vurulsa bile vurana doner
             if (IsDead) { Die(); return; }
 
+            if (IsBoss) { nextThink = 0f; return; }   // boss sendelemez, geri sekmez
             staggerUntil = Time.time + 0.45f;
             if (agent && agent.isOnNavMesh)
             {
@@ -312,6 +338,40 @@ namespace MarmaraForum
             nextThink = 0f;
         }
 
+        /// <summary>(Sunucu) Boss yere vurusu: yakindaki herkese hasar. Once 0.9 sn uyari (ses + kol kalkar), kacan kurtulur.</summary>
+        void BossSlamUpdate()
+        {
+            if (slamAt > 0f && Time.time >= slamAt)
+            {
+                slamAt = -1f;
+                foreach (var p in NetPlayer.All)
+                    if (p && !p.IsDead && Flat(p.transform.position - transform.position) < Bosses.SlamRadius && Mathf.Abs(p.transform.position.y - transform.position.y) < 2f)
+                        p.ServerDamage(Mathf.RoundToInt(Bosses.SlamDamage * DamageMul / 2f));
+                SlamFxRpc(false);
+                return;
+            }
+            if (slamAt > 0f || !target || Time.time < nextSlam) return;
+            if (Flat(target.transform.position - transform.position) > Bosses.SlamRadius - 0.5f) return;
+            nextSlam = Time.time + Bosses.SlamCooldown;
+            slamAt = Time.time + 0.9f;
+            hitAt = -1f; nextAttack = Time.time + 1.6f;
+            Set(State.Attack);
+            SlamFxRpc(true);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void SlamFxRpc(bool warn)
+        {
+            Vector3 p = transform.position;
+            if (warn) { Sfx.At(SfxBank.Growls[0], p + Vector3.up * 2f, 1f, 0.55f, 50f); return; }
+            Sfx.At(SfxBank.MetalHit, p, 1f, 0.45f, 60f);
+            Sfx.At(SfxBank.BatHit, p, 1f, 0.5f, 60f);
+            SlamRing.Spawn(p, Bosses.SlamRadius);
+        }
+
+        /// <summary>(Sunucu) Boss evini belirler (dogdugu yer).</summary>
+        public void ServerSetHome(Vector3 h) { home = h; }
+
         /// <summary>(Sunucu) Silah sesi vb.: hedefi yoksa sesin kaynagina yonelir.</summary>
         public void ServerAlert(NetPlayer p)
         {
@@ -323,6 +383,7 @@ namespace MarmaraForum
         void Die()
         {
             Set(State.Dead);
+            if (IsBoss) Bosses.ServerOnBossDied(this, target);
             if (agent) agent.enabled = false;              // ceset yerinde kalir, yol tikamaz
             StartCoroutine(RemoveLater());
         }
@@ -345,10 +406,17 @@ namespace MarmaraForum
             bool female = r.NextDouble() < 0.4;
             var st = CharacterBuilder.RandomStyle(r, female);
             Zombify(st, r);
+            var bd = Boss;
+            if (bd != null)   // boss: kendine ozgu kiyafet, iri ve kalin govde
+            {
+                st.jacket = st.jacketHi = bd.jacket; st.inner = bd.inner; st.pants = bd.pants;
+                st.girth = bd.girth; st.hat = null; st.longHair = false;
+            }
             rig = CharacterBuilder.Build(transform, st);
             rig.root.name = "ZombieAvatar";
             float s = 0.92f + 0.14f * (float)r.NextDouble();
             if (IsStrong) s *= 1.12f;   // guclu zombi (AVM ici, depolar): daha iri
+            if (bd != null) s = bd.scale;
             rig.root.localScale = Vector3.one * s;
         }
 

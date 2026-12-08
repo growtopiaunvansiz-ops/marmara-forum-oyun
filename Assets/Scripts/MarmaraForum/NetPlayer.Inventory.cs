@@ -250,6 +250,9 @@ namespace MarmaraForum
         [Rpc(SendTo.Owner)]
         void ToastRpc(string msg) => ShowToast(msg);
 
+        /// <summary>(Sunucu) Bu oyuncunun ekranina kisa mesaj (boss duyurulari vb.).</summary>
+        public void ServerToast(string msg) { if (IsServer && IsSpawned) ToastRpc(msg); }
+
         [Rpc(SendTo.Server)]
         void ReloadRpc()
         {

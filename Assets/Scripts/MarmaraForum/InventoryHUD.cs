@@ -91,7 +91,7 @@ namespace MarmaraForum
             var cr = (RectTransform)craftPanel.transform;
             cr.anchorMin = cr.anchorMax = cr.pivot = new Vector2(0.5f, 0.5f);
             cr.anchoredPosition = new Vector2(250, 0);
-            cr.sizeDelta = new Vector2(480, 470);
+            cr.sizeDelta = new Vector2(480, 100f + CraftingDB.All.Length * 112f);   // tarif sayisina gore uzar
             craftPanel.GetComponent<Image>().color = new Color(0.03f, 0.04f, 0.06f, 0.88f);
             var p = craftPanel.transform;
             Txt(p, new Vector2(0.5f, 1f), new Vector2(0, -30), new Vector2(440, 36), 26, TextAnchor.MiddleCenter).text = "ÜRETİM";

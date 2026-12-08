@@ -77,6 +77,7 @@ namespace MarmaraForum
                 new GameObject("InventoryHUD").AddComponent<InventoryHUD>();
                 new GameObject("SkillsHUD").AddComponent<SkillsHUD>();
                 new GameObject("ZoneHUD").AddComponent<ZoneHUD>();   // bulundugun bolge (Asama 16)
+                new GameObject("BossHUD").AddComponent<BossHUD>();   // yakindaki bossun can cubugu (Asama 17)
                 FirstPersonBat.Ensure();
             }
         }

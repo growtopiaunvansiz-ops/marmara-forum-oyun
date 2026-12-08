@@ -53,6 +53,7 @@ namespace MarmaraForum
             if (kb.bKey.wasPressedThisFrame) SetBuilding(!Building);
 #if UNITY_EDITOR
             if (kb.f9Key.wasPressedThisFrame) DebugMaterialsRpc();   // TEST KISAYOLU (sadece editorde): 20 tahta + 50 civi + 10 metal
+            if (kb.f6Key.wasPressedThisFrame) DebugBossRpc();        // TEST KISAYOLU (sadece editorde): Kasap'i 12 m onune getir (F7 = aksama atla, F8 = aclik testi)
 #endif
             Vector3 eye = transform.position + Vector3.up * 1.6f;
             LookStructure = Structure.FindLooked(eye, fwd, Building ? 5f : 3f);
@@ -163,6 +164,13 @@ namespace MarmaraForum
             GiveOrDrop(new ItemStack(ItemId.Nails, 50));
             GiveOrDrop(new ItemStack(ItemId.Metal, 10));
             ToastRpc("Test: +20 tahta, +50 çivi, +10 metal");
+        }
+
+        [Rpc(SendTo.Server)]
+        void DebugBossRpc()
+        {
+            if (!Application.isEditor) return;   // gercek oyunda calismaz
+            if (!Bosses.ServerDebugSpawn(ZombieDirector.Prefab, transform.position + transform.forward * 12f, NetPlayer.All)) ToastRpc("Test: boss doğurulamadı");
         }
 
         [Rpc(SendTo.Server)]

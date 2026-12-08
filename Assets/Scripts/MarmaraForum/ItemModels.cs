@@ -16,7 +16,7 @@ namespace MarmaraForum
             t.SetParent(parent, false);
             switch (id)
             {
-                case ItemId.Bat: case ItemId.Axe: case ItemId.Crowbar: case ItemId.SpikedBat:
+                case ItemId.Bat: case ItemId.Axe: case ItemId.Crowbar: case ItemId.SpikedBat: case ItemId.Cleaver: case ItemId.Sledgehammer:
                     var bat = BatModel.BuildMelee(id, t); bat.localRotation = Quaternion.Euler(0, 0, 90f); bat.localPosition = new Vector3(0.4f, 0.04f, 0); break;
                 case ItemId.Pistol:
                 case ItemId.Shotgun:
@@ -57,6 +57,11 @@ namespace MarmaraForum
                 case ItemId.Metal:   // pasli sac parcalari
                     B.Box(t, new Vector3(0, 0.02f, 0), new Vector3(0.34f, 0.03f, 0.26f), M(new Color(0.48f, 0.33f, 0.22f), 0.6f, 0.4f), false, Quaternion.Euler(0, 15f, 4f), "Scrap");
                     B.Box(t, new Vector3(0.04f, 0.06f, -0.02f), new Vector3(0.22f, 0.03f, 0.18f), M(new Color(0.38f, 0.38f, 0.4f), 0.6f, 0.6f), false, Quaternion.Euler(8f, -25f, 0), "Scrap"); break;
+                case ItemId.HeavyChain:   // yere serilmis kalin halkalar
+                    for (int i = 0; i < 7; i++)
+                        B.Cyl(t, new Vector3((i - 3) * 0.07f, 0.02f, Mathf.Sin(i * 0.9f) * 0.04f), 0.03f, 0.018f, M(new Color(0.4f, 0.4f, 0.43f), 0.6f, 0.8f), false,
+                              Quaternion.Euler(i % 2 == 0 ? 0f : 90f, 0, 90f), "Link");
+                    break;
                 default:
                     B.Box(t, new Vector3(0, 0.05f, 0), Vector3.one * 0.1f, M(Color.magenta), false, null, "Unknown"); break;
             }
