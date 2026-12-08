@@ -52,7 +52,7 @@ namespace MarmaraForum
         {
             if (kb.bKey.wasPressedThisFrame) SetBuilding(!Building);
 #if UNITY_EDITOR
-            if (kb.f9Key.wasPressedThisFrame) DebugMaterialsRpc();   // TEST KISAYOLU (sadece editorde): 20 tahta + 50 civi
+            if (kb.f9Key.wasPressedThisFrame) DebugMaterialsRpc();   // TEST KISAYOLU (sadece editorde): 20 tahta + 50 civi + 10 metal
 #endif
             Vector3 eye = transform.position + Vector3.up * 1.6f;
             LookStructure = Structure.FindLooked(eye, fwd, Building ? 5f : 3f);
@@ -161,7 +161,8 @@ namespace MarmaraForum
             if (!Application.isEditor) return;   // gercek oyunda calismaz
             GiveOrDrop(new ItemStack(ItemId.Wood, 20));
             GiveOrDrop(new ItemStack(ItemId.Nails, 50));
-            ToastRpc("Test: +20 tahta, +50 çivi");
+            GiveOrDrop(new ItemStack(ItemId.Metal, 10));
+            ToastRpc("Test: +20 tahta, +50 çivi, +10 metal");
         }
 
         [Rpc(SendTo.Server)]

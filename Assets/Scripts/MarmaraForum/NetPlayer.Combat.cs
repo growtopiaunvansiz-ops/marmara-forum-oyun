@@ -14,9 +14,16 @@ namespace MarmaraForum
     public partial class NetPlayer
     {
         public const int MaxHealth = 100;
-        const float SwingCooldown = 0.6f;          // saniyede ~1.7 vurus
-        const float BatRange = 2.3f, BatAngle = 55f;
-        const int BatDamage = 34;                  // normal zombi (100 can) 3 vurusta duser
+        const float SwingCooldown = 0.6f;          // yumruk: saniyede ~1.7 vurus (aletlerin kendi hizi ItemDB'de)
+        const float BatAngle = 55f;
+        const float FistRange = 1.7f; const int FistDamage = 10;
+
+        /// <summary>Yakin dovus aleti mi? (sopa, balta, levye, civili sopa)</summary>
+        public static bool IsMelee(ItemId id) => ItemDB.Get(id)?.kind == ItemKind.Melee;
+        /// <summary>Eldeki yakin dovus aleti (yoksa null = yumruk).</summary>
+        ItemDef MeleeTool => IsMelee(HeldItem) ? ItemDB.Get(HeldItem) : null;
+        public float MeleeRange => MeleeTool?.range ?? FistRange;
+        float MeleeCooldown => MeleeTool?.cooldown ?? SwingCooldown;
         const float RespawnDelay = 5f;
 
         /// <summary>Bu bilgisayardaki oyuncunun kendi NetPlayer'i (yoksa null).</summary>
@@ -114,7 +121,7 @@ namespace MarmaraForum
         void TrySwing(Vector3 fwd)
         {
             if (Time.time < localNextSwing) return;
-            localNextSwing = Time.time + SwingCooldown;
+            localNextSwing = Time.time + MeleeCooldown;
             LastSwing = Time.time;
             Sfx.Local(SfxBank.Swing, 0.45f);
             swings.Value++;
@@ -148,12 +155,13 @@ namespace MarmaraForum
         void SwingRpc(Vector3 lookDir)
         {
             if (IsDead || Time.time < serverNextSwing - 0.1f) return;   // hile/spam korumasi (kucuk ag payi)
-            serverNextSwing = Time.time + SwingCooldown;
+            serverNextSwing = Time.time + MeleeCooldown;
 
-            // elde sopa: 34 hasar, 2.3 m; bos el (yumruk): 10 hasar, 1.7 m
-            bool bat = HeldItem == ItemId.Bat;
-            int dmg = Mathf.RoundToInt((bat ? BatDamage : 10) * MeleeMultiplier);   // Yakin dovus yetenegi
-            float range = bat ? BatRange : 1.7f;
+            // elde alet: kendi hasari ve menzili (sopa 34 hasar, 2.3 m); bos el (yumruk): 10 hasar, 1.7 m
+            var tool = MeleeTool;
+            bool bat = tool != null;
+            int dmg = Mathf.RoundToInt((bat ? tool.damage : FistDamage) * MeleeMultiplier);   // Yakin dovus yetenegi
+            float range = MeleeRange;
             Vector3 flat = new Vector3(lookDir.x, 0, lookDir.z);
             if (flat.sqrMagnitude < 1e-4f) flat = transform.forward;
             flat.Normalize();
@@ -174,19 +182,22 @@ namespace MarmaraForum
             }
             if (first) { first.ServerHit(dmg, this); ServerAddXp(Skill.Melee, dmg * 0.4f); }
             if (second && bat) { second.ServerHit(dmg, this); ServerAddXp(Skill.Melee, dmg * 0.2f); }   // yumruk tek kisiye
-            ServerGather(flat, bat, range);   // onundeki agac/hurda (Asama 14): yaninda zombi olsa da kesilir
+            ServerGather(flat, tool, range);   // onundeki agac/hurda (Asama 14): yaninda zombi olsa da kesilir
         }
 
         /// <summary>(Sunucu) Agaca/hurdaya vurus: her vurusta kaynak, bitince ek kaynak. Toplama yetenegi hizlandirir.</summary>
-        void ServerGather(Vector3 flat, bool bat, float range)
+        void ServerGather(Vector3 flat, ItemDef tool, float range)
         {
             if (!Outbreak.Enabled) return;
             var n = ResourceNodes.FindTarget(transform.position, flat, range);
             if (n == null) return;
             bool tree = n.kind == NodeKind.Tree;
             float frac = SkillFrac(Skill.Gathering);
-            float power = (bat ? 1f : 0.5f) * (1f + frac * Skills.GatherBonus);   // yumruk yarim guc
-            int amount = bat || Random.value < 0.5f ? 1 : 0;
+            // aletin gucu: balta agacta 3, levye hurdada 3, sopa 1, yumruk 0.5. Toplama yetenegi hizlandirir.
+            float toolPower = tool == null ? 0.5f : tree ? tool.chop : tool.pry;
+            float power = toolPower * (1f + frac * Skills.GatherBonus);
+            // her vurusta guc kadar kaynak (balta 3 kat hizli keser ama agac basina toplam ayni kalir)
+            int amount = Mathf.FloorToInt(toolPower) + (Random.value < toolPower - Mathf.Floor(toolPower) ? 1 : 0);
             if (amount > 0 && Random.value < frac * Skills.GatherExtra) amount++;   // usta toplayici: ek kaynak
             bool done = ResourceNodes.ServerHit(n, power);
             if (done) amount += 2;

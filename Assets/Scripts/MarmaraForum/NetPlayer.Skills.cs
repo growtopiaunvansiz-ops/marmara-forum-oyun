@@ -41,7 +41,7 @@ namespace MarmaraForum
     {
         public const int MaxLevel = 100;
         static readonly string[] Names = { "Koşu", "Yakın dövüş", "Atıcılık", "İnşa", "Gizlilik", "Dayanıklılık", "Toplama" };
-        static readonly string[] How = { "koştukça", "sopa/yumrukla vurdukça", "silahla isabet ettirdikçe", "parça kurdukça", "eğilip zombilerin yanından geçtikçe", "hasar aldıkça", "ağaç kesip hurda söktükçe" };
+        static readonly string[] How = { "koştukça", "sopa/yumrukla vurdukça", "silahla isabet ettirdikçe", "parça kurdukça ve eşya yaptıkça", "eğilip zombilerin yanından geçtikçe", "hasar aldıkça", "ağaç kesip hurda söktükçe" };
 
         public static string Name(Skill s) => Names[(int)s];
         public static string HowToTrain(Skill s) => How[(int)s];

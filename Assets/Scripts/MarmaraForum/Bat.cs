@@ -24,10 +24,46 @@ namespace MarmaraForum
             return bat;
         }
 
-        /// <summary>Sopayi karakterin sag eline takar (kol sarkarken sopa one-yukari bakar).</summary>
-        public static Transform AttachToHand(Transform armR)
+        /// <summary>Yakin dovus aletinin modeli (sopa, balta, levye, civili sopa). Hepsi +Y ekseni boyunca, sap altta.</summary>
+        public static Transform BuildMelee(ItemId id, Transform parent, string name = "Melee", bool shadows = true)
         {
-            var bat = Build(armR, "HeldBat");
+            if (id == ItemId.Bat) return Build(parent, name, shadows);
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            var handle = B.Lit(new Color(0.5f, 0.34f, 0.2f), 0.35f);
+            var steel = B.Lit(new Color(0.55f, 0.56f, 0.6f), 0.7f, 0.85f);
+            switch (id)
+            {
+                case ItemId.Axe:   // ahsap sap + ustte celik kafa (agiz bir yanda)
+                    B.Cyl(t, new Vector3(0, 0.36f, 0), 0.018f, 0.76f, handle, false, null, "Handle", shadows);
+                    B.Box(t, new Vector3(0.05f, 0.68f, 0), new Vector3(0.16f, 0.1f, 0.03f), steel, false, null, "Head", shadows);
+                    B.Box(t, new Vector3(0.14f, 0.68f, 0), new Vector3(0.03f, 0.16f, 0.02f), steel, false, null, "Edge", shadows);
+                    B.Box(t, new Vector3(-0.04f, 0.68f, 0), new Vector3(0.04f, 0.08f, 0.04f), steel, false, null, "Poll", shadows);
+                    break;
+                case ItemId.Crowbar:   // kirmizi boyali demir, ustte kanca, altta yassi uc
+                    var red = B.Lit(new Color(0.7f, 0.12f, 0.1f), 0.5f, 0.6f);
+                    B.Cyl(t, new Vector3(0, 0.36f, 0), 0.014f, 0.72f, red, false, null, "Bar", shadows);
+                    B.Cyl(t, new Vector3(0.04f, 0.75f, 0), 0.014f, 0.12f, red, false, Quaternion.Euler(0, 0, -55f), "Hook", shadows);
+                    B.Cyl(t, new Vector3(0.1f, 0.77f, 0), 0.013f, 0.07f, red, false, Quaternion.Euler(0, 0, -110f), "HookTip", shadows);
+                    B.Box(t, new Vector3(0, -0.01f, 0), new Vector3(0.035f, 0.05f, 0.012f), steel, false, null, "Flat", shadows);
+                    break;
+                case ItemId.SpikedBat:   // sopa + govdeden disari cikan civiler
+                    Build(t, "Bat", shadows);
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float a = i * 137.5f, y = 0.5f + (i % 5) * 0.06f;
+                        var q = Quaternion.Euler(0, a, 90f);
+                        B.Cyl(t, new Vector3(0, y, 0) + Quaternion.Euler(0, a, 0) * Vector3.right * 0.045f, 0.004f, 0.05f, steel, false, q, "Spike", shadows);
+                    }
+                    break;
+            }
+            return t;
+        }
+
+        /// <summary>Yakin dovus aletini karakterin sag eline takar (kol sarkarken alet one-yukari bakar).</summary>
+        public static Transform AttachToHand(Transform armR, ItemId id = ItemId.Bat)
+        {
+            var bat = BuildMelee(id, armR, "HeldBat");
             bat.localPosition = new Vector3(0.0f, -0.6f, 0.03f);
             bat.localRotation = Quaternion.Euler(70f, 0, 0);   // +Y (sopa ekseni) -> one, hafif yukari
             return bat;
@@ -67,7 +103,7 @@ namespace MarmaraForum
             shown = id;
             if (model) Destroy(model.gameObject);
             model = null;
-            if (id == ItemId.Bat) { model = BatModel.Build(pivot, "ViewBat", false); model.localPosition = new Vector3(0, -0.12f, 0); }
+            if (NetPlayer.IsMelee(id)) { model = BatModel.BuildMelee(id, pivot, "ViewBat", false); model.localPosition = new Vector3(0, -0.12f, 0); }
             else if (id == ItemId.Pistol || id == ItemId.Shotgun) model = ItemModels.Gun(id, pivot, false);
             else if (id != ItemId.None) { model = ItemModels.World(id, pivot); model.localScale = Vector3.one * 0.8f; }
             rends = model ? model.GetComponentsInChildren<Renderer>() : new Renderer[0];
@@ -87,7 +123,7 @@ namespace MarmaraForum
 
             float bob = Mathf.Sin(Time.time * 7f) * Mathf.Clamp01(np.Speed / 5f) * 0.012f;
             Vector3 pos, rot;
-            if (id == ItemId.Bat) BatPose(np, out pos, out rot);
+            if (NetPlayer.IsMelee(id)) BatPose(np, out pos, out rot);
             else if (id == ItemId.Pistol || id == ItemId.Shotgun)
             {
                 bool sg = id == ItemId.Shotgun;

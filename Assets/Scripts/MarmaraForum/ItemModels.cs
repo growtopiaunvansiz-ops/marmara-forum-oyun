@@ -16,8 +16,8 @@ namespace MarmaraForum
             t.SetParent(parent, false);
             switch (id)
             {
-                case ItemId.Bat:
-                    var bat = BatModel.Build(t); bat.localRotation = Quaternion.Euler(0, 0, 90f); bat.localPosition = new Vector3(0.4f, 0.04f, 0); break;
+                case ItemId.Bat: case ItemId.Axe: case ItemId.Crowbar: case ItemId.SpikedBat:
+                    var bat = BatModel.BuildMelee(id, t); bat.localRotation = Quaternion.Euler(0, 0, 90f); bat.localPosition = new Vector3(0.4f, 0.04f, 0); break;
                 case ItemId.Pistol:
                 case ItemId.Shotgun:
                     var g = Gun(id, t); g.localRotation = Quaternion.Euler(0, 0, 90f); g.localPosition = new Vector3(0, 0.05f, 0); break;

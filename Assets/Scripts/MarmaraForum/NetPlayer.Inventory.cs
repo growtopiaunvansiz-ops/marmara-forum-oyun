@@ -69,7 +69,7 @@ namespace MarmaraForum
             Vector3 fwd = cam ? cam.transform.forward : transform.forward;
             LookTarget = PlayerController.UIOpen ? null : Pickup.FindTarget(transform.position + Vector3.up * 1.6f, fwd);
             LookNode = PlayerController.UIOpen || LookTarget || !Outbreak.Enabled ? null
-                : ResourceNodes.FindTarget(transform.position, fwd, HeldItem == ItemId.Bat ? BatRange : 1.7f);
+                : ResourceNodes.FindTarget(transform.position, fwd, MeleeRange);
 
             if (kb.tabKey.wasPressedThisFrame) { SetBuilding(false); InventoryHUD.Toggle(); }
             if (PlayerController.UIOpen) return;   // envanter acikken oyun girdisi yok (envanter ekrani kendi tiklamalarini isler)

@@ -21,6 +21,12 @@ namespace MarmaraForum
         InventorySlotView[] grid = new InventorySlotView[NetPlayer.Slots];
         GameObject panel;
         Text prompt, ammo, toast, heldName, build;
+        // uretim paneli (Asama 15): envanterin saginda, sadece Hayatta kalma modunda
+        GameObject craftPanel;
+        Text craftHeader;
+        Text[] craftName, craftCost;
+        Button[] craftBtn;
+        Text[] craftBtnText;
         int picked = -1;
         internal int hover = -1;
 
@@ -74,6 +80,79 @@ namespace MarmaraForum
             help.text = "Sol tık: seç, sonra başka yuvaya tıkla = taşı  •  Sağ tık: kullan\nFare yuvanın üstündeyken G: yere at  •  TAB/ESC: kapat";
             help.color = new Color(1, 1, 1, 0.7f);
             panel.SetActive(false);
+            BuildCraftPanel();
+        }
+
+        /// <summary>Uretim paneli: her tarif icin isim, aciklama, malzeme ve YAP dugmesi.</summary>
+        void BuildCraftPanel()
+        {
+            craftPanel = new GameObject("CraftPanel", typeof(RectTransform), typeof(Image));
+            craftPanel.transform.SetParent(transform, false);
+            var cr = (RectTransform)craftPanel.transform;
+            cr.anchorMin = cr.anchorMax = cr.pivot = new Vector2(0.5f, 0.5f);
+            cr.anchoredPosition = new Vector2(250, 0);
+            cr.sizeDelta = new Vector2(480, 470);
+            craftPanel.GetComponent<Image>().color = new Color(0.03f, 0.04f, 0.06f, 0.88f);
+            var p = craftPanel.transform;
+            Txt(p, new Vector2(0.5f, 1f), new Vector2(0, -30), new Vector2(440, 36), 26, TextAnchor.MiddleCenter).text = "ÜRETİM";
+            craftHeader = Txt(p, new Vector2(0.5f, 1f), new Vector2(0, -62), new Vector2(450, 24), 14, TextAnchor.MiddleCenter);
+
+            int n = CraftingDB.All.Length;
+            craftName = new Text[n]; craftCost = new Text[n]; craftBtn = new Button[n]; craftBtnText = new Text[n];
+            for (int i = 0; i < n; i++)
+            {
+                var r = CraftingDB.All[i];
+                var def = ItemDB.Get(r.result);
+                float y = -92f - i * 112f;
+                var row = new GameObject("Row" + i, typeof(RectTransform), typeof(Image));
+                row.transform.SetParent(p, false);
+                var rr = (RectTransform)row.transform;
+                rr.anchorMin = rr.anchorMax = rr.pivot = new Vector2(0.5f, 1f);
+                rr.anchoredPosition = new Vector2(0, y); rr.sizeDelta = new Vector2(450, 104);
+                var rimg = row.GetComponent<Image>(); rimg.color = new Color(1, 1, 1, 0.05f); rimg.raycastTarget = false;
+
+                craftName[i] = Txt(row.transform, new Vector2(0f, 1f), new Vector2(14, -10), new Vector2(300, 26), 21, TextAnchor.UpperLeft);
+                craftName[i].text = def?.name ?? "";
+                var info = Txt(row.transform, new Vector2(0f, 1f), new Vector2(14, -38), new Vector2(310, 20), 13, TextAnchor.UpperLeft);
+                info.text = $"<color=#CCCCCC>{def?.info}</color>"; info.fontStyle = FontStyle.Normal;
+                craftCost[i] = Txt(row.transform, new Vector2(0f, 1f), new Vector2(14, -62), new Vector2(320, 36), 13, TextAnchor.UpperLeft);
+                craftCost[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+
+                // YAP dugmesi
+                var bgo = new GameObject("Craft", typeof(RectTransform), typeof(Image), typeof(Button));
+                bgo.transform.SetParent(row.transform, false);
+                var br = (RectTransform)bgo.transform;
+                br.anchorMin = br.anchorMax = br.pivot = new Vector2(1f, 0.5f);
+                br.anchoredPosition = new Vector2(-14, 0); br.sizeDelta = new Vector2(96, 44);
+                bgo.GetComponent<Image>().color = new Color(0.94f, 0.48f, 0.16f);
+                var btn = bgo.GetComponent<Button>();
+                var colors = btn.colors; colors.disabledColor = new Color(0.35f, 0.35f, 0.35f, 0.8f); btn.colors = colors;
+                int idx = i;
+                btn.onClick.AddListener(() => { var np = NetPlayer.Local; if (np) { np.RequestCraft(idx); Sfx.UI(SfxBank.Click); } });
+                craftBtn[i] = btn;
+                craftBtnText[i] = Txt(bgo.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96, 44), 18, TextAnchor.MiddleCenter);
+                craftBtnText[i].text = "YAP";
+            }
+            craftPanel.SetActive(false);
+        }
+
+        void UpdateCraftPanel(NetPlayer np)
+        {
+            bool show = PlayerController.UIOpen && Outbreak.Enabled;
+            if (craftPanel.activeSelf != show) craftPanel.SetActive(show);
+            ((RectTransform)panel.transform).anchoredPosition = new Vector2(show ? -250f : 0f, 0f);
+            if (!show) return;
+            bool bench = CraftingDB.NearBench(np.transform.position);
+            craftHeader.text = bench ? "<color=#9FE39F>Çalışma Tezgâhı yanında</color>"
+                : "<color=#FFB040>Eşya yapmak için Çalışma Tezgâhı'na yaklaş</color>  <color=#AAAAAA>(B: inşa → 6)</color>";
+            for (int i = 0; i < craftBtn.Length; i++)
+            {
+                var r = CraftingDB.All[i];
+                bool can = np.CanCraft(r, out _);
+                craftCost[i].text = CraftingDB.CostText(r, np) + (r.bench ? "  <color=#888888>• tezgâh</color>" : "");
+                if (craftBtn[i].interactable != can) craftBtn[i].interactable = can;
+                craftBtnText[i].color = can ? Color.white : new Color(1, 1, 1, 0.45f);
+            }
         }
 
         void SetOpen(bool open)
@@ -107,6 +186,7 @@ namespace MarmaraForum
             foreach (Transform c in transform) if (c.name != "EventSystem") c.gameObject.SetActive(!menu);
             if (menu) return;
             panel.SetActive(PlayerController.UIOpen);
+            UpdateCraftPanel(np);
 
             for (int i = 0; i < hotbar.Length; i++) Fill(hotbar[i], np.Slot(i), i == np.SelectedSlot);
             if (PlayerController.UIOpen)
@@ -147,7 +227,8 @@ namespace MarmaraForum
             var k = def?.kind ?? ItemKind.None;
             if (k == ItemKind.Gun || k == ItemKind.Food || k == ItemKind.Drink || k == ItemKind.Heal) return "";   // elde silah/yemek varken ipucu yok
             string what = tree ? "Ağacı kes (tahta)" : "Hurdayı sök (metal, çivi)";
-            string tip = np.HeldItem == ItemId.Bat ? "" : "  <size=18><color=#AAAAAA>sopayla daha hızlı</color></size>";
+            var best = tree ? ItemId.Axe : ItemId.Crowbar;
+            string tip = np.HeldItem == best ? "" : $"  <size=18><color=#AAAAAA>{ItemDB.Name(best).ToLower(new System.Globalization.CultureInfo("tr-TR"))} ile 3 kat hızlı</color></size>";
             return $"<color=#FFB040>[Sol tık]</color> {what}{tip}";
         }
 

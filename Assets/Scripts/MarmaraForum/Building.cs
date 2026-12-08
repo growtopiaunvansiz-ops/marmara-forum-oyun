@@ -4,7 +4,7 @@ using UnityEngine;
 namespace MarmaraForum
 {
     /// <summary>Insa edilebilen parcalar (Asama 8).</summary>
-    public enum PieceId : byte { None, Wall, Door, Barricade, Platform, Ramp }
+    public enum PieceId : byte { None, Wall, Door, Barricade, Platform, Ramp, Workbench }   // yenileri sona ekleyin (aga gider)
 
     public class PieceDef
     {
@@ -23,6 +23,7 @@ namespace MarmaraForum
             new PieceDef { id = PieceId.Barricade, name = "Barikat",  wood = 2, nails = 3,  hp = 200, size = new Vector3(3f, 1.1f, 0.6f) },
             new PieceDef { id = PieceId.Platform,  name = "Platform", wood = 6, nails = 10, hp = 350, size = new Vector3(3f, 1.2f, 3f) },
             new PieceDef { id = PieceId.Ramp,      name = "Rampa",    wood = 4, nails = 6,  hp = 250, size = new Vector3(3f, 1.2f, 3f) },
+            new PieceDef { id = PieceId.Workbench, name = "Çalışma Tezgâhı", wood = 8, nails = 6, hp = 300, size = new Vector3(2.4f, 1.0f, 1.1f) },   // Asama 15: yaninda alet yapilir
         };
 
         public static PieceDef Get(PieceId id)
@@ -214,6 +215,22 @@ namespace MarmaraForum
                     foreach (int sx in new[] { -1, 1 })
                         Vis(root, new Vector3(sx * 1.4f, 0.6f, 1.4f), new Vector3(0.18f, 1.2f, 0.18f), M(post));
                     if (real) Col(root, new Vector3(0, 0.55f, 0), new Vector3(3f, 0.12f, len), slope);
+                    break;
+
+                case PieceId.Workbench:
+                    // kalin tahta tabla, 4 ayak, alt raf; ustunde testere, cekic ve mengene
+                    for (int i = 0; i < 4; i++)
+                        Vis(root, new Vector3(0, 0.92f, -0.39f + i * 0.26f), new Vector3(2.3f, 0.08f, 0.25f), M(i % 2 == 0 ? plank : plankDark));
+                    foreach (int sx in new[] { -1, 1 })
+                        foreach (int sz in new[] { -1, 1 })
+                            Vis(root, new Vector3(sx * 1.05f, 0.44f, sz * 0.42f), new Vector3(0.12f, 0.88f, 0.12f), M(post));
+                    Vis(root, new Vector3(0, 0.25f, 0), new Vector3(2.1f, 0.05f, 0.8f), M(plankDark));   // alt raf
+                    Vis(root, new Vector3(-0.6f, 0.975f, 0.1f), new Vector3(0.6f, 0.01f, 0.14f), M(metal), Quaternion.Euler(0, 20f, 0));   // testere
+                    Vis(root, new Vector3(-0.92f, 0.975f, 0.1f), new Vector3(0.14f, 0.04f, 0.05f), M(post), Quaternion.Euler(0, 20f, 0));  // testere sapi
+                    Vis(root, new Vector3(0.35f, 0.98f, -0.15f), new Vector3(0.04f, 0.04f, 0.3f), M(post));                                 // cekic sapi
+                    Vis(root, new Vector3(0.35f, 0.99f, -0.31f), new Vector3(0.12f, 0.05f, 0.05f), M(metal));                              // cekic kafasi
+                    Vis(root, new Vector3(0.95f, 1.03f, 0.35f), new Vector3(0.2f, 0.14f, 0.16f), M(metal));                                // mengene
+                    if (real) Col(root, new Vector3(0, 0.48f, 0), new Vector3(2.4f, 0.96f, 1.0f));
                     break;
             }
 

@@ -586,7 +586,7 @@ namespace MarmaraForum
                 // eski esyayi once koptur: Destroy kare sonunda calisir, renderer listesine karismasin
                 if (held) { held.SetParent(null, false); Destroy(held.gameObject); }
                 held = null;
-                if (id == ItemId.Bat) held = BatModel.AttachToHand(rig.armR);
+                if (NetPlayer.IsMelee(id)) held = BatModel.AttachToHand(rig.armR, id);
                 else if (id == ItemId.Pistol || id == ItemId.Shotgun)
                 {
                     held = ItemModels.Gun(id, rig.armR);
