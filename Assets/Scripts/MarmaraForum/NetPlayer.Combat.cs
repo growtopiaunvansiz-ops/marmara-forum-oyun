@@ -174,6 +174,32 @@ namespace MarmaraForum
             }
             if (first) { first.ServerHit(dmg, this); ServerAddXp(Skill.Melee, dmg * 0.4f); }
             if (second && bat) { second.ServerHit(dmg, this); ServerAddXp(Skill.Melee, dmg * 0.2f); }   // yumruk tek kisiye
+            ServerGather(flat, bat, range);   // onundeki agac/hurda (Asama 14): yaninda zombi olsa da kesilir
+        }
+
+        /// <summary>(Sunucu) Agaca/hurdaya vurus: her vurusta kaynak, bitince ek kaynak. Toplama yetenegi hizlandirir.</summary>
+        void ServerGather(Vector3 flat, bool bat, float range)
+        {
+            if (!Outbreak.Enabled) return;
+            var n = ResourceNodes.FindTarget(transform.position, flat, range);
+            if (n == null) return;
+            bool tree = n.kind == NodeKind.Tree;
+            float frac = SkillFrac(Skill.Gathering);
+            float power = (bat ? 1f : 0.5f) * (1f + frac * Skills.GatherBonus);   // yumruk yarim guc
+            int amount = bat || Random.value < 0.5f ? 1 : 0;
+            if (amount > 0 && Random.value < frac * Skills.GatherExtra) amount++;   // usta toplayici: ek kaynak
+            bool done = ResourceNodes.ServerHit(n, power);
+            if (done) amount += 2;
+            var item = tree ? ItemId.Wood : ItemId.Metal;
+            if (amount > 0) GiveOrDrop(new ItemStack(item, amount));
+            int nails = !tree && Random.value < 0.3f ? Random.Range(1, 4) : 0;   // hurdadan bazen civi
+            if (nails > 0) GiveOrDrop(new ItemStack(ItemId.Nails, nails));
+            ServerAddXp(Skill.Gathering, 3f);
+
+            string msg = amount > 0 ? $"+{amount} {ItemDB.Get(item).name}" : "";
+            if (nails > 0) msg += (msg.Length > 0 ? ", " : "") + $"+{nails} Çivi";
+            if (done) msg = (tree ? "Ağaç devrildi! " : "Hurda söküldü! ") + msg;
+            if (msg.Length > 0) ToastRpc(msg);
         }
 
         /// <summary>(Sunucu) Oyuncuya hasar verir; can biterse oyuncu olur.</summary>
@@ -182,7 +208,7 @@ namespace MarmaraForum
             if (!IsServer || IsDead || amount <= 0) return;
             if (amount < MaxHealth)   // araba carpmasi (aninda olum) haric: Dayaniklilik yetenegi hasari azaltir
             {
-                ServerAddXp(Skill.Toughness, amount);
+                ServerAddXp(Skill.Toughness, amount * 0.5f);
                 amount = Mathf.Max(1, Mathf.RoundToInt(amount * DamageTakenMultiplier));
             }
             int h = Mathf.Max(0, health.Value - amount);

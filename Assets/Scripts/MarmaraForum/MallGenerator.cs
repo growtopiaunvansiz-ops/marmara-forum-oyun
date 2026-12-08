@@ -80,6 +80,7 @@ namespace MarmaraForum
             BuildTreesAndLamps();
             BuildSurroundings();
             BuildPeople();
+            BuildWrecks();   // en sonda: ayri rastgele sayi, diger her seyin yeri degismesin
             SpawnPlayer();
 
             MallHUD.Fallback = Where;
@@ -2629,10 +2630,48 @@ namespace MarmaraForum
 
         void Tree(Vector3 p, float size)
         {
-            B.Cyl(stat, p + Vector3.up * 1.6f * size, 0.18f * size, 3.2f * size, mTrunk, true, null, "Trunk");
+            var trunk = B.Cyl(stat, p + Vector3.up * 1.6f * size, 0.18f * size, 3.2f * size, mTrunk, true, null, "Trunk");
             var leaf = B.Lit(Color.Lerp(new Color(0.2f, 0.4f, 0.14f), new Color(0.35f, 0.52f, 0.2f), Rnd()), 0.05f);
-            B.Sphere(stat, p + Vector3.up * 3.8f * size, new Vector3(3.2f, 2.8f, 3.2f) * size, leaf, false, "Leaves");
-            B.Sphere(stat, p + new Vector3(0.6f, 4.8f, 0.3f) * size, new Vector3(2.2f, 2f, 2.2f) * size, leaf, false, "Leaves");
+            var l1 = B.Sphere(stat, p + Vector3.up * 3.8f * size, new Vector3(3.2f, 2.8f, 3.2f) * size, leaf, false, "Leaves");
+            var l2 = B.Sphere(stat, p + new Vector3(0.6f, 4.8f, 0.3f) * size, new Vector3(2.2f, 2f, 2.2f) * size, leaf, false, "Leaves");
+            ResourceNodes.Register(NodeKind.Tree, p, 0.18f * size + 0.25f, 5f * size, trunk, l1, l2);   // kesilebilir agac (Asama 14)
+        }
+
+        /// <summary>Hurda arabalar (Asama 14): sadece Hayatta kalma modunda gorunur, vurunca hurda metal verir.
+        /// Ayri bir rastgele sayi ureteciyle yerlestirilir: dunyanin geri kalaninin sirasi degismesin.
+        /// Sadece cimenin uzerine, bos yere konur (yol, bina, agac uzerine degil).</summary>
+        void BuildWrecks()
+        {
+            Physics.SyncTransforms();   // az once kurulan carpisma kutulari sorgularda gorunsun
+            var r = new System.Random(2024 + 77);
+            float R01() => (float)r.NextDouble();
+            var rust = new[] { new Color(0.36f, 0.2f, 0.12f), new Color(0.3f, 0.28f, 0.26f), new Color(0.42f, 0.33f, 0.2f), new Color(0.22f, 0.24f, 0.28f) };
+            var holder = new GameObject("Wrecks").transform;
+            holder.SetParent(stat, false);
+            int placed = 0;
+            for (int tries = 0; tries < 1500 && placed < 28; tries++)
+            {
+                float x = Mathf.Lerp(-230f, 230f, R01()), z = Mathf.Lerp(-210f, 240f, R01()), yaw = R01() * 360f;
+                if (!Physics.Raycast(new Vector3(x, 40f, z), Vector3.down, out var hit, 60f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (hit.collider.name != "Grass" || hit.point.y > 1f) continue;
+                var rot = Quaternion.Euler(0, yaw, 0);
+                var center = hit.point + Vector3.up * 1.0f;
+                if (Physics.CheckBox(center, new Vector3(1.4f, 0.75f, 2.6f), rot, ~0, QueryTriggerInteraction.Ignore)) continue;   // bos yer degil
+
+                var g = new GameObject("Wreck").transform;
+                g.SetParent(holder, false);
+                g.SetPositionAndRotation(hit.point, rot * Quaternion.Euler(R01() * 4f - 2f, 0, R01() * 6f - 3f));
+                var body = B.Lit(rust[r.Next(rust.Length)], 0.85f, 0.3f);
+                B.Box(g, new Vector3(0, 0.5f, 0), new Vector3(1.8f, 0.6f, 4.2f), body, true, null, "WreckBody");
+                B.Box(g, new Vector3(0, 1.02f, -0.2f), new Vector3(1.6f, 0.45f, 2.1f), mDark, false, null, "WreckCabin");
+                B.Box(g, new Vector3(0, 1.27f, -0.2f), new Vector3(1.5f, 0.05f, 1.9f), body, false, null, "WreckRoof");
+                // tekerleri sokulmus: iki tekerlek kalmis, araba yere cokmus
+                B.Cyl(g, new Vector3(0.85f, 0.3f, 1.35f), 0.3f, 0.2f, mDark, false, Quaternion.Euler(0, 0, 90), "WreckWheel");
+                B.Cyl(g, new Vector3(-0.85f, 0.3f, -1.35f), 0.3f, 0.2f, mDark, false, Quaternion.Euler(0, 0, 90), "WreckWheel");
+                Outbreak.RegisterSurvivalOnly(g.gameObject);
+                ResourceNodes.Register(NodeKind.Wreck, hit.point, 2.2f, 1.5f, g.gameObject);
+                placed++;
+            }
         }
 
         void BuildTreesAndLamps()

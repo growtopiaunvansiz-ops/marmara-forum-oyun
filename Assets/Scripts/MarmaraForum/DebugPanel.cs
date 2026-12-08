@@ -82,7 +82,7 @@ namespace MarmaraForum
             int alive = 0;
             foreach (var z in Zombie.All) if (z && !z.IsDead) alive++;
             sb.Append($"\n<b>Dünya</b>: zombi {alive} (toplam {Zombie.All.Count})  •  eşya {Pickup.All.Count}  •  yapı {Structure.All.Count}\n");
-            sb.Append($"Araç {RoadVehicle.All.Count} (otobüs {RouteBus.Buses.Count})\n");
+            sb.Append($"Araç {RoadVehicle.All.Count} (otobüs {RouteBus.Buses.Count})  •  ağaç {ResourceNodes.Count(NodeKind.Tree)}  •  hurda {ResourceNodes.Count(NodeKind.Wreck)}\n");
             double clock = NetGame.Clock;
             sb.Append($"Ortak saat: {clock:0.0} sn");
             var pc = PlayerController.Instance;

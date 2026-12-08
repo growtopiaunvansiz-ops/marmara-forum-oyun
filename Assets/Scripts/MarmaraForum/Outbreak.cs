@@ -28,8 +28,17 @@ namespace MarmaraForum
         /// <summary>Sivil yayalar ve bankta oturanlar (MallGenerator kaydeder). Sadece Gezinti modunda gorunur.</summary>
         public static readonly List<GameObject> Civilians = new List<GameObject>();
 
+        /// <summary>Sadece Hayatta kalma modunda gorunen seyler (hurda arabalar).</summary>
+        public static readonly List<GameObject> SurvivalOnly = new List<GameObject>();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Mode = GameMode.Roam; Civilians.Clear(); }
+        static void ResetStatics() { Mode = GameMode.Roam; Civilians.Clear(); SurvivalOnly.Clear(); }
+
+        public static void RegisterSurvivalOnly(GameObject go)
+        {
+            SurvivalOnly.Add(go);
+            go.SetActive(Enabled);
+        }
 
         /// <summary>Dunya uretilirken her sivil buraya kaydolur ve o anki moda gore acilir/kapanir.</summary>
         public static void RegisterCivilian(GameObject go)
@@ -42,7 +51,9 @@ namespace MarmaraForum
         public static void SetMode(GameMode m)
         {
             Mode = m;
+            if (!Enabled) ResourceNodes.ResetAll();   // menuye donus / Gezinti: kesilen agaclar yerine gelir (once: hurdalar asagida tekrar gizlenir)
             foreach (var c in Civilians) if (c) c.SetActive(!Enabled);
+            foreach (var c in SurvivalOnly) if (c) c.SetActive(Enabled);
         }
 
         /// <summary>Kiyamette de cadde trafigi akar ve isiklar calisir. Arabalar yayalar icin durmaz: carpan araba oldurur.

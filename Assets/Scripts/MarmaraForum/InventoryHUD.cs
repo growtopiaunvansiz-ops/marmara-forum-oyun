@@ -133,9 +133,22 @@ namespace MarmaraForum
             {
                 build.text = "";
                 prompt.text = dead ? "" : t ? $"<color=#FFB040>[E]</color> {t.Label} al"
-                    : ls && ls.IsDoor ? $"<color=#FFB040>[E]</color> Kapıyı {(ls.IsOpen ? "kapat" : "aç")}" : "";
+                    : ls && ls.IsDoor ? $"<color=#FFB040>[E]</color> Kapıyı {(ls.IsOpen ? "kapat" : "aç")}"
+                    : np.LookNode != null ? NodePrompt(np) : "";
             }
             toast.text = Time.time - np.ToastTime < 2f ? np.Toast : "";
+        }
+
+        /// <summary>Agaca/hurdaya bakarken: sol tikla ne olur? Sopa yumruktan 2 kat hizli.</summary>
+        static string NodePrompt(NetPlayer np)
+        {
+            bool tree = np.LookNode.kind == NodeKind.Tree;
+            var def = ItemDB.Get(np.HeldItem);
+            var k = def?.kind ?? ItemKind.None;
+            if (k == ItemKind.Gun || k == ItemKind.Food || k == ItemKind.Drink || k == ItemKind.Heal) return "";   // elde silah/yemek varken ipucu yok
+            string what = tree ? "Ağacı kes (tahta)" : "Hurdayı sök (metal, çivi)";
+            string tip = np.HeldItem == ItemId.Bat ? "" : "  <size=18><color=#AAAAAA>sopayla daha hızlı</color></size>";
+            return $"<color=#FFB040>[Sol tık]</color> {what}{tip}";
         }
 
         void Fill(InventorySlotView v, ItemStack s, bool selected)

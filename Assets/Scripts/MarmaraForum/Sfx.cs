@@ -20,7 +20,7 @@ namespace MarmaraForum
         static System.Random rng;
 
         public static AudioClip Swing, BatHit, Punch, Gunshot, Hurt, PlayerDeath, ZombieDeath, ZombieAttack,
-            WoodHit, Door, Click, LevelUp, Horn, BusHiss, Engine, BusEngine, CityLoop, NightLoop;
+            WoodHit, MetalHit, Door, Click, LevelUp, Horn, BusHiss, Engine, BusEngine, CityLoop, NightLoop;
         public static AudioClip[] Steps, Groans, Growls, Chirps;
 
         // Editorde "Reload Domain" kapali: oyundan cikinca sesler silinir ama bu degisken kalir. Her oyunda bastan uret.
@@ -38,6 +38,7 @@ namespace MarmaraForum
             Punch = Clip("Punch", MakeHit(110f, 60f, 0.16f, 0.45f, 0f), 0.8f);
             Gunshot = Clip("Gunshot", MakeGunshot());
             WoodHit = Clip("WoodHit", MakeWood(1f));
+            MetalHit = Clip("MetalHit", MakeMetal(), 0.8f);
             Door = Clip("Door", MakeWood(0.6f), 0.7f);
             Click = Clip("Click", MakeClick(), 0.5f);
             LevelUp = Clip("LevelUp", MakeLevelUp(), 0.6f);
@@ -204,6 +205,20 @@ namespace MarmaraForum
                      + Mathf.Sin(TAU * 410f * t) * 0.6f * Mathf.Exp(-t * 30f / len)
                      + Mathf.Sin(TAU * 730f * t) * 0.35f * Mathf.Exp(-t * 45f / len)
                      + N() * 0.5f * Mathf.Exp(-t * 160f);
+            }
+            return d;
+        }
+
+        /// <summary>Sac/metal "dang": uyumsuz (harmonik olmayan) frekanslar, cinlayarak soner.</summary>
+        static float[] MakeMetal()
+        {
+            var d = Buf(0.7f);
+            float[] f = { 380f, 1010f, 1730f, 2630f }, a = { 1f, 0.6f, 0.4f, 0.25f }, k = { 7f, 9f, 13f, 18f };
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = (float)i / SR, v = N() * 0.6f * Mathf.Exp(-t * 120f);
+                for (int j = 0; j < f.Length; j++) v += Mathf.Sin(TAU * f[j] * t) * a[j] * Mathf.Exp(-t * k[j]);
+                d[i] = v;
             }
             return d;
         }

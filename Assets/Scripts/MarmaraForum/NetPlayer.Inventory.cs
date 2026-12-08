@@ -36,6 +36,8 @@ namespace MarmaraForum
         /// <summary>Kisa bilgi mesaji (ör. "Mermi yok"). Yerel arayuz gosterir.</summary>
         public string Toast { get; private set; } = ""; public float ToastTime { get; private set; } = -99f;
         public Pickup LookTarget { get; private set; }
+        /// <summary>Onundeki kesilebilir agac / sokulebilir hurda (sadece Hayatta kalma). Ekrana ipucu yazilir.</summary>
+        public ResourceNodes.Node LookNode { get; private set; }
 
         float serverNextShot, localNextShot;
 
@@ -66,10 +68,12 @@ namespace MarmaraForum
             Vector3 eye = cam ? cam.transform.position : transform.position + Vector3.up * 1.6f;
             Vector3 fwd = cam ? cam.transform.forward : transform.forward;
             LookTarget = PlayerController.UIOpen ? null : Pickup.FindTarget(transform.position + Vector3.up * 1.6f, fwd);
+            LookNode = PlayerController.UIOpen || LookTarget || !Outbreak.Enabled ? null
+                : ResourceNodes.FindTarget(transform.position, fwd, HeldItem == ItemId.Bat ? BatRange : 1.7f);
 
             if (kb.tabKey.wasPressedThisFrame) { SetBuilding(false); InventoryHUD.Toggle(); }
             if (PlayerController.UIOpen) return;   // envanter acikken oyun girdisi yok (envanter ekrani kendi tiklamalarini isler)
-            if (BuildInput(pc, kb, ms, fwd)) { LookTarget = null; return; }   // insa modu: kendi tuslari (NetPlayer.Build.cs)
+            if (BuildInput(pc, kb, ms, fwd)) { LookTarget = null; LookNode = null; return; }   // insa modu: kendi tuslari (NetPlayer.Build.cs)
 
             // hizli yuvalar
             for (int i = 0; i < HotbarSlots; i++)
@@ -96,7 +100,7 @@ namespace MarmaraForum
             {
                 case ItemKind.Gun: TryFire(def, fwd); break;
                 case ItemKind.Food: case ItemKind.Drink: case ItemKind.Heal: UseRpc((byte)selected.Value); break;
-                case ItemKind.Melee: case ItemKind.None: TrySwing(fwd); break;
+                case ItemKind.Melee: case ItemKind.None: case ItemKind.Material: case ItemKind.Ammo: TrySwing(fwd); break;   // tahta/mermi tutarken yumruk (agac kesmeye devam)
                 default: ShowToast(def.name + " elde kullanılmaz"); break;
             }
         }

@@ -54,6 +54,9 @@ namespace MarmaraForum
                 case ItemId.Nails:
                     B.Box(t, new Vector3(0, 0.035f, 0), new Vector3(0.1f, 0.07f, 0.06f), M(new Color(0.55f, 0.45f, 0.3f), 0.1f), false, null, "NailBox");
                     B.Box(t, new Vector3(0, 0.071f, 0), new Vector3(0.08f, 0.003f, 0.04f), M(new Color(0.7f, 0.72f, 0.75f), 0.7f, 0.9f), false, null, "NailLabel", false); break;
+                case ItemId.Metal:   // pasli sac parcalari
+                    B.Box(t, new Vector3(0, 0.02f, 0), new Vector3(0.34f, 0.03f, 0.26f), M(new Color(0.48f, 0.33f, 0.22f), 0.6f, 0.4f), false, Quaternion.Euler(0, 15f, 4f), "Scrap");
+                    B.Box(t, new Vector3(0.04f, 0.06f, -0.02f), new Vector3(0.22f, 0.03f, 0.18f), M(new Color(0.38f, 0.38f, 0.4f), 0.6f, 0.6f), false, Quaternion.Euler(8f, -25f, 0), "Scrap"); break;
                 default:
                     B.Box(t, new Vector3(0, 0.05f, 0), Vector3.one * 0.1f, M(Color.magenta), false, null, "Unknown"); break;
             }

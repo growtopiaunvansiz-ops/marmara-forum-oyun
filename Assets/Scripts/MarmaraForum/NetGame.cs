@@ -170,7 +170,7 @@ namespace MarmaraForum
             ip = string.IsNullOrWhiteSpace(ip) ? "127.0.0.1" : ip.Trim();
             transport.SetConnectionData(ip, Port);
             bool ok = NM.StartClient();
-            if (ok) ListenForMode();   // sunucu oyunun modunu baglaninca gonderir
+            if (ok) { ListenForMode(); ResourceNodes.ListenClient(); }   // sunucu modu ve kesilmis agaclari baglaninca gonderir
             return ok;
         }
 
@@ -199,7 +199,7 @@ namespace MarmaraForum
 
         void OnClientConnected(ulong id)
         {
-            if (NM.IsServer && id != NM.LocalClientId) SendModeTo(id);   // katilan oyuncuya oyunun modu
+            if (NM.IsServer && id != NM.LocalClientId) { SendModeTo(id); ResourceNodes.SendStateTo(id); }   // katilan oyuncuya mod + kesilmis agaclar
             if (id == NM.LocalClientId) { wasConnected = true; Connected?.Invoke(); }
         }
 
@@ -229,6 +229,7 @@ namespace MarmaraForum
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (Online && !PlayerController.InMenu && kb != null && kb.f10Key.wasPressedThisFrame) Leave();
+            if (Online && NM.IsServer) ResourceNodes.ServerTick();   // kesilen agaclarin yeniden buyumesi
         }
 
         GUIStyle hudStyle;

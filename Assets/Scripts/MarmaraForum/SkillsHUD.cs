@@ -16,6 +16,23 @@ namespace MarmaraForum
         bool open;
         const float BarW = 330f;
 
+        // seviye atlama bildirimi: panel kapaliyken de ekranin ustunde 4 sn gorunur
+        GameObject banner;
+        Text bannerText;
+        static float bannerAt = -100f;
+        static string bannerMsg = "";
+        const float BannerTime = 4f;
+
+        /// <summary>(Sahip) Yetenek seviye atladi: hangi yetenek, neden gelisti, ne kazandin.</summary>
+        public static void LevelUp(Skill s, int level, float xp)
+        {
+            bannerMsg = $"<size=26><color=#F07A2A>{Skills.Name(s).ToUpper(new System.Globalization.CultureInfo("tr-TR"))}  {level}. SEVİYE</color></size>\n"
+                      + $"<color=#AAAAAA>{Skills.HowToTrain(s)} gelişti</color>\n"
+                      + $"<color=#9FE39F>şimdi: {Skills.Bonus(s, xp)}</color>  <color=#888888>(K: tüm yetenekler)</color>";
+            bannerAt = Time.time;
+            Sfx.UI(SfxBank.LevelUp, 0.7f);
+        }
+
         void Start()
         {
             var cv = gameObject.AddComponent<Canvas>();
@@ -27,7 +44,7 @@ namespace MarmaraForum
             scaler.matchWidthOrHeight = 0.5f;
 
             // sag ortada koyu bir kutu
-            panel = Img(transform, "SkillsPanel", new Vector2(-30, 0), new Vector2(430, 560), new Color(0.03f, 0.04f, 0.06f, 0.86f)).gameObject;
+            panel = Img(transform, "SkillsPanel", new Vector2(-30, 0), new Vector2(430, 600), new Color(0.03f, 0.04f, 0.06f, 0.86f)).gameObject;
             var pr = (RectTransform)panel.transform;
             pr.anchorMin = pr.anchorMax = pr.pivot = new Vector2(1f, 0.5f);
             var p = panel.transform;
@@ -37,7 +54,7 @@ namespace MarmaraForum
 
             for (int i = 0; i < SkillSet.Count; i++)
             {
-                float y = -62f - i * 76f;
+                float y = -60f - i * 72f;
                 names[i] = Txt(p, new Vector2(20, y), new Vector2(390, 26), 19, TextAnchor.UpperLeft);
                 var back = Img(p, "Back", new Vector2(20, y - 28), new Vector2(BarW + 4, 12), new Color(1, 1, 1, 0.12f));
                 Top(back.rectTransform);
@@ -46,9 +63,19 @@ namespace MarmaraForum
                 infos[i] = Txt(p, new Vector2(20, y - 42), new Vector2(390, 34), 13, TextAnchor.UpperLeft);
                 infos[i].fontStyle = FontStyle.Normal;
             }
-            footer = Txt(p, new Vector2(20, -528), new Vector2(390, 26), 13, TextAnchor.UpperLeft);
+            footer = Txt(p, new Vector2(20, -568), new Vector2(390, 26), 13, TextAnchor.UpperLeft);
             footer.fontStyle = FontStyle.Italic;
             panel.SetActive(false);
+
+            // ust ortada seviye atlama bildirimi
+            banner = Img(transform, "LevelBanner", Vector2.zero, new Vector2(620, 104), new Color(0.03f, 0.04f, 0.06f, 0.8f)).gameObject;
+            var br = (RectTransform)banner.transform;
+            br.anchorMin = br.anchorMax = br.pivot = new Vector2(0.5f, 1f);
+            br.anchoredPosition = new Vector2(0, -70);
+            bannerText = Txt(banner.transform, new Vector2(0, -10), new Vector2(620, 90), 17, TextAnchor.UpperCenter);
+            var tr = bannerText.rectTransform; tr.anchorMin = tr.anchorMax = tr.pivot = new Vector2(0.5f, 1f);
+            bannerText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            banner.SetActive(false);
         }
 
         void Update()
@@ -58,6 +85,10 @@ namespace MarmaraForum
             var kb = UnityEngine.InputSystem.Keyboard.current;
             bool canToggle = !PlayerController.InMenu && !PlayerController.Paused;
             if (canToggle && kb != null && kb.kKey.wasPressedThisFrame) open = !open;
+
+            bool showBanner = canToggle && Time.time - bannerAt < BannerTime;
+            if (banner.activeSelf != showBanner) banner.SetActive(showBanner);
+            if (showBanner && bannerText.text != bannerMsg) bannerText.text = bannerMsg;
             bool show = open && canToggle;
             if (panel.activeSelf != show) panel.SetActive(show);
             if (!show) return;

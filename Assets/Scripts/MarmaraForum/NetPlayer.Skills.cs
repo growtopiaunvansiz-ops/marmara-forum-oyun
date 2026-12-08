@@ -6,18 +6,18 @@ using UnityEngine;
 namespace MarmaraForum
 {
     /// <summary>Yetenekler (Asama 13). Sira degismesin: kayit dosyasi bu siraya gore tutulur.</summary>
-    public enum Skill { Run, Melee, Shooting, Building, Stealth, Toughness }
+    public enum Skill { Run, Melee, Shooting, Building, Stealth, Toughness, Gathering }
 
     /// <summary>Her yetenegin toplam deneyim puani (XP). Aga tek parca gider.</summary>
     public struct SkillSet : INetworkSerializeByMemcpy, IEquatable<SkillSet>
     {
-        public float run, melee, shooting, building, stealth, toughness;
+        public float run, melee, shooting, building, stealth, toughness, gathering;
 
-        public const int Count = 6;
+        public const int Count = 7;
 
         public float this[Skill s]
         {
-            get => s switch { Skill.Run => run, Skill.Melee => melee, Skill.Shooting => shooting, Skill.Building => building, Skill.Stealth => stealth, _ => toughness };
+            get => s switch { Skill.Run => run, Skill.Melee => melee, Skill.Shooting => shooting, Skill.Building => building, Skill.Stealth => stealth, Skill.Toughness => toughness, _ => gathering };
             set
             {
                 switch (s)
@@ -27,31 +27,33 @@ namespace MarmaraForum
                     case Skill.Shooting: shooting = value; break;
                     case Skill.Building: building = value; break;
                     case Skill.Stealth: stealth = value; break;
-                    default: toughness = value; break;
+                    case Skill.Toughness: toughness = value; break;
+                    default: gathering = value; break;
                 }
             }
         }
 
-        public bool Equals(SkillSet o) => run == o.run && melee == o.melee && shooting == o.shooting && building == o.building && stealth == o.stealth && toughness == o.toughness;
+        public bool Equals(SkillSet o) => run == o.run && melee == o.melee && shooting == o.shooting && building == o.building && stealth == o.stealth && toughness == o.toughness && gathering == o.gathering;
     }
 
     /// <summary>Seviye hesaplari ve yetenek bilgileri (isim, ne ise yarar).</summary>
     public static class Skills
     {
         public const int MaxLevel = 100;
-        static readonly string[] Names = { "Koşu", "Yakın dövüş", "Atıcılık", "İnşa", "Gizlilik", "Dayanıklılık" };
-        static readonly string[] How = { "koştukça", "sopa/yumrukla vurdukça", "silahla isabet ettirdikçe", "parça kurdukça", "eğilip zombilerin yanından geçtikçe", "hasar aldıkça" };
+        static readonly string[] Names = { "Koşu", "Yakın dövüş", "Atıcılık", "İnşa", "Gizlilik", "Dayanıklılık", "Toplama" };
+        static readonly string[] How = { "koştukça", "sopa/yumrukla vurdukça", "silahla isabet ettirdikçe", "parça kurdukça", "eğilip zombilerin yanından geçtikçe", "hasar aldıkça", "ağaç kesip hurda söktükçe" };
 
         public static string Name(Skill s) => Names[(int)s];
         public static string HowToTrain(Skill s) => How[(int)s];
 
         /// <summary>Bir seviyeye ulasmak icin gereken toplam XP: basta hizli, sonra yavas ilerler.
-        /// Ornek: seviye 10 = 400 XP (~7 dk kosu), seviye 50 = ~6.500, seviye 100 = ~20.000.</summary>
-        public static float XpFor(int level) => 8f * Mathf.Pow(level, 1.7f);
+        /// Ornek (kosu, saniyede 1 XP): seviye 1 = 25 sn, seviye 5 = ~8 dk, seviye 10 = ~26 dk, seviye 25 = ~2 saat.</summary>
+        public static float XpFor(int level) => XpScale * Mathf.Pow(level, XpPow);
+        const float XpScale = 25f, XpPow = 1.8f;
 
         public static int Level(float xp)
         {
-            int l = Mathf.FloorToInt(Mathf.Pow(Mathf.Max(0f, xp) / 8f, 1f / 1.7f));
+            int l = Mathf.FloorToInt(Mathf.Pow(Mathf.Max(0f, xp) / XpScale, 1f / XpPow));
             while (l < MaxLevel && XpFor(l + 1) <= xp) l++;   // yuvarlama hatasina karsi
             while (l > 0 && XpFor(l) > xp) l--;
             return Mathf.Clamp(l, 0, MaxLevel);
@@ -80,12 +82,13 @@ namespace MarmaraForum
                 Skill.Shooting => $"silah hasarı +%{f * GunBonus * 100f:0.#}, sekme -%{f * SpreadBonus * 100f:0.#}",
                 Skill.Building => $"malzeme -%{f * BuildBonus * 100f:0.#}",
                 Skill.Stealth => $"eğilince fark edilme -%{f * StealthBonus * 100f:0.#}",
+                Skill.Gathering => $"toplama hızı +%{f * GatherBonus * 100f:0.#}, ek kaynak şansı %{f * GatherExtra * 100f:0.#}",
                 _ => $"alınan hasar -%{f * ToughBonus * 100f:0.#}",
             };
         }
 
         // seviye 100'deki en buyuk bonuslar
-        public const float RunBonus = 0.2f, MeleeBonus = 0.6f, GunBonus = 0.5f, SpreadBonus = 0.5f, BuildBonus = 0.4f, StealthBonus = 0.5f, ToughBonus = 0.3f;
+        public const float RunBonus = 0.2f, MeleeBonus = 0.6f, GunBonus = 0.5f, SpreadBonus = 0.5f, BuildBonus = 0.4f, StealthBonus = 0.5f, ToughBonus = 0.3f, GatherBonus = 1f, GatherExtra = 0.5f;
         /// <summary>Olunce her yetenek XP'sinin bu kadari gider.</summary>
         public const float DeathLoss = 0.05f;
     }
@@ -218,8 +221,7 @@ namespace MarmaraForum
                 int a = Skills.Level(oldV[s]), b = Skills.Level(newV[s]);
                 if (b > a)
                 {
-                    ShowToast($"{Skills.Name(s)} seviye {b}!  ({Skills.Bonus(s, newV[s])})");
-                    Sfx.UI(SfxBank.LevelUp, 0.7f);
+                    SkillsHUD.LevelUp(s, b, newV[s]);   // ekranin ustunde: hangi yetenek, neden gelisti, ne kazandin (+ses)
                 }
             }
             if (Time.unscaledTime >= skillSaveAt) { skillSaveAt = Time.unscaledTime + 5f; Save(newV); }

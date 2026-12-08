@@ -8,7 +8,7 @@ namespace MarmaraForum
     /// <summary>Oyundaki tum esya turleri. Sayilar aga gider: sirayi DEGISTIRMEYIN, yenileri sona ekleyin.</summary>
     public enum ItemId : byte
     {
-        None = 0, Bat, Pistol, Shotgun, Ammo9mm, Shells, CannedFood, Simit, Water, Medkit, Bandage, Wood, Nails,
+        None = 0, Bat, Pistol, Shotgun, Ammo9mm, Shells, CannedFood, Simit, Water, Medkit, Bandage, Wood, Nails, Metal,
     }
 
     public enum ItemKind { None, Melee, Gun, Ammo, Food, Drink, Heal, Material }
@@ -43,6 +43,7 @@ namespace MarmaraForum
             Add(new ItemDef { id = ItemId.Bandage, name = "Bandaj", kind = ItemKind.Heal, maxStack = 10, heal = 20, color = new Color(0.95f, 0.93f, 0.88f) });
             Add(new ItemDef { id = ItemId.Wood, name = "Tahta", kind = ItemKind.Material, maxStack = 20, color = new Color(0.62f, 0.45f, 0.28f) });
             Add(new ItemDef { id = ItemId.Nails, name = "Çivi", kind = ItemKind.Material, maxStack = 50, color = new Color(0.6f, 0.62f, 0.66f) });
+            Add(new ItemDef { id = ItemId.Metal, name = "Hurda Metal", kind = ItemKind.Material, maxStack = 20, color = new Color(0.5f, 0.36f, 0.26f) });   // hurda arabalardan (Asama 14)
         }
 
         static void Add(ItemDef d) => defs[d.id] = d;
