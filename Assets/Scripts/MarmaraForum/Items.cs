@@ -11,6 +11,7 @@ namespace MarmaraForum
         None = 0, Bat, Pistol, Shotgun, Ammo9mm, Shells, CannedFood, Simit, Water, Medkit, Bandage, Wood, Nails, Metal,
         Axe, Crowbar, SpikedBat,   // Asama 15: tezgahta yapilan aletler
         Cleaver, HeavyChain, Sledgehammer,   // Asama 17: boss odulleri
+        HotSoup,   // Asama 18: kamp atesinde pisirilir
     }
 
     public enum ItemKind { None, Melee, Gun, Ammo, Food, Drink, Heal, Material }
@@ -52,6 +53,7 @@ namespace MarmaraForum
             Add(new ItemDef { id = ItemId.Shells, name = "Fişek", kind = ItemKind.Ammo, maxStack = 24, color = new Color(0.75f, 0.15f, 0.12f) });
             Add(new ItemDef { id = ItemId.CannedFood, name = "Konserve", kind = ItemKind.Food, maxStack = 5, food = 40, color = new Color(0.7f, 0.72f, 0.75f) });
             Add(new ItemDef { id = ItemId.Simit, name = "Simit", kind = ItemKind.Food, maxStack = 5, food = 25, color = new Color(0.75f, 0.5f, 0.25f) });
+            Add(new ItemDef { id = ItemId.HotSoup, name = "Sıcak Çorba", kind = ItemKind.Food, maxStack = 5, food = 70, water = 25, heal = 20, color = new Color(0.85f, 0.5f, 0.2f), info = "70 yemek, 25 su, 20 can" });
             Add(new ItemDef { id = ItemId.Water, name = "Su Şişesi", kind = ItemKind.Drink, maxStack = 5, water = 45, color = new Color(0.55f, 0.8f, 0.95f) });
             Add(new ItemDef { id = ItemId.Medkit, name = "İlk Yardım Çantası", kind = ItemKind.Heal, maxStack = 3, heal = 60, color = new Color(0.9f, 0.15f, 0.15f) });
             Add(new ItemDef { id = ItemId.Bandage, name = "Bandaj", kind = ItemKind.Heal, maxStack = 10, heal = 20, color = new Color(0.95f, 0.93f, 0.88f) });

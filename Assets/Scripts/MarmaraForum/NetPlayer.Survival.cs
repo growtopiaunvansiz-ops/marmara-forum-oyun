@@ -48,7 +48,7 @@ namespace MarmaraForum
 #endif
             if (!IsServer || IsDead || !Outbreak.Enabled) return;   // Gezinti: acikmak/susamak yok
             float dt = Time.deltaTime;
-            float mul = Speed > RunSpeed ? 2f : 1f;
+            float mul = (Speed > RunSpeed ? 2f : 1f) * (Rested ? 0.75f : 1f);   // dinlenmis: daha gec acikir (Base.cs)
             serverFood = Mathf.Max(0f, serverFood - FoodPerSecond * mul * dt);
             serverWater = Mathf.Max(0f, serverWater - WaterPerSecond * mul * dt);
             PublishSurvival();
@@ -63,10 +63,12 @@ namespace MarmaraForum
             }
             starveTimer = 0f;
 
-            if (serverFood > 60f && serverWater > 60f && health.Value < MaxHealth && Time.time - LastHurt > RegenDelay)
+            // dinlenmis (kamp atesi): yemek/su 30 ustundeyse yeter ve can 3 kat hizli dolar
+            float need = Rested ? 30f : 60f, interval = Rested ? RegenInterval / 3f : RegenInterval;
+            if (serverFood > need && serverWater > need && health.Value < MaxHealth && Time.time - LastHurt > RegenDelay)
             {
                 regenTimer += dt;
-                if (regenTimer >= RegenInterval) { regenTimer -= RegenInterval; health.Value = Mathf.Min(MaxHealth, health.Value + 1); }
+                if (regenTimer >= interval) { regenTimer -= interval; health.Value = Mathf.Min(MaxHealth, health.Value + 1); }
             }
             else regenTimer = 0f;
         }
@@ -84,7 +86,8 @@ namespace MarmaraForum
             reason = null;
             bool wantsFood = def.food > 0 && serverFood < MaxFood - 2f;
             bool wantsWater = def.water > 0 && serverWater < MaxWater - 2f;
-            if (wantsFood || wantsWater) return true;
+            bool wantsHeal = def.heal > 0 && health.Value < MaxHealth;   // sicak yemek can da verir
+            if (wantsFood || wantsWater || wantsHeal) return true;
             reason = def.kind == ItemKind.Drink ? "Susamadın" : "Toksun";
             return false;
         }
@@ -94,6 +97,7 @@ namespace MarmaraForum
         {
             serverFood = Mathf.Min(MaxFood, serverFood + def.food);
             serverWater = Mathf.Min(MaxWater, serverWater + def.water);
+            if (def.heal > 0) health.Value = Mathf.Min(MaxHealth, health.Value + def.heal);
             PublishSurvival();
         }
 

@@ -87,8 +87,10 @@ namespace MarmaraForum
 
             if (kb.eKey.wasPressedThisFrame)
             {
-                if (LookTarget) PickupRpc(LookTarget.NetworkObjectId);
+                if (Sleeping) SleepRpc(false, 0);   // uyurken E: kalk
+                else if (LookTarget) PickupRpc(LookTarget.NetworkObjectId);
                 else if (LookStructure && LookStructure.IsDoor) DoorRpc(LookStructure.NetworkObjectId);
+                else if (LookStructure && LookStructure.Kind == PieceId.Bed) UseBed(LookStructure);
             }
             if (kb.gKey.wasPressedThisFrame && !Held.IsEmpty) DropRpc((byte)selected.Value);
             if (kb.rKey.wasPressedThisFrame) TryReload();

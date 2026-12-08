@@ -4,7 +4,7 @@ using UnityEngine;
 namespace MarmaraForum
 {
     /// <summary>Insa edilebilen parcalar (Asama 8).</summary>
-    public enum PieceId : byte { None, Wall, Door, Barricade, Platform, Ramp, Workbench }   // yenileri sona ekleyin (aga gider)
+    public enum PieceId : byte { None, Wall, Door, Barricade, Platform, Ramp, Workbench, Bed, Campfire }   // yenileri sona ekleyin (aga gider)
 
     public class PieceDef
     {
@@ -24,6 +24,8 @@ namespace MarmaraForum
             new PieceDef { id = PieceId.Platform,  name = "Platform", wood = 6, nails = 10, hp = 350, size = new Vector3(3f, 1.2f, 3f) },
             new PieceDef { id = PieceId.Ramp,      name = "Rampa",    wood = 4, nails = 6,  hp = 250, size = new Vector3(3f, 1.2f, 3f) },
             new PieceDef { id = PieceId.Workbench, name = "Çalışma Tezgâhı", wood = 8, nails = 6, hp = 300, size = new Vector3(2.4f, 1.0f, 1.1f) },   // Asama 15: yaninda alet yapilir
+            new PieceDef { id = PieceId.Bed,       name = "Yatak",     wood = 6, nails = 4, hp = 200, size = new Vector3(1.2f, 0.7f, 2.2f) },   // Asama 18: dogma noktasi, gece uyku
+            new PieceDef { id = PieceId.Campfire,  name = "Kamp Ateşi", wood = 5, nails = 0, hp = 150, size = new Vector3(1.4f, 0.6f, 1.4f) },  // Asama 18: isik, dinlenme, yemek pisirme
         };
 
         public static PieceDef Get(PieceId id)
@@ -246,6 +248,38 @@ namespace MarmaraForum
                     Vis(root, new Vector3(0.35f, 0.99f, -0.31f), new Vector3(0.12f, 0.05f, 0.05f), M(metal));                              // cekic kafasi
                     Vis(root, new Vector3(0.95f, 1.03f, 0.35f), new Vector3(0.2f, 0.14f, 0.16f), M(metal));                                // mengene
                     if (real) Col(root, new Vector3(0, 0.48f, 0), new Vector3(2.4f, 0.96f, 1.0f));
+                    break;
+
+                case PieceId.Bed:
+                    // tahta cerceve, 4 kisa ayak, yatak (sunger), yastik, battaniye
+                    var mattress = B.Lit(new Color(0.85f, 0.83f, 0.78f), 0.1f);
+                    var blanket = B.Lit(new Color(0.25f, 0.33f, 0.5f), 0.1f);
+                    Vis(root, new Vector3(0, 0.3f, 0), new Vector3(1.2f, 0.12f, 2.2f), M(plankDark));
+                    foreach (int sx in new[] { -1, 1 })
+                        foreach (int sz in new[] { -1, 1 })
+                            Vis(root, new Vector3(sx * 0.54f, 0.13f, sz * 1.0f), new Vector3(0.1f, 0.26f, 0.1f), M(post));
+                    Vis(root, new Vector3(0, 0.62f, -1.06f), new Vector3(1.2f, 0.6f, 0.08f), M(plank));   // bas tahtasi
+                    Vis(root, new Vector3(0, 0.44f, 0.02f), new Vector3(1.1f, 0.16f, 2.08f), M(mattress));
+                    Vis(root, new Vector3(0, 0.56f, -0.78f), new Vector3(0.7f, 0.1f, 0.35f), M(mattress));    // yastik
+                    Vis(root, new Vector3(0, 0.535f, 0.35f), new Vector3(1.14f, 0.05f, 1.35f), M(blanket));
+                    if (real) Col(root, new Vector3(0, 0.3f, 0), new Vector3(1.2f, 0.6f, 2.2f));
+                    break;
+
+                case PieceId.Campfire:
+                    // tas halka + capraz kutukler + alev (alev ve isik sadece gercek parcada, CampfireFx canlandirir)
+                    var stone = B.Lit(new Color(0.45f, 0.44f, 0.42f), 0.2f);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float a = i / 9f * Mathf.PI * 2f;
+                        Vis(root, new Vector3(Mathf.Cos(a) * 0.55f, 0.08f, Mathf.Sin(a) * 0.55f), new Vector3(0.26f, 0.16f, 0.22f), M(stone), Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0));
+                    }
+                    for (int i = 0; i < 4; i++)
+                        Vis(root, new Vector3(0, 0.12f, 0), new Vector3(0.1f, 0.1f, 0.8f), M(post), Quaternion.Euler(-12f, i * 45f, 0));
+                    if (real)
+                    {
+                        Col(root, new Vector3(0, 0.15f, 0), new Vector3(1.3f, 0.3f, 1.3f));
+                        CampfireFx.Build(root);
+                    }
                     break;
             }
 

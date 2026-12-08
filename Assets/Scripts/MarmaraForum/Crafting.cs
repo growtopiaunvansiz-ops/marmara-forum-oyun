@@ -9,6 +9,7 @@ namespace MarmaraForum
         public ItemId result; public int count = 1;
         public ItemId[] items; public int[] amounts;
         public bool bench = true;   // Calisma Tezgahi'nin yaninda olmak gerekir mi
+        public bool fire;           // Kamp Atesi'nin yaninda olmak gerekir mi (yemek pisirme, Asama 18)
     }
 
     /// <summary>
@@ -25,6 +26,7 @@ namespace MarmaraForum
             R(ItemId.Crowbar,   new[] { ItemId.Metal, ItemId.Nails },              new[] { 4, 2 }),
             R(ItemId.SpikedBat, new[] { ItemId.Bat, ItemId.Nails, ItemId.Metal },  new[] { 1, 15, 1 }),
             R(ItemId.Sledgehammer, new[] { ItemId.HeavyChain, ItemId.Metal, ItemId.Wood }, new[] { 1, 6, 3 }),   // Asama 17: Hurdaci'yi yenmek gerekir
+            new Recipe { result = ItemId.HotSoup, items = new[] { ItemId.CannedFood, ItemId.Water }, amounts = new[] { 1, 1 }, bench = false, fire = true },   // Asama 18
         };
 
         static Recipe R(ItemId r, ItemId[] i, int[] a) => new Recipe { result = r, items = i, amounts = a };
@@ -34,6 +36,14 @@ namespace MarmaraForum
         {
             foreach (var s in Structure.All)
                 if (s && s.Kind == PieceId.Workbench && (s.transform.position - p).sqrMagnitude < BenchRange * BenchRange) return true;
+            return false;
+        }
+
+        /// <summary>Bu noktaya yakin bir Kamp Atesi var mi?</summary>
+        public static bool NearFire(Vector3 p)
+        {
+            foreach (var s in Structure.All)
+                if (s && s.Kind == PieceId.Campfire && (s.transform.position - p).sqrMagnitude < BenchRange * BenchRange) return true;
             return false;
         }
 
@@ -68,6 +78,7 @@ namespace MarmaraForum
             if (!Outbreak.Enabled) { why = "Sadece Hayatta kalma modunda"; return false; }
             if (IsDead) { why = "Ölüyken olmaz"; return false; }
             if (r.bench && !CraftingDB.NearBench(transform.position)) { why = "Çalışma Tezgâhı'na yaklaş"; return false; }
+            if (r.fire && !CraftingDB.NearFire(transform.position)) { why = "Kamp Ateşi'ne yaklaş"; return false; }
             for (int i = 0; i < r.items.Length; i++)
                 if (CountOf(r.items[i]) < r.amounts[i]) { why = "Malzeme yetmiyor"; return false; }
             return true;

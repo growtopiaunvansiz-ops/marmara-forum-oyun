@@ -55,6 +55,7 @@ namespace MarmaraForum
             InventorySpawn();
             SurvivalSpawn();
             SkillsSpawn();
+            BaseSpawn();   // yatak, kamp atesi (Base.cs)
             health.OnValueChanged += (oldV, newV) =>
             {
                 if (newV >= oldV) return;
@@ -78,6 +79,7 @@ namespace MarmaraForum
                 new GameObject("SkillsHUD").AddComponent<SkillsHUD>();
                 new GameObject("ZoneHUD").AddComponent<ZoneHUD>();   // bulundugun bolge (Asama 16)
                 new GameObject("BossHUD").AddComponent<BossHUD>();   // yakindaki bossun can cubugu (Asama 17)
+                new GameObject("BaseHUD").AddComponent<BaseHUD>();   // dinlenmis suresi, uyku (Asama 18)
                 FirstPersonBat.Ensure();
             }
         }
@@ -249,7 +251,7 @@ namespace MarmaraForum
             if (!pc) return;
             pc.Dead = isDead;
             if (isDead) RespawnAt = Time.time + RespawnDelay;
-            else { pc.Respawn(); KilledByCar = false; }   // baslangic noktasinda, can dolu
+            else { RespawnAtBedOrStart(pc); KilledByCar = false; }   // yatakta (varsa) ya da baslangic noktasinda, can dolu
         }
     }
 }

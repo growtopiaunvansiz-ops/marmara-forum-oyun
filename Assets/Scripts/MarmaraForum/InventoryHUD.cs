@@ -142,14 +142,14 @@ namespace MarmaraForum
             if (craftPanel.activeSelf != show) craftPanel.SetActive(show);
             ((RectTransform)panel.transform).anchoredPosition = new Vector2(show ? -250f : 0f, 0f);
             if (!show) return;
-            bool bench = CraftingDB.NearBench(np.transform.position);
-            craftHeader.text = bench ? "<color=#9FE39F>Çalışma Tezgâhı yanında</color>"
-                : "<color=#FFB040>Eşya yapmak için Çalışma Tezgâhı'na yaklaş</color>  <color=#AAAAAA>(B: inşa → 6)</color>";
+            bool bench = CraftingDB.NearBench(np.transform.position), fire = CraftingDB.NearFire(np.transform.position);
+            craftHeader.text = (bench ? "<color=#9FE39F>Tezgâh yanında</color>" : "<color=#FFB040>Tezgâh uzakta</color> <color=#AAAAAA>(B → 6)</color>")
+                + "   •   " + (fire ? "<color=#9FE39F>Ateş yanında</color>" : "<color=#FFB040>Ateş uzakta</color> <color=#AAAAAA>(B → 8)</color>");
             for (int i = 0; i < craftBtn.Length; i++)
             {
                 var r = CraftingDB.All[i];
                 bool can = np.CanCraft(r, out _);
-                craftCost[i].text = CraftingDB.CostText(r, np) + (r.bench ? "  <color=#888888>• tezgâh</color>" : "");
+                craftCost[i].text = CraftingDB.CostText(r, np) + (r.bench ? "  <color=#888888>• tezgâh</color>" : "") + (r.fire ? "  <color=#888888>• ateş</color>" : "");
                 if (craftBtn[i].interactable != can) craftBtn[i].interactable = can;
                 craftBtnText[i].color = can ? Color.white : new Color(1, 1, 1, 0.45f);
             }
@@ -214,9 +214,18 @@ namespace MarmaraForum
                 build.text = "";
                 prompt.text = dead ? "" : t ? $"<color=#FFB040>[E]</color> {t.Label} al"
                     : ls && ls.IsDoor ? $"<color=#FFB040>[E]</color> Kapıyı {(ls.IsOpen ? "kapat" : "aç")}"
+                    : ls && ls.Kind == PieceId.Bed ? BedPrompt(np, ls)
+                    : ls && ls.Kind == PieceId.Campfire && Outbreak.Enabled ? "<color=#AAAAAA>Kamp ateşi: yanında dur = dinlen, TAB = yemek pişir</color>"
                     : np.LookNode != null ? NodePrompt(np) : "";
             }
             toast.text = Time.time - np.ToastTime < 2f ? np.Toast : "";
+        }
+
+        static string BedPrompt(NetPlayer np, Structure bed)
+        {
+            if (np.Sleeping) return "";
+            if (!np.IsMyBed(bed)) return "<color=#FFB040>[E]</color> Doğma noktası yap";
+            return WorldClock.IsNight ? "<color=#FFB040>[E]</color> Uyu (herkes yatınca sabah olur)" : "<color=#AAAAAA>Senin yatağın (geceleyin E: uyu)</color>";
         }
 
         /// <summary>Agaca/hurdaya bakarken: sol tikla ne olur? Sopa yumruktan 2 kat hizli.</summary>

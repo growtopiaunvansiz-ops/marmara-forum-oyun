@@ -73,7 +73,7 @@ namespace MarmaraForum
             if (np.IsDead)
             {
                 float left = Mathf.Max(0f, np.RespawnAt - Time.time);
-                deathText.text = (np.KilledByCar ? "ARABA ÇARPTI\n<size=28>Karşıya ışıkta geç: yayalar yeşilken.</size>\n<size=28>" : "ÖLDÜN\n<size=28>") +Mathf.CeilToInt(left) + " saniye sonra girişte doğacaksın</size>";
+                deathText.text = (np.KilledByCar ? "ARABA ÇARPTI\n<size=28>Karşıya ışıkta geç: yayalar yeşilken.</size>\n<size=28>" : "ÖLDÜN\n<size=28>") +Mathf.CeilToInt(left) + (np.SpawnBedId != 0 ? " saniye sonra yatağında doğacaksın</size>" : " saniye sonra girişte doğacaksın</size>");
                 deathShade.color = new Color(0.25f, 0f, 0f, Mathf.MoveTowards(deathShade.color.a, 0.55f, Time.deltaTime));
             }
             else

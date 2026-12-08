@@ -91,6 +91,15 @@ namespace MarmaraForum
 
         // =================================================================== test kisayolu
 
+        /// <summary>(Sunucu) Herkes uyudu: saati bir sonraki sabah 06:00'ya sarar (Asama 18, yatak).</summary>
+        public void ServerSkipToMorning()
+        {
+            if (!IsServer) return;
+            float t = InCycle;
+            if (t < DaySeconds) return;   // zaten gunduz
+            offset.Value += Cycle - t;
+        }
+
         /// <summary>(Sadece editor) Saati aksam 19:50'ye sarar: gece beklemeden denensin.</summary>
         public void RequestSkipToEvening() => SkipRpc();
 
