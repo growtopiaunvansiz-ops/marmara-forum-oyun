@@ -46,6 +46,13 @@ namespace MarmaraForum
         public bool IsDead => hp.Value <= 0;
         /// <summary>(Sunucu) Spawn'dan ONCE ayarlanir; ag degiskeni ancak spawn sirasinda yazilabildigi icin orada aktarilir.</summary>
         [System.NonSerialized] public int pendingLook;
+        /// <summary>(Sunucu) Bolgeye gore can ve vurus gucu carpani (Asama 16). Spawn'dan ONCE ayarlanir.</summary>
+        [System.NonSerialized] public float pendingHpMul = 1f, pendingDmgMul = 1f;
+        /// <summary>(Sunucu) Oyuncuya vurus gucu carpani (tehlikeli bolgede daha sert vurur).</summary>
+        public float DamageMul { get; private set; } = 1f;
+        /// <summary>Gorunus tohumundaki bu bit: guclu zombi (biraz daha iri cizilir, herkes ayni gorur).</summary>
+        public const int StrongBit = 1 << 30;
+        public bool IsStrong => (look.Value & StrongBit) != 0;
 
         // ---- sunucu tarafi
         NavMeshAgent agent;
@@ -76,7 +83,7 @@ namespace MarmaraForum
         {
             All.Add(this);
             name = "Zombie " + NetworkObjectId;
-            if (IsServer) look.Value = pendingLook;
+            if (IsServer) { look.Value = pendingLook; hp.Value = Mathf.Max(1, Mathf.RoundToInt(MaxHp * pendingHpMul)); DamageMul = pendingDmgMul; }
             else look.OnValueChanged += (_, __) => BuildAvatar();   // gorunus degeri gec gelirse yeniden ciz
             BuildAvatar();
             lastPos = transform.position;
@@ -341,6 +348,7 @@ namespace MarmaraForum
             rig = CharacterBuilder.Build(transform, st);
             rig.root.name = "ZombieAvatar";
             float s = 0.92f + 0.14f * (float)r.NextDouble();
+            if (IsStrong) s *= 1.12f;   // guclu zombi (AVM ici, depolar): daha iri
             rig.root.localScale = Vector3.one * s;
         }
 

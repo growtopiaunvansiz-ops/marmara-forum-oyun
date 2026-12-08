@@ -101,6 +101,9 @@ namespace MarmaraForum
             ["car"]      = new[] { E(ItemId.Water, 3, 1, 1), E(ItemId.CannedFood, 2, 1, 1), E(ItemId.Ammo9mm, 2, 4, 10), E(ItemId.Bandage, 1, 1, 1), E(ItemId.Pistol, 0.35f, 1, 1) },
             ["park"]     = new[] { E(ItemId.Water, 3, 1, 1), E(ItemId.Simit, 2, 1, 1), E(ItemId.Wood, 3, 2, 6) },
             ["wc"]       = new[] { E(ItemId.Bandage, 3, 1, 2), E(ItemId.Water, 1, 1, 1) },
+            // bolge ozel (Asama 16): tehlikeli bolgelerde ganimetin bir kismi bu tablolardan gelir
+            ["zone_mall"]  = new[] { E(ItemId.Ammo9mm, 4, 8, 18), E(ItemId.Shells, 3, 4, 8), E(ItemId.Medkit, 3, 1, 1), E(ItemId.Pistol, 1.2f, 1, 1), E(ItemId.Shotgun, 0.8f, 1, 1) },
+            ["zone_depot"] = new[] { E(ItemId.Metal, 5, 2, 5), E(ItemId.Nails, 4, 15, 35), E(ItemId.Wood, 2, 4, 8), E(ItemId.Crowbar, 0.3f, 1, 1) },
             ["default"]  = new[] { E(ItemId.Water, 3, 1, 1), E(ItemId.Simit, 2, 1, 1), E(ItemId.Bandage, 2, 1, 1), E(ItemId.Nails, 1, 5, 15), E(ItemId.Ammo9mm, 0.5f, 3, 8) },
         };
 

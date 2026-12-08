@@ -47,7 +47,7 @@ namespace MarmaraForum
         static void HookZombies()
         {
             // zombi vurusu (sunucuda) -> oyuncu hasari. 12-16 arasi: ~7 vurusta olum, kacmaya vakit var.
-            Zombie.AttackLanded += (z, p) => { if (p) p.ServerDamage(Random.Range(12, 17)); };
+            Zombie.AttackLanded += (z, p) => { if (p) p.ServerDamage(Mathf.RoundToInt(Random.Range(12, 17) * (z ? z.DamageMul : 1f))); };   // bolgeye gore (Asama 16)
         }
 
         void CombatSpawn()
@@ -76,6 +76,7 @@ namespace MarmaraForum
                 new GameObject("CombatHUD").AddComponent<CombatHUD>();
                 new GameObject("InventoryHUD").AddComponent<InventoryHUD>();
                 new GameObject("SkillsHUD").AddComponent<SkillsHUD>();
+                new GameObject("ZoneHUD").AddComponent<ZoneHUD>();   // bulundugun bolge (Asama 16)
                 FirstPersonBat.Ensure();
             }
         }

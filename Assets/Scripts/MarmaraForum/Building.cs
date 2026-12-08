@@ -45,6 +45,8 @@ namespace MarmaraForum
         public const int GhostLayer = 2;           // "Ignore Raycast": hayalet parca kendi kontrolune takilmasin
         /// <summary>Parkin ic alani (cadde tarafindaki citin icinden, NavMesh bolgesinin sinirina kadar).</summary>
         public static readonly Rect Park = Rect.MinMaxRect(-210f, 93f, 210f, 255f);
+        /// <summary>Yol asfalti (MallGenerator doldurur): arabalarin gectigi yere insa edilmez.</summary>
+        public static Material RoadMaterial;
 
         public static Quaternion Rotation(int steps) => Quaternion.Euler(0, (steps & 3) * 90f, 0);
 
@@ -58,9 +60,12 @@ namespace MarmaraForum
         }
 
         /// <summary>Noktanin altindaki (veya hemen ustundeki) duz zemin; insa edilmis parcalar zemin sayilmaz.</summary>
-        public static bool Ground(Vector3 p, out float y)
+        public static bool Ground(Vector3 p, out float y) => Ground(p, out y, out _);
+
+        /// <summary>Zemin + zeminin carpisma kutusu (yol mu, cimen mi anlamak icin).</summary>
+        public static bool Ground(Vector3 p, out float y, out Collider ground)
         {
-            y = p.y;
+            y = p.y; ground = null;
             var hits = Physics.RaycastAll(p + Vector3.up * 2f, Vector3.down, 4.5f, ~(1 << GhostLayer), QueryTriggerInteraction.Ignore);
             float best = float.MaxValue; bool found = false;
             foreach (var h in hits)
@@ -68,9 +73,17 @@ namespace MarmaraForum
                 if (h.normal.y < 0.8f || h.collider is CharacterController || h.collider.GetComponentInParent<Structure>()) continue;
                 if (h.collider.GetComponentInParent<Zombie>()) continue;
                 float d = Mathf.Abs(h.point.y - p.y);
-                if (d < best) { best = d; y = h.point.y; found = true; }
+                if (d < best) { best = d; y = h.point.y; found = true; ground = h.collider; }
             }
             return found;
+        }
+
+        /// <summary>Nokta araba yolunun (asfalt) uzerinde mi?</summary>
+        public static bool OnRoad(Vector3 pos)
+        {
+            if (!RoadMaterial || !Ground(pos, out _, out var g) || !g) return false;
+            var r = g.GetComponent<Renderer>();
+            return r && r.sharedMaterial == RoadMaterial;
         }
 
         /// <summary>Bu parca buraya konabilir mi? (bolge, mesafe, malzeme, bos yer)</summary>
@@ -78,7 +91,9 @@ namespace MarmaraForum
         {
             reason = null;
             if (def == null) { reason = "Geçersiz parça"; return false; }
-            if (!Park.Contains(new Vector2(pos.x, pos.z))) { reason = "Sadece parkın içine inşa edebilirsin"; return false; }
+            // her yere insa edilebilir (park en guvenli yer); sadece AVM'nin ici ve araba yollari yasak
+            if (DangerZones.At(pos) == DangerZones.Mall) { reason = "AVM'nin içine inşa edilemez"; return false; }
+            if (OnRoad(pos)) { reason = "Yola inşa edilemez (arabalar geçiyor)"; return false; }
             if (by)
             {
                 Vector3 d = pos - by.transform.position;

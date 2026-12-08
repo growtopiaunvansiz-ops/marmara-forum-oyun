@@ -23,6 +23,10 @@ namespace MarmaraForum
         static string bannerMsg = "";
         const float BannerTime = 4f;
 
+        // editorde "Reload Domain" kapali: onceki Play'den kalan bildirim yeni oyunda gorunmesin
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { bannerAt = -100f; bannerMsg = ""; }
+
         /// <summary>(Sahip) Yetenek seviye atladi: hangi yetenek, neden gelisti, ne kazandin.</summary>
         public static void LevelUp(Skill s, int level, float xp)
         {
@@ -35,6 +39,7 @@ namespace MarmaraForum
 
         void Start()
         {
+            bannerAt = -100f;   // yeni oyun: eski bildirim kalmasin
             var cv = gameObject.AddComponent<Canvas>();
             cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.pixelPerfect = true;
             cv.sortingOrder = 125;
@@ -86,7 +91,8 @@ namespace MarmaraForum
             bool canToggle = !PlayerController.InMenu && !PlayerController.Paused;
             if (canToggle && kb != null && kb.kKey.wasPressedThisFrame) open = !open;
 
-            bool showBanner = canToggle && Time.time - bannerAt < BannerTime;
+            float bt = Time.time - bannerAt;
+            bool showBanner = canToggle && bt >= 0f && bt < BannerTime;
             if (banner.activeSelf != showBanner) banner.SetActive(showBanner);
             if (showBanner && bannerText.text != bannerMsg) bannerText.text = bannerMsg;
             bool show = open && canToggle;

@@ -118,6 +118,7 @@ namespace MarmaraForum
             mLine = B.Lit(new Color(0.95f, 0.95f, 0.95f), 0.2f);
             mPaving = B.Lit(Color.white, 0.2f, 0, Tex.Paving());
             mAsphalt = B.Lit(Color.white, 0.15f, 0, Tex.Noise("asphalt", new Color(0.24f, 0.24f, 0.25f), 0.18f, 128, 3));
+            BuildRules.RoadMaterial = mAsphalt;   // yola insa edilmesin (Building.cs)
             mGrass = B.Lit(Color.white, 0.05f, 0, Tex.Noise("grass", new Color(0.32f, 0.50f, 0.20f), 0.2f, 128, 5), new Vector2(700, 700));
         }
 

@@ -51,7 +51,7 @@ namespace MarmaraForum
                 bySpot = new Pickup[n]; emptySince = new float[n];
                 int placed = 0;
                 for (int i = 0; i < n; i++)
-                    if (rnd.NextDouble() < LootTables.Chance(LootSpots.All[i].category) && FillSpot(i)) placed++;
+                    if (rnd.NextDouble() < SpotChance(i) && FillSpot(i)) placed++;
                     else emptySince[i] = Time.time - RefillDelay * (float)rnd.NextDouble();
                 Debug.Log($"Marmara Forum: {placed}/{n} ganimet noktasina esya kondu.");
                 return;
@@ -65,7 +65,7 @@ namespace MarmaraForum
             {
                 if (bySpot[i] || Time.time - emptySince[i] < RefillDelay) continue;
                 if (NearestPlayer(LootSpots.All[i].pos) < RefillMinPlayerDist) continue;
-                if (rnd.NextDouble() < LootTables.Chance(LootSpots.All[i].category)) FillSpot(i);
+                if (rnd.NextDouble() < SpotChance(i)) FillSpot(i);
                 else emptySince[i] = Time.time;
             }
             // suresi dolan cantalar / atilan esyalar
@@ -77,12 +77,22 @@ namespace MarmaraForum
         bool FillSpot(int i)
         {
             var spot = LootSpots.All[i];
-            var stack = LootTables.Roll(spot.category, rnd);
+            // bolge (Asama 16): tehlikeli bolgede ganimetin bir kismi bolge ozel tablodan (AVM: silah/mermi, depolar: metal)
+            var zone = DangerZones.At(spot.pos);
+            string table = zone.rareTable != null && rnd.NextDouble() < zone.rareChance ? zone.rareTable : spot.category;
+            var stack = LootTables.Roll(table, rnd);
             if (stack.IsEmpty) return false;
             Vector3 pos = spot.pos;
             if (NavMesh.SamplePosition(pos, out var hit, 2.5f, NavMesh.AllAreas)) pos = hit.position;
             bySpot[i] = Spawn(pos, false, i, stack);
             return true;
+        }
+
+        /// <summary>Noktanin dolu olma ihtimali: mekan turu x bolge (parkta az, tehlikeli bolgede cok).</summary>
+        static float SpotChance(int i)
+        {
+            var s = LootSpots.All[i];
+            return Mathf.Clamp01(LootTables.Chance(s.category) * DangerZones.At(s.pos).lootChance);
         }
 
         /// <summary>(Sunucu) Yere esya veya canta birakir.</summary>

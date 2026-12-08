@@ -66,6 +66,10 @@ namespace MarmaraForum
             // 2) eksik varsa her turda en fazla 2 tane dogur (birden hepsi belirmesin). Gece nufus 1.5 kat.
             int cap = Outbreak.ZombiesBase + Outbreak.ZombiesPerPlayer * players.Count;
             if (night) cap = cap * 3 / 2;
+            // bolge (Asama 16): oyuncularin bulundugu bolgelerin ortalama kalabaligi (parkta az, AVM icinde cok)
+            float dens = 0f; int alivePlayers = 0;
+            foreach (var p in players) if (p) { dens += DangerZones.At(p.transform.position).density; alivePlayers++; }
+            if (alivePlayers > 0) cap = Mathf.Max(3, Mathf.RoundToInt(cap * dens / alivePlayers));
             int normal = 0; foreach (var z in Zombie.All) if (z && !z.IsHorde) normal++;
             for (int n = 0; n < 2 && normal < cap && Zombie.All.Count < MaxTotalZombies; n++, normal++)
                 if (!TrySpawn(players)) break;
@@ -147,6 +151,7 @@ namespace MarmaraForum
                 var go = Instantiate(Prefab, hit.position, Quaternion.LookRotation(-d));
                 var z = go.GetComponent<Zombie>();
                 z.pendingLook = seedCounter++ * 7349 + Random.Range(0, 1000);
+                ApplyZone(z, hit.position, true);
                 go.GetComponent<NetworkObject>().Spawn(true);
                 z.ServerHorde(hordeChase ? hordeChase.transform.position : hordeGoal, hordeChase);
                 return true;
@@ -168,14 +173,27 @@ namespace MarmaraForum
                 if (Mathf.Abs(hit.position.y - p.transform.position.y) > 3f) continue;
                 if (NearestPlayer(hit.position) < Outbreak.SpawnMin * 0.8f) continue;
                 if (SeenByAnyPlayer(hit.position)) continue;
+                if (Random.value > DangerZones.At(hit.position).density) continue;   // sakin bolgede (park) daha az zombi dogar
 
                 var go = Instantiate(Prefab, hit.position, Quaternion.Euler(0, Random.Range(0f, 360f), 0));
                 var z = go.GetComponent<Zombie>();
                 z.pendingLook = seedCounter++ * 7349 + Random.Range(0, 1000);   // gorunus tohumu: spawn sirasinda herkese gider
+                ApplyZone(z, hit.position, false);
                 go.GetComponent<NetworkObject>().Spawn(true);
                 return true;
             }
             return false;
+        }
+
+        /// <summary>(Asama 16) Dogdugu bolgeye gore zombinin cani, vurus gucu ve gorunusu (guclu = iri).
+        /// Gece surusu parkta da en az normal gucte gelir (ussu basan asil tehdit).</summary>
+        static void ApplyZone(Zombie z, Vector3 pos, bool horde)
+        {
+            var zone = DangerZones.At(pos);
+            float hp = horde ? Mathf.Max(1f, zone.hpMul) : zone.hpMul, dmg = horde ? Mathf.Max(1f, zone.dmgMul) : zone.dmgMul;
+            z.pendingHpMul = hp; z.pendingDmgMul = dmg;
+            z.pendingLook &= Zombie.StrongBit - 1;
+            if (hp > 1.2f) z.pendingLook |= Zombie.StrongBit;
         }
 
         static float NearestPlayer(Vector3 pos)
