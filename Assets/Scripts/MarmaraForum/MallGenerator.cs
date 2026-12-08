@@ -2631,8 +2631,11 @@ namespace MarmaraForum
 
         void Tree(Vector3 p, float size)
         {
+            float tint = Rnd();   // rastgele sira degismesin diye her durumda cekilir
+            // parktaki cesmenin (havuz + kumlu meydan) icine agac dikilmesin (rastgele agaclar burayi bilmiyordu)
+            if (new Vector2(p.x - (SX1 + SX2) / 2, p.z - (AV3 + 62f)).magnitude < 17f) return;
             var trunk = B.Cyl(stat, p + Vector3.up * 1.6f * size, 0.18f * size, 3.2f * size, mTrunk, true, null, "Trunk");
-            var leaf = B.Lit(Color.Lerp(new Color(0.2f, 0.4f, 0.14f), new Color(0.35f, 0.52f, 0.2f), Rnd()), 0.05f);
+            var leaf = B.Lit(Color.Lerp(new Color(0.2f, 0.4f, 0.14f), new Color(0.35f, 0.52f, 0.2f), tint), 0.05f);
             var l1 = B.Sphere(stat, p + Vector3.up * 3.8f * size, new Vector3(3.2f, 2.8f, 3.2f) * size, leaf, false, "Leaves");
             var l2 = B.Sphere(stat, p + new Vector3(0.6f, 4.8f, 0.3f) * size, new Vector3(2.2f, 2f, 2.2f) * size, leaf, false, "Leaves");
             ResourceNodes.Register(NodeKind.Tree, p, 0.18f * size + 0.25f, 5f * size, trunk, l1, l2);   // kesilebilir agac (Asama 14)

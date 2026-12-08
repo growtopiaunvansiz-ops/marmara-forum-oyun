@@ -56,6 +56,7 @@ namespace MarmaraForum
             SurvivalSpawn();
             SkillsSpawn();
             BaseSpawn();   // yatak, kamp atesi (Base.cs)
+            SaveSpawn();   // kayitli karakteri yukle (SaveGame.cs)
             health.OnValueChanged += (oldV, newV) =>
             {
                 if (newV >= oldV) return;

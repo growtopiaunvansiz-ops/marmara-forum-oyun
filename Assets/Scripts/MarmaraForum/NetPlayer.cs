@@ -23,6 +23,10 @@ namespace MarmaraForum
         readonly NetworkVariable<float> yaw = new NetworkVariable<float>(0, R, W);
         readonly NetworkVariable<float> pitch = new NetworkVariable<float>(0, R, W);
         readonly NetworkVariable<bool> crouch = new NetworkVariable<bool>(false, R, W);   // egilmis mi (sahibi yazar)
+        /// <summary>Bindigi otobus (RouteBus.Buses sirasi, -1 = yok). Otobusteyken position/yaw OTOBUSE GORE yazilir:
+        /// otobus her bilgisayarda ortak saatle ayni yerde oldugu icin, digerleri oyuncuyu gecikmesiz otobusun icinde gorur.</summary>
+        readonly NetworkVariable<sbyte> bus = new NetworkVariable<sbyte>(-1, R, W);
+        Vector3 busLocal; int lastBus = -1;
 
         public int Character => character.Value;
         public float Pitch => pitch.Value;
@@ -96,9 +100,22 @@ namespace MarmaraForum
             SurvivalServerUpdate();   // aclik/susuzluk (sadece sunucuda calisir)
             SkillsServerUpdate();     // kosu ve gizlilik XP'si (NetPlayer.Skills.cs, sadece sunucuda)
             BaseServerUpdate();       // uyku ve kamp atesi (Base.cs, sadece sunucuda)
+            SaveServerUpdate();       // kayitli yatagi bul (SaveGame.cs)
             LightUpdate();            // el feneri (NetPlayer.Light.cs)
             CombatUpdate();
             if (IsOwner) { PushLocalState(false); return; }
+
+            // otobusteki oyuncu: otobusun icindeki yerine gore ciz (otobus herkeste ayni yerde)
+            int bi = bus.Value;
+            if (bi != lastBus) { lastBus = bi; snapNext = true; }
+            if (bi >= 0 && bi < RouteBus.Buses.Count && RouteBus.Buses[bi])
+            {
+                var bt = RouteBus.Buses[bi].transform;
+                busLocal = snapNext ? position.Value : Vector3.Lerp(busLocal, position.Value, 1f - Mathf.Exp(-15f * Time.deltaTime));
+                snapNext = false;
+                transform.SetPositionAndRotation(bt.TransformPoint(busLocal), bt.rotation * Quaternion.Euler(0, yaw.Value, 0));
+                return;
+            }
 
             // digerleri: hedef konuma yumusakca yaklas (ag 30 Hz, ekran 60+ Hz). Uzak sicrama = isinlanma (AVM kapisi).
             var target = position.Value;
@@ -131,8 +148,19 @@ namespace MarmaraForum
             if (!pc) return;
             var t = pc.transform;
             transform.SetPositionAndRotation(t.position, t.rotation);
-            if (force || (position.Value - t.position).sqrMagnitude > 0.0001f) position.Value = t.position;
-            float y = t.eulerAngles.y;
+            // otobusun icinde miyim? oyleyse konumu otobuse gore gonder
+            int bi = -1;
+            for (int i = 0; i < RouteBus.Buses.Count; i++)
+                if (RouteBus.Buses[i] && RouteBus.Buses[i].Inside(t.position)) { bi = i; break; }
+            Vector3 pos = t.position; float y = t.eulerAngles.y;
+            if (bi >= 0)
+            {
+                var bt = RouteBus.Buses[bi].transform;
+                pos = bt.InverseTransformPoint(t.position);
+                y = Mathf.DeltaAngle(bt.eulerAngles.y, y);
+            }
+            if (bus.Value != bi) { bus.Value = (sbyte)bi; force = true; }
+            if (force || (position.Value - pos).sqrMagnitude > 0.0001f) position.Value = pos;
             if (force || Mathf.Abs(Mathf.DeltaAngle(yaw.Value, y)) > 0.5f) yaw.Value = y;
             if (force || Mathf.Abs(pitch.Value - pc.Pitch) > 1f) pitch.Value = pc.Pitch;
             if (force || crouch.Value != pc.Crouching) crouch.Value = pc.Crouching;

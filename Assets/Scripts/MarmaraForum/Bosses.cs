@@ -34,7 +34,7 @@ namespace MarmaraForum
         {
             new BossDef
             {
-                id = 1, name = "Kasap", where = "AVM İçi", home = new Vector3(-10f, 0f, 0f),
+                id = 1, name = "Kasap", where = "AVM İçi", home = MallGenerator.InteriorSpawn + new Vector3(7f, 0f, 45f),   // gercek AVM ici (kapidan isinlanilan yer); eskiden dis kabuktaydi ve girisi tikiyordu
                 hp = 1100, hpPerPlayer = 400, dmgMul = 1.6f, speed = 3.1f, scale = 1.5f, girth = 1.5f,
                 jacket = "#D8D2C4", inner = "#7A1410", pants = "#2A2A2E",
                 drops = new[] { new ItemStack(ItemId.Cleaver, 1), new ItemStack(ItemId.Medkit, 2), new ItemStack(ItemId.Ammo9mm, 30), new ItemStack(ItemId.Shells, 10) },

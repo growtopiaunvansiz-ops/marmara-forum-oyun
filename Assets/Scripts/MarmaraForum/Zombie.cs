@@ -380,6 +380,45 @@ namespace MarmaraForum
             nextThink = 0f;
         }
 
+        // =================================================================== parcalanma (sadece gorsel)
+
+        bool dismembered, offHead, offArmL, offArmR;
+        static Material bloodMat;
+
+        /// <summary>Olen zombilerin bir kisminin kafasi / kolu kopup yere duser. Hangisinin kopacagi zombinin ag
+        /// numarasindan secilir: her bilgisayar ayni zombide ayni seyi gorur (aga veri gitmez). Bosslar parcalanmaz.</summary>
+        void Dismember()
+        {
+            dismembered = true;
+            if (IsBoss || rig == null) return;
+            uint h = (uint)(NetworkObjectId * 2654435761UL >> 7);
+            uint r = h % 100;
+            offHead = r < 18 || (r >= 42 && r < 48);
+            offArmL = r >= 18 && r < 30;
+            offArmR = (r >= 30 && r < 42) || (r >= 42 && r < 48);
+            var rnd = new System.Random((int)h);
+            float R() => (float)rnd.NextDouble() * 2f - 1f;
+            if (!bloodMat) bloodMat = B.Lit(new Color(0.45f, 0.03f, 0.02f), 0.6f);
+            var blood = bloodMat;
+            if (offHead) Pop(rig.head, new Vector3(R() * 1.5f, 3.5f, R() * 1.5f), blood, rnd);
+            if (offArmL) Pop(rig.armL, -transform.right * 2.2f + Vector3.up * 2.5f, blood, rnd);
+            if (offArmR) Pop(rig.armR, transform.right * 2.2f + Vector3.up * 2.5f, blood, rnd);
+            if (offHead || offArmL || offArmR)   // yerde kan golu
+                B.Cyl(transform, new Vector3(0f, 0.02f, -0.6f), 0.55f + R() * 0.1f, 0.01f, blood, false, null, "BloodPool", false);
+        }
+
+        void Pop(Transform part, Vector3 vel, Material blood, System.Random rnd)
+        {
+            if (!part) return;
+            var anchor = part.parent;
+            part.SetParent(transform, true);   // ceset kalkinca parca da kalkar
+            var g = part.gameObject.AddComponent<Gib>();
+            g.vel = vel; g.spin = new Vector3((float)rnd.NextDouble() * 720f - 360f, (float)rnd.NextDouble() * 720f - 360f, (float)rnd.NextDouble() * 720f - 360f);
+            if (anchor)   // kopan yerde kanli bir kesik
+                B.Sphere(anchor, anchor.InverseTransformPoint(part.position), Vector3.one * 0.14f, blood, false, "Stump", false);
+            Sfx.At(SfxBank.WoodHit, part.position, 0.5f, 0.6f, 20f);
+        }
+
         void Die()
         {
             Set(State.Dead);
@@ -482,17 +521,18 @@ namespace MarmaraForum
             if (st == State.Dead)
             {
                 // yere yigilma: geriye dogru devrilir, kollar yana duser
+                if (lastState != State.Dead && !dismembered) Dismember();
                 deadT = Mathf.Min(deadT + dt * 1.8f, 1f);
                 float e = 1f - (1f - deadT) * (1f - deadT) * (1f - deadT);
                 rig.root.localRotation = Quaternion.Euler(-88f * e, 0, 0);
                 rig.root.localPosition = new Vector3(0, 0.12f * e, 0);
-                rig.armL.localRotation = Quaternion.Euler(Mathf.Lerp(-80f, -160f, e), 0, -30f * e);
-                rig.armR.localRotation = Quaternion.Euler(Mathf.Lerp(-80f, -150f, e), 0, 35f * e);
+                if (!offArmL) rig.armL.localRotation = Quaternion.Euler(Mathf.Lerp(-80f, -160f, e), 0, -30f * e);
+                if (!offArmR) rig.armR.localRotation = Quaternion.Euler(Mathf.Lerp(-80f, -150f, e), 0, 35f * e);
                 rig.legL.localRotation = Quaternion.Euler(-8f * e, 0, -6f * e);
                 rig.legR.localRotation = Quaternion.Euler(4f * e, 0, 8f * e);
                 rig.kneeL.localRotation = rig.kneeR.localRotation = Quaternion.identity;
                 rig.torso.localRotation = Quaternion.Euler(0, 0, 0);
-                rig.head.localRotation = Quaternion.Euler(0, 0, 40f * e);
+                if (!offHead) rig.head.localRotation = Quaternion.Euler(0, 0, 40f * e);
                 lastState = st;
                 return;
             }
@@ -522,6 +562,31 @@ namespace MarmaraForum
             float hurt = hurtT < 0.35f ? Mathf.Sin(hurtT / 0.35f * Mathf.PI) : 0f;   // darbe: govde geriye savrulur
             rig.torso.localRotation = Quaternion.Euler(14f + strike * 18f - hurt * 30f, 0, Mathf.Sin(phase * 0.5f) * 4f + hurt * 8f);
             rig.head.localRotation = Quaternion.Euler(10f, 0, 16f + Mathf.Sin(Time.time * 0.7f + look.Value) * 5f);
+        }
+    }
+
+    /// <summary>Kopan parca: firlar, doner, yere duser ve orada kalir. Fizik motoru kullanmaz (oyuncuya takilmaz).</summary>
+    public class Gib : MonoBehaviour
+    {
+        public Vector3 vel, spin;
+        bool resting;
+
+        void Update()
+        {
+            if (resting) return;
+            float dt = Time.deltaTime;
+            vel += Physics.gravity * dt;
+            var p = transform.position + vel * dt;
+            if (vel.y < 0f && Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out var hit, 0.5f + -vel.y * dt, ~0, QueryTriggerInteraction.Ignore)
+                && !hit.collider.GetComponentInParent<Zombie>() && !(hit.collider is CharacterController))
+            {
+                p.y = hit.point.y + 0.08f;
+                if (vel.magnitude < 1.5f) { resting = true; transform.position = p; return; }
+                vel = new Vector3(vel.x * 0.4f, -vel.y * 0.25f, vel.z * 0.4f);   // sekme
+                spin *= 0.4f;
+            }
+            transform.position = p;
+            transform.Rotate(spin * dt, Space.World);
         }
     }
 }

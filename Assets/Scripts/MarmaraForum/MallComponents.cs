@@ -657,19 +657,95 @@ namespace MarmaraForum
 
     // ------------------------------------------------------------------ cars on the main avenue (straight, wrapping)
 
+    /// <summary>
+    /// Caddedeki araba. Otobus filosu gibi ORTAK AG SAATINE (NetGame.Clock) gore sabit adimlarla (0.02 sn) surulur:
+    /// her bilgisayar ayni arabayi ayni anda ayni yerde gorur, aga veri gitmez. Arabalar sadece birbirine ve
+    /// isiklara (saate bagli) bakar. Oyuna sonradan katilan, saati yakalayana kadar hizlica ileri sarar.
+    /// </summary>
     public class AvenueCar : RoadVehicle
     {
         public float crossingX, range = 320f;
+        float x0, simX, lastX;
+        bool ready;
 
-        void Start() { speed = maxSpeed; FindWheels(); }
+        static readonly List<AvenueCar> Fleet = new List<AvenueCar>();
+        static double simT;
+        static int tickedFrame = -1;
+        const float Dt = 0.02f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Fleet.Clear(); simT = 0; tickedFrame = -1; }
+
+        void Start()
+        {
+            FindWheels();
+            x0 = transform.position.x; ResetState(); lastX = x0; ready = true;
+            Fleet.Add(this);
+            // her bilgisayarda ayni sira: once baslangic x'i, sonra serit
+            Fleet.Sort((a, b) => a.x0 != b.x0 ? a.x0.CompareTo(b.x0) : a.transform.position.z.CompareTo(b.transform.position.z));
+            simT = 0; foreach (var c in Fleet) c.ResetState();   // yeni araba eklendi: hepsi bastan (sadece dunya kurulurken olur)
+        }
+
+        void OnDestroy() => Fleet.Remove(this);
+
+        void ResetState() { simX = x0; speed = maxSpeed; }
 
         void Update()
         {
-            Drive(TargetSpeed(maxSpeed));
+            if (!ready || tickedFrame == Time.frameCount) return;
+            tickedFrame = Time.frameCount;
+            Tick();
+        }
+
+        static void Tick()
+        {
+            double target = NetGame.Clock;
+            if (target < simT - 1.0) { simT = 0; foreach (var c in Fleet) c.ResetState(); }   // saat geri gitti (yeni oyun)
+            int n = 0;
+            while (simT + Dt <= target)
+            {
+                int cs = TrafficSignals.CarStateAt(simT);
+                foreach (var c in Fleet) c.Step(cs);
+                simT += Dt;
+                if (++n > 2000000) { simT = target; break; }
+            }
+            float ahead = (float)(target - simT);
+            foreach (var c in Fleet) c.Present(ahead);
+        }
+
+        void Step(int cs)
+        {
+            float target = maxSpeed, z = transform.position.z;
+            float front = simX + dir * halfLen;
+            foreach (var o in Fleet)
+            {
+                if (o == this || o.dir != dir || Mathf.Abs(o.transform.position.z - z) > 1.6f) continue;
+                float gap = (o.simX - simX) * dir - halfLen - o.halfLen;
+                if (gap > -1f && gap < 40f) target = Mathf.Min(target, Mathf.Max(0f, (gap - 2.5f) * 0.9f));
+            }
+            if (cs != 0)
+                foreach (float cx in dir > 0 ? StopsEast : StopsWest)
+                {
+                    float dist = (cx - dir * 4.5f - front) * dir;
+                    if (cs == 1 && dist < 6f) continue;   // sari: durmaya cok yakinsa gec
+                    if (dist > -0.5f && dist < 45f) target = Mathf.Min(target, Mathf.Max(0f, dist * 0.7f));
+                }
+            speed = Mathf.MoveTowards(speed, target, Dt * (target < speed ? 9f : 3f));
+            simX += dir * speed * Dt;
+            if (simX > range) simX -= 2f * range;
+            if (simX < -range) simX += 2f * range;
+        }
+
+        void Present(float ahead)
+        {
             var p = transform.position;
-            if (p.x > range) p.x = -range;
-            if (p.x < -range) p.x = range;
+            float x = simX + dir * speed * ahead;
+            if (x > range) x -= 2f * range;
+            if (x < -range) x += 2f * range;
+            p.x = x;
             transform.position = p;
+            float moved = Mathf.Abs(x - lastX); lastX = x;
+            if (moved < 5f && wheels != null) foreach (var w in wheels) w.Rotate(Vector3.up, moved * 160f, Space.Self);
         }
     }
 

@@ -100,6 +100,13 @@ namespace MarmaraForum
             offset.Value += Cycle - t;
         }
 
+        /// <summary>(Sunucu) Kayittan yuklenince: saat kaldigi yerden devam etsin (Asama 19).</summary>
+        public void ServerSetElapsed(double elapsed)
+        {
+            if (!IsServer) return;
+            offset.Value = elapsed - NetGame.Clock;
+        }
+
         /// <summary>(Sadece editor) Saati aksam 19:50'ye sarar: gece beklemeden denensin.</summary>
         public void RequestSkipToEvening() => SkipRpc();
 

@@ -24,6 +24,8 @@ namespace MarmaraForum
 
         /// <summary>(Sunucu) Spawn'dan once ayarlanir, spawn aninda aga yazilir.</summary>
         [System.NonSerialized] public PieceId pendingKind;
+        /// <summary>(Sunucu) Kayittan yuklenirken: kalan can (0 = tam) ve kapi acik mi. Asama 19.</summary>
+        [System.NonSerialized] public int pendingHp; [System.NonSerialized] public bool pendingOpen;
 
         Transform model, leaf;
         Collider[] colliders = new Collider[0];
@@ -46,7 +48,9 @@ namespace MarmaraForum
             if (IsServer)
             {
                 kind.Value = (byte)pendingKind;
-                hp.Value = (short)(BuildDB.Get(pendingKind)?.hp ?? 100);
+                int full = BuildDB.Get(pendingKind)?.hp ?? 100;
+                hp.Value = (short)(pendingHp > 0 ? Mathf.Min(pendingHp, full) : full);
+                if (pendingOpen && pendingKind == PieceId.Door) open.Value = true;
             }
             name = "Structure " + Kind;
             kind.OnValueChanged += (_, __) => Rebuild();
@@ -130,12 +134,12 @@ namespace MarmaraForum
         public void ServerToggleDoor() { if (IsServer && IsDoor) open.Value = !open.Value; }
 
         /// <summary>(Sunucu) Yeni parca dogurur. Kontroller cagirandan (NetPlayer.BuildRpc) gecmis olmali.</summary>
-        public static Structure ServerSpawn(PieceId id, Vector3 pos, Quaternion rot)
+        public static Structure ServerSpawn(PieceId id, Vector3 pos, Quaternion rot, int hpLeft = 0, bool isOpen = false)
         {
             if (!Prefab) { Debug.LogError("Structure prefab yok (Resources/Network/Structure)"); return null; }
             var go = Instantiate(Prefab, pos, rot);
             var s = go.GetComponent<Structure>();
-            s.pendingKind = id;
+            s.pendingKind = id; s.pendingHp = hpLeft; s.pendingOpen = isOpen;
             go.GetComponent<NetworkObject>().Spawn(true);
             return s;
         }

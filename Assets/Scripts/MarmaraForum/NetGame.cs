@@ -16,7 +16,7 @@ namespace MarmaraForum
     /// Bu sinif oyun acilinca NetworkManager'i koddan kurar (projedeki her sey gibi), en fazla 9 oyuncu kabul eder
     /// ve baglanti kopunca menuye geri doner.
     /// </summary>
-    public class NetGame : MonoBehaviour
+    public partial class NetGame : MonoBehaviour
     {
         public const int MaxPlayers = 9;
         public const ushort Port = 7777;
@@ -59,6 +59,7 @@ namespace MarmaraForum
         void Awake()
         {
             transport = gameObject.AddComponent<UnityTransport>();
+            gameObject.AddComponent<SaveSystem>();   // otomatik kayit (Asama 19)
             var nm = gameObject.AddComponent<NetworkManager>();
             if (nm.NetworkConfig == null) nm.NetworkConfig = new NetworkConfig();
             var cfg = nm.NetworkConfig;
@@ -141,7 +142,7 @@ namespace MarmaraForum
         }
 
         /// <summary>Saat, zombiler ve ganimet sadece sunucuda ve sadece Hayatta kalma modunda calisir (kendi icinde moda bakarlar).</summary>
-        static void StartServerSystems() { WorldClock.ServerSpawn(); ZombieDirector.StartServer(); LootDirector.StartServer(); }
+        static void StartServerSystems() { WorldClock.ServerSpawn(); SaveSystem.ServerLoadWorld(); ZombieDirector.StartServer(); LootDirector.StartServer(); }
 
         // ------------------------------------------------------------------ oyun modunu katilanlara bildirme
         // Katilan oyuncu modu bilmez: sunucu baglanti kurulunca ona kisa bir mesajla bildirir.
@@ -176,6 +177,9 @@ namespace MarmaraForum
 
         public void Leave()
         {
+            SaveSystem.SaveAll();       // cikmadan once dunyayi ve karakteri kaydet (Asama 19)
+            SaveSystem.ServerStop();
+            JoinCode = null;
             if (Online) NM.Shutdown();
             ZombieDirector.Stop();
             LootDirector.Stop();
@@ -199,6 +203,7 @@ namespace MarmaraForum
 
         void OnClientConnected(ulong id)
         {
+            Debug.Log($"Marmara Forum: baglandi id={id} (sunucu={NM.IsServer})");
             if (NM.IsServer && id != NM.LocalClientId) { SendModeTo(id); ResourceNodes.SendStateTo(id); }   // katilan oyuncuya mod + kesilmis agaclar
             if (id == NM.LocalClientId) { wasConnected = true; Connected?.Invoke(); }
         }
@@ -218,6 +223,7 @@ namespace MarmaraForum
                         ? "Sunucuyla baglanti kesildi (host oyunu kapatmis olabilir)."
                         : "Oyun bulunamadi. " + LastTransportHint;
                 wasConnected = false;
+                SaveSystem.SaveCharacter();   // host oyunu kapatti: karakterimizi kaydet
                 Outbreak.SetMode(GameMode.Roam);
                 Disconnected?.Invoke(reason);
             }
@@ -239,7 +245,9 @@ namespace MarmaraForum
             hudStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperRight };
             string role = NM.IsHost ? "Host" : "İstemci";
             string names = string.Join(", ", NetPlayer.All.ConvertAll(p => p ? p.DisplayName : "?"));
-            GUI.Label(new Rect(Screen.width - 620, 10, 600, 60), $"Çevrimiçi ({role}): {NetPlayer.All.Count}/{MaxPlayers}  •  F10: oyundan çık\n{names}", hudStyle);
+            string code = NM.IsHost && JoinCode != null ? $"\nDavet kodu: <color=#F07A2A>{JoinCode}</color>  (panoya kopyalandı)" : "";
+            hudStyle.richText = true;
+            GUI.Label(new Rect(Screen.width - 620, 10, 600, 80), $"Çevrimiçi ({role}): {NetPlayer.All.Count}/{MaxPlayers}  •  F10: oyundan çık\n{names}{code}", hudStyle);
         }
 
         /// <summary>Baglanti denemesi hic baslamadan basarisiz olursa (orn. gecersiz IP) menu bunu kullanir.</summary>

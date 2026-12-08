@@ -61,6 +61,7 @@ namespace MarmaraForum
 
         static bool InsideMall(Vector3 p)
         {
+            if (p.z < -2000f) return true;   // AVM ici haritada ayri yerde (z = -2500 civari), kapidan oraya isinlanilir
             if (Mathf.Abs(p.z) > R - 0.5f) return false;
             float dx = Mathf.Abs(p.x) - L;
             return dx <= 0f || dx * dx + p.z * p.z < (R - 0.5f) * (R - 0.5f);

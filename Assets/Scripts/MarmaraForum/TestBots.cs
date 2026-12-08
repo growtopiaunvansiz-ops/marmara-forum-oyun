@@ -33,6 +33,8 @@ namespace MarmaraForum
         }
 
         public static bool Host => Has("-host");
+        /// <summary>-hostcode: davet koduyla (Relay) Hayatta kalma oyunu kurar (test icin).</summary>
+        public static bool HostCode => Has("-hostcode");
         public static string JoinIp => Has("-join") ? (Get("-join") is string ip && !ip.StartsWith("-") ? ip : "127.0.0.1") : null;
         public static float JoinDelay => float.TryParse(Get("-joindelay"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0f;
         public static bool Bot => Has("-bot");

@@ -649,6 +649,8 @@ namespace MarmaraForum
     {
         GameObject mainPage, settingsPage, joinPage, multiPage, modePage, optionsPage, pausePage, root, inspectBar, previewLabel;
         Text pauseNote, modeTitle;
+        Text survivalInfo, newWorldText;   // Asama 19: kayitli dunya bilgisi
+        GameObject newWorldBtn; bool newWorldArmed;
         bool modeForOnline;   // mod sayfasi: secilince tek oyuncu mu, cok oyunculu mu kurulacak
         GameObject optionsBack;   // AYARLAR'dan GERI: ana menu mu, oyun ici menu mu
         readonly System.Collections.Generic.List<(Text t, System.Func<string> get)> optionValues = new System.Collections.Generic.List<(Text, System.Func<string>)>();
@@ -710,13 +712,16 @@ namespace MarmaraForum
             Button(modePage.transform, "GEZİNTİ", new Vector2(70, -350), new Vector2(440, 70), true, () => StartMode(GameMode.Roam));
             Label(modePage.transform, "Zombisiz serbest dolaşma: yayalar, trafik, 93T. Açlık yok, inşa ücretsiz, hep gündüz.", new Vector2(70, -426), new Vector2(460, 50), 16, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
             Button(modePage.transform, "HAYATTA KALMA", new Vector2(70, -484), new Vector2(440, 70), true, () => StartMode(GameMode.Survival));
-            Label(modePage.transform, "Zombiler, açlık ve susuzluk, gece dalgaları. Malzeme topla, üssünü kur, hayatta kal.", new Vector2(70, -560), new Vector2(460, 50), 16, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
+            survivalInfo = Label(modePage.transform, "", new Vector2(70, -560), new Vector2(460, 50), 16, FontStyle.Normal, TextAnchor.UpperLeft);
+            survivalInfo.color = new Color(1, 1, 1, 0.7f);
             Button(modePage.transform, "‹  GERİ", new Vector2(70, -620), new Vector2(215, 58), false, () => ShowPage(modeForOnline ? multiPage : mainPage));
+            newWorldBtn = Button(modePage.transform, "YENİ DÜNYA", new Vector2(295, -620), new Vector2(215, 58), false, NewWorld);
+            newWorldText = newWorldBtn.GetComponentInChildren<Text>();
 
             joinPage = new GameObject("JoinPage", typeof(RectTransform)); Stretch(joinPage.transform, band);
             Label(joinPage.transform, "OYUNA KATIL", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
-            Label(joinPage.transform, "Oyunu kuran arkadaşının IP adresi (aynı bilgisayarda test için 127.0.0.1):", new Vector2(70, -345), new Vector2(460, 50), 18, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
-            ipField = TextInput(joinPage.transform, "127.0.0.1", new Vector2(70, -405), new Vector2(440, 60));
+            Label(joinPage.transform, "Arkadaşının davet kodunu yaz (ör. AB12CD). İstersen IP adresi de yazabilirsin:", new Vector2(70, -345), new Vector2(460, 50), 18, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
+            ipField = TextInput(joinPage.transform, "", new Vector2(70, -405), new Vector2(440, 60));
             Button(joinPage.transform, "‹  GERİ", new Vector2(70, -490), new Vector2(215, 58), false, () => ShowPage(multiPage));
             Button(joinPage.transform, "KATIL  ›", new Vector2(300, -490), new Vector2(215, 58), true, JoinGame);
 
@@ -798,7 +803,8 @@ namespace MarmaraForum
             NetGame.Disconnected += OnDisconnected;
 
             // komut satiri: -host ise dogrudan oyun kur, -join IP ise o adrese katil (test penceleri / botlar icin)
-            if (LaunchArgs.Host) Invoke(nameof(HostFromLaunch), 1f);
+            if (LaunchArgs.HostCode) Invoke(nameof(HostCodeFromLaunch), 1f);
+            else if (LaunchArgs.Host) Invoke(nameof(HostFromLaunch), 1f);
             else if (LaunchArgs.JoinIp != null) { ipField.text = LaunchArgs.JoinIp; Invoke(nameof(JoinGame), 1f + LaunchArgs.JoinDelay); }
         }
 
@@ -850,6 +856,7 @@ namespace MarmaraForum
             if (NetGame.Online) { StartGame(); return; }
             modeForOnline = online;
             modeTitle.text = online ? "OYUN KUR: MOD SEÇ" : "TEK OYUNCU: MOD SEÇ";
+            RefreshSaveInfo();
             ShowPage(modePage);
         }
 
@@ -858,8 +865,7 @@ namespace MarmaraForum
             if (NetGame.Online) { StartGame(); return; }
             if (modeForOnline)
             {
-                status.text = "Oyun kuruluyor...";
-                if (!NetGame.Instance.Host(mode)) status.text = "Oyun kurulamadı. 7777 portu başka bir program tarafından kullanılıyor olabilir.";
+                NetGame.Instance.HostWithCode(mode, s => status.text = s);   // davet koduyla (IP gerekmez)
             }
             else
             {
@@ -868,7 +874,36 @@ namespace MarmaraForum
             }
         }
 
+        /// <summary>Mod sayfasi: kayitli dunya varsa Hayatta kalma "kaldigin yerden devam" olur (Asama 19).</summary>
+        void RefreshSaveInfo()
+        {
+            newWorldArmed = false;
+            bool has = SaveSystem.WorldSummary(out int day, out int pieces);
+            survivalInfo.text = has
+                ? $"<color=#9FE39F>Kayıtlı dünya: Gün {day} • {pieces} yapı</color> — kaldığın yerden devam edersin."
+                : "Zombiler, açlık ve susuzluk, gece dalgaları. Malzeme topla, üssünü kur, hayatta kal.";
+            newWorldBtn.SetActive(has);
+            newWorldText.text = "YENİ DÜNYA";
+        }
+
+        /// <summary>YENI DUNYA: once onay ister, ikinci basista kaydi silip yeni Hayatta kalma oyunu baslatir.</summary>
+        void NewWorld()
+        {
+            if (!newWorldArmed)
+            {
+                newWorldArmed = true;
+                newWorldText.text = "EMİN MİSİN?";
+                status.text = "Kayıtlı dünya ve eşyaların silinecek (yetenekler kalır). Onaylamak için tekrar bas.";
+                return;
+            }
+            SaveSystem.DeleteAll();
+            RefreshSaveInfo();
+            StartMode(GameMode.Survival);
+        }
+
         /// <summary>Komut satiri -host (test .bat dosyalari): cok oyunculu Hayatta kalma, menu sormadan.</summary>
+        void HostCodeFromLaunch() => NetGame.Instance.HostWithCode(GameMode.Survival, s => { status.text = s; Debug.Log("Marmara Forum: " + s); });
+
         void HostFromLaunch()
         {
             status.text = "Oyun kuruluyor...";
@@ -878,6 +913,7 @@ namespace MarmaraForum
         void JoinGame()
         {
             if (NetGame.Online) return;
+            if (!NetGame.LooksLikeIp(ipField.text)) { NetGame.Instance.JoinWithCode(ipField.text, s => status.text = s); return; }   // davet kodu
             status.text = "Bağlanılıyor: " + ipField.text + " ...";
             if (!NetGame.Instance.Join(ipField.text)) status.text = "Bağlantı başlatılamadı. " + NetGame.LastTransportHint;
         }
