@@ -19,7 +19,7 @@ namespace MarmaraForum
             public float legDrop;
         }
 
-        public enum Outfit { Biker, Hoodie, Suit, Puffer, Polo, Jersey, Tee, Sweater }
+        public enum Outfit { Biker, Hoodie, Suit, Puffer, Polo, Jersey, Tee, Sweater, FieldJacket }   // FieldJacket: zombilerin acik saha ceketi (ZombieLook)
         public enum Facial { None, Chinstrap, FullBeard }
 
         public class Style

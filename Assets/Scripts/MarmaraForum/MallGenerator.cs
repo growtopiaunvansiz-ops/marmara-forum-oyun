@@ -1278,12 +1278,90 @@ namespace MarmaraForum
                 float lane = east ? AV0 + 1.66f + 3.33f * li : AV2 + 1.66f + 3.33f * li;
                 bool taxi = Rnd() < 0.3f;
                 var col = taxi ? new Color(0.98f, 0.78f, 0.05f) : carColors[rng.Next(carColors.Length)];
-                var car = Car(dyn, new Vector3(Rnd(-300f, 300f), 0.04f, lane), east ? 90f : -90f, col, false);
+                var cpos = new Vector3(Rnd(-300f, 300f), 0.04f, lane);
+                // her dort arabadan biri beyaz hatchback (rastgele sayi cekmeden: dunyanin geri kalani degismesin)
+                var car = !taxi && i % 4 == 1 ? Hatchback(dyn, cpos, east ? 90f : -90f, new Color(0.93f, 0.94f, 0.95f))
+                                              : Car(dyn, cpos, east ? 90f : -90f, col, false);
                 if (taxi) B.Box(car, new Vector3(0, 1.55f, -0.2f), new Vector3(0.6f, 0.2f, 0.25f), B.Unlit(new Color(1f, 0.85f, 0.2f)), false, null, "TaxiSign", false);
                 if (Outbreak.Enabled && !Outbreak.Traffic) continue;   // trafik kapaliysa: araba yolun ortasinda terk edilmis durur
                 var ac = car.gameObject.AddComponent<AvenueCar>();
                 ac.dir = east ? 1f : -1f; ac.maxSpeed = Rnd(10f, 15f); ac.crossingX = EX;
             }
+        }
+
+        /// <summary>
+        /// Kucuk beyaz hatchback (5 kapi): egimli kaput ve on cam, kisa arka kapak, genis petek desenli siyah izgara,
+        /// arkaya dogru uzanan ince farlar, siyah alt tampon, gumus jantlar. Marka/logo yok. Onu +z.
+        /// </summary>
+        Transform Hatchback(Transform parent, Vector3 pos, float yaw, Color col)
+        {
+            var g = new GameObject("Car").transform;
+            g.SetParent(parent, false);
+            g.localPosition = pos;
+            g.localRotation = Quaternion.Euler(0, yaw, 0);
+            LootSpots.Add(g.position + g.right * 1.5f + Vector3.up * 0.1f, "car");
+            var paint = B.Lit(col, 0.8f, 0.35f);
+            var black = B.Lit(new Color(0.06f, 0.06f, 0.07f), 0.35f);
+            var trim = B.Lit(new Color(0.13f, 0.13f, 0.14f), 0.5f);
+            var chrome = B.Lit(new Color(0.75f, 0.76f, 0.78f), 0.9f, 0.9f);
+            var alloy = B.Lit(new Color(0.68f, 0.7f, 0.72f), 0.7f, 0.8f);
+            var head = B.Unlit(new Color(1f, 0.98f, 0.9f));
+            var tail = B.Unlit(new Color(0.75f, 0.04f, 0.04f));
+            var plate = B.Lit(Color.white, 0.4f);
+            var euBlue = B.Lit(new Color(0.1f, 0.2f, 0.65f), 0.4f);
+
+            // govde, alt siyah kaplama
+            B.Box(g, new Vector3(0, 0.66f, 0), new Vector3(1.76f, 0.5f, 4.0f), paint, false, null, "Body");
+            B.Box(g, new Vector3(0, 0.36f, 0), new Vector3(1.74f, 0.14f, 4.04f), black, false, null, "Sill");
+            // kaput (one dogru egimli), on cam, tavan, arka kapak
+            B.Box(g, new Vector3(0, 0.88f, 1.38f), new Vector3(1.68f, 0.1f, 1.3f), paint, false, Quaternion.Euler(9f, 0, 0), "Hood");
+            B.Box(g, new Vector3(0, 1.14f, -0.45f), new Vector3(1.56f, 0.46f, 1.85f), mCarGlass, false, null, "Cabin");
+            B.Box(g, new Vector3(0, 1.12f, 0.73f), new Vector3(1.54f, 0.04f, 1.05f), mCarGlass, false, Quaternion.Euler(28f, 0, 0), "Windshield");
+            B.Box(g, new Vector3(0, 1.39f, -0.45f), new Vector3(1.5f, 0.06f, 1.75f), paint, false, null, "RoofTop");
+            B.Box(g, new Vector3(0, 1.14f, -1.55f), new Vector3(1.5f, 0.04f, 0.6f), mCarGlass, false, Quaternion.Euler(-62f, 0, 0), "RearGlass");
+            B.Box(g, new Vector3(0, 1.36f, -1.4f), new Vector3(1.4f, 0.05f, 0.18f), paint, false, null, "Spoiler");
+            foreach (float s in new[] { -1f, 1f })
+            {
+                // direkler: ince A, genis C (arkadaki kalin beyaz direk) + kromlu cam alti cizgisi
+                B.Box(g, new Vector3(s * 0.77f, 1.12f, 0.73f), new Vector3(0.06f, 0.05f, 1.06f), paint, false, Quaternion.Euler(28f, 0, 0), "APillar");
+                B.Box(g, new Vector3(s * 0.79f, 1.14f, -1.15f), new Vector3(0.04f, 0.46f, 0.55f), paint, false, null, "CPillar");
+                B.Box(g, new Vector3(s * 0.885f, 0.91f, -0.3f), new Vector3(0.01f, 0.02f, 2.3f), chrome, false, null, "WindowLine");
+                // kapi cizgileri, kollar, aynalar
+                foreach (float dz in new[] { 0.38f, -0.72f })
+                    B.Box(g, new Vector3(s * 0.885f, 0.68f, dz), new Vector3(0.006f, 0.5f, 0.01f), trim, false, null, "DoorGap", false);
+                foreach (float dz in new[] { -0.05f, -1.05f })
+                    B.Box(g, new Vector3(s * 0.89f, 0.83f, dz), new Vector3(0.02f, 0.03f, 0.14f), paint, false, null, "Handle", false);
+                B.Box(g, new Vector3(s * 0.96f, 1.0f, 0.42f), new Vector3(0.17f, 0.1f, 0.12f), paint, false, null, "Mirror");
+                B.Box(g, new Vector3(s * 0.86f, 0.96f, 0.42f), new Vector3(0.06f, 0.04f, 0.08f), black, false, null, "MirrorArm", false);
+                // farlar: kaputun kenarinda arkaya dogru uzanan ince seritler
+                B.Box(g, new Vector3(s * 0.6f, 0.84f, 1.96f), new Vector3(0.5f, 0.09f, 0.08f), head, false, Quaternion.Euler(0, s * -18f, 0), "HeadLight", false);
+                B.Box(g, new Vector3(s * 0.62f, 0.84f, 1.95f), new Vector3(0.52f, 0.12f, 0.07f), trim, false, Quaternion.Euler(0, s * -18f, 0), "HeadLightHousing", false);
+                // ucgen sis lambasi yuvalari
+                B.Box(g, new Vector3(s * 0.68f, 0.5f, 2.01f), new Vector3(0.18f, 0.16f, 0.03f), black, false, Quaternion.Euler(0, 0, s * 20f), "FogRecess", false);
+                // arka stop lambalari (genis, yatay)
+                B.Box(g, new Vector3(s * 0.58f, 1.0f, -2.01f), new Vector3(0.45f, 0.11f, 0.03f), tail, false, null, "TailLight", false);
+                // tekerlek: lastik + gumus jant + teker kemeri
+                foreach (float sz in new[] { -1.3f, 1.3f })
+                {
+                    B.Cyl(g, new Vector3(s * 0.8f, 0.33f, sz), 0.33f, 0.24f, mTire, false, Quaternion.Euler(0, 0, 90), "Wheel");
+                    B.Cyl(g, new Vector3(s * 0.81f, 0.33f, sz), 0.23f, 0.25f, alloy, false, Quaternion.Euler(0, 0, 90), "Rim", false);
+                    B.Box(g, new Vector3(s * 0.87f, 0.66f, sz), new Vector3(0.04f, 0.08f, 0.85f), black, false, null, "Arch", false);
+                }
+            }
+            // genis siyah izgara: koyu zemin + capraz petek cubuklari
+            B.Box(g, new Vector3(0, 0.6f, 2.01f), new Vector3(1.15f, 0.32f, 0.04f), black, false, null, "Grille");
+            for (int i = -4; i <= 4; i++)
+                foreach (float a in new[] { 30f, -30f })
+                    B.Box(g, new Vector3(i * 0.12f, 0.6f, 2.035f), new Vector3(0.012f, 0.34f, 0.01f), trim, false, Quaternion.Euler(0, 0, a), "GrilleBar", false);
+            B.Box(g, new Vector3(0, 0.79f, 2.0f), new Vector3(1.0f, 0.04f, 0.04f), paint, false, null, "GrilleTop", false);
+            // plakalar (beyaz + mavi serit, yazisiz)
+            foreach (float z in new[] { 2.04f, -2.04f })
+            {
+                float y = z > 0 ? 0.4f : 0.72f;
+                B.Box(g, new Vector3(0, y, z), new Vector3(0.52f, 0.12f, 0.02f), plate, false, null, "Plate", false);
+                B.Box(g, new Vector3(-0.235f, y, z + Mathf.Sign(z) * 0.006f), new Vector3(0.05f, 0.12f, 0.01f), euBlue, false, null, "PlateBlue", false);
+            }
+            return g;
         }
 
         void StreetLamp(Vector3 p, float side, Material head)

@@ -444,7 +444,7 @@ namespace MarmaraForum
             var r = new System.Random(look.Value);
             bool female = r.NextDouble() < 0.4;
             var st = CharacterBuilder.RandomStyle(r, female);
-            Zombify(st, r);
+            ZombieLook.Dress(st, r);
             var bd = Boss;
             if (bd != null)   // boss: kendine ozgu kiyafet, iri ve kalin govde
             {
@@ -453,6 +453,7 @@ namespace MarmaraForum
             }
             rig = CharacterBuilder.Build(transform, st);
             rig.root.name = "ZombieAvatar";
+            ZombieLook.Decorate(rig, st, r, bd == null, bd == null && r.NextDouble() < 0.25);
             float s = 0.92f + 0.14f * (float)r.NextDouble();
             if (IsStrong) s *= 1.12f;   // guclu zombi (AVM ici, depolar): daha iri
             if (bd != null) s = bd.scale;
