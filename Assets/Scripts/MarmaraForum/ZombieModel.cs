@@ -15,6 +15,7 @@ namespace MarmaraForum
         // ---- paylasilan kaynaklar
         static GameObject[] models;
         static AnimationClip idle, walk, run, attack, scream;
+        static AnimationClip[] walks;   // farkli yuruyusler (walk, walk2...): her zombi birini secer
         static AnimationClip[] deaths;
         static bool loaded;
 
@@ -34,6 +35,9 @@ namespace MarmaraForum
             loaded = true;
             models = Resources.LoadAll<GameObject>("ZombieModels");
             idle = Clip("idle"); walk = Clip("walk"); run = Clip("run"); attack = Clip("attack"); scream = Clip("scream");
+            var wl = new List<AnimationClip>();
+            foreach (var n in new[] { "walk", "walk2", "walk3", "walk4" }) { var c = Clip(n); if (c) wl.Add(c); }
+            walks = wl.ToArray();
             var d = new List<AnimationClip>();
             foreach (var n in new[] { "death", "dying" }) { var c = Clip(n); if (c) d.Add(c); }
             deaths = d.ToArray();
@@ -93,7 +97,8 @@ namespace MarmaraForum
             deathIdx = deaths.Length > 0 ? r.Next(deaths.Length) : -1;
             graph = PlayableGraph.Create("Zombie");
             graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
-            var src = new[] { idle, walk, run ? run : walk, attack ? attack : idle, deathIdx >= 0 ? deaths[deathIdx] : idle };
+            var myWalk = walks.Length > 0 ? walks[r.Next(walks.Length)] : walk;
+            var src = new[] { idle, myWalk, run ? run : walk, attack ? attack : idle, deathIdx >= 0 ? deaths[deathIdx] : idle };
             mixer = AnimationMixerPlayable.Create(graph, src.Length);
             clips = new AnimationClipPlayable[src.Length];
             w = new float[src.Length];

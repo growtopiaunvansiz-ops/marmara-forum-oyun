@@ -30,6 +30,7 @@ namespace MarmaraForum.EditorTools
             {
                 mi.importAnimation = true;
                 mi.materialImportMode = ModelImporterMaterialImportMode.None;
+                mi.importBlendShapes = false;
             }
         }
 
@@ -38,7 +39,7 @@ namespace MarmaraForum.EditorTools
             if (!IsAnim(assetPath)) return;
             var mi = (ModelImporter)assetImporter;
             string n = System.IO.Path.GetFileNameWithoutExtension(assetPath).ToLowerInvariant();
-            bool loop = n == "walk" || n == "run" || n == "idle";
+            bool loop = n.StartsWith("walk") || n.StartsWith("run") || n.StartsWith("idle");
             var clips = mi.clipAnimations;
             if (clips == null || clips.Length == 0) clips = mi.defaultClipAnimations;
             foreach (var c in clips)
