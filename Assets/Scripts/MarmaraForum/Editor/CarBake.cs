@@ -14,19 +14,26 @@ namespace MarmaraForum.EditorTools
     /// </summary>
     public static class CarBake
     {
-        const string Src = "Assets/Models/Cars/i20.glb";
         const string OutDir = "Assets/Resources/Cars";
 
-        [MenuItem("Marmara Forum/Araba Modelini Hazirla")]
-        public static void Bake() => Bake(FlipUp, FlipFront);
-
-        // test edilip ayarlanir: model ters duruyorsa FlipUp, arkasi one bakiyorsa FlipFront
-        const bool FlipUp = false, FlipFront = true;
-
-        public static void Bake(bool flipUp, bool flipFront)
+        // name: Resources/Cars/<name>_baked. flipUp: model ters duruyorsa, flipFront: arkasi one bakiyorsa.
+        // lean: tangent ve 2. uv atilir (normal haritasi olmayan modeller icin dosya kuculur).
+        static readonly (string src, string name, bool flipUp, bool flipFront, bool lean)[] Cars =
         {
-            var src = AssetDatabase.LoadAssetAtPath<GameObject>(Src);
-            if (!src) { Debug.LogError("Marmara Forum: " + Src + " bulunamadi (glTFast kurulu mu?)"); return; }
+            ("Assets/Models/Cars/i20.glb", "i20", false, true, true),
+            ("Assets/Models/Cars/i20asta.glb", "i20asta", false, true, false),
+        };
+
+        [MenuItem("Marmara Forum/Araba Modelini Hazirla")]
+        public static void Bake()
+        {
+            foreach (var c in Cars) Bake(c.src, c.name, c.flipUp, c.flipFront, c.lean);
+        }
+
+        public static void Bake(string srcPath, string name, bool flipUp, bool flipFront, bool lean)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(srcPath);
+            if (!src) { Debug.LogError("Marmara Forum: " + srcPath + " bulunamadi (glTFast kurulu mu?)"); return; }
             var tmp = (GameObject)Object.Instantiate(src);
             tmp.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             tmp.transform.localScale = Vector3.one;
@@ -45,21 +52,22 @@ namespace MarmaraForum.EditorTools
                 }
             }
             Directory.CreateDirectory(OutDir);
-            string meshPath = OutDir + "/i20_meshes.asset", prefabPath = OutDir + "/i20_baked.prefab";
+            string meshPath = OutDir + "/" + name + "_meshes.asset", prefabPath = OutDir + "/" + name + "_baked.prefab";
             AssetDatabase.DeleteAsset(meshPath);
             var holder = ScriptableObject.CreateInstance<CarMeshHolder>();
             AssetDatabase.CreateAsset(holder, meshPath);
 
-            var root = new GameObject("i20");
+            var root = new GameObject(name);
             var model = new GameObject("Model").transform;
             model.SetParent(root.transform, false);
             var bounds = new Bounds(); bool hasB = false; int tris = 0;
             foreach (var kv in groups)
             {
-                var m = new Mesh { name = "i20_" + kv.Key.name, indexFormat = IndexFormat.UInt32 };
+                var m = new Mesh { name = name + "_" + kv.Key.name, indexFormat = IndexFormat.UInt32 };
                 m.CombineMeshes(kv.Value.ToArray(), true, true);
                 // kullanilmayan veriler: boyutu kucult (normal haritasi ve ikinci uv yok)
-                m.tangents = null; m.uv2 = null; m.colors = null;
+                m.colors = null;
+                if (lean) { m.tangents = null; m.uv2 = null; }
                 m.RecalculateBounds();
                 MeshUtility.SetMeshCompression(m, ModelImporterMeshCompression.Medium);
                 MeshUtility.Optimize(m);

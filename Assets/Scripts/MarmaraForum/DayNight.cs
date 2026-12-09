@@ -146,9 +146,9 @@ namespace MarmaraForum
         void UpdateLamps(float dark)
         {
             bool on = dark > 0.35f;
-            if (!on) { foreach (var l in lampPool) if (l.enabled) l.enabled = false; return; }
+            if (!on) { foreach (var l in lampPool) if (l && l.enabled) l.enabled = false; return; }
             float k = Mathf.Clamp01((dark - 0.35f) / 0.3f);
-            foreach (var l in lampPool) l.intensity = 9f * k;
+            foreach (var l in lampPool) if (l) l.intensity = 9f * k;
             if (Time.time < nextLampUpdate) return;
             nextLampUpdate = Time.time + 0.5f;
 
@@ -168,6 +168,7 @@ namespace MarmaraForum
             for (int i = 0; i < LampLights; i++)
             {
                 var l = lampPool[i];
+                if (!l) continue;   // havuz henuz kurulmadi / yok edildi
                 l.enabled = i < best.Count;
                 if (l.enabled) l.transform.position = best[i].p;
             }
