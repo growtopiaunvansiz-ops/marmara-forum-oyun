@@ -21,7 +21,7 @@ namespace MarmaraForum.EditorTools
         public static void Bake() => Bake(FlipUp, FlipFront);
 
         // test edilip ayarlanir: model ters duruyorsa FlipUp, arkasi one bakiyorsa FlipFront
-        const bool FlipUp = false, FlipFront = false;
+        const bool FlipUp = false, FlipFront = true;
 
         public static void Bake(bool flipUp, bool flipFront)
         {
