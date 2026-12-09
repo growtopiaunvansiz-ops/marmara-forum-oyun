@@ -343,6 +343,7 @@ namespace MarmaraForum
                 case "bowling": return B.Lit(new Color(0.12f, 0.1f, 0.22f), 0.4f);
                 case "wc": return B.Lit(new Color(0.85f, 0.88f, 0.9f), 0.7f);
                 case "kafe": case "yemek": return B.Lit(new Color(0.45f, 0.31f, 0.2f), 0.4f);
+                case "cigkofte": return B.Lit(new Color(0.92f, 0.9f, 0.86f), 0.5f);
                 case "tekno": case "kozmetik": return B.Lit(new Color(0.96f, 0.96f, 0.97f), 0.85f);
                 case "spor": return B.Lit(new Color(0.3f, 0.3f, 0.33f), 0.4f);
                 case "kitap": return B.Lit(new Color(0.62f, 0.45f, 0.3f), 0.35f);
@@ -360,7 +361,7 @@ namespace MarmaraForum
             // which way is "in" from the storefront
             int front = edges.IndexOf('G'); if (front < 0) front = 2;
             bool depthAlongZ = front == 0 || front == 2;
-            string kind = type == "market" ? "market" : type == "spor" ? "ayakkabi" : type == "yemek" ? "kafe" : type;
+            string kind = type == "market" ? "market" : type == "spor" ? "ayakkabi" : type == "yemek" || type == "cigkofte" ? "kafe" : type;
             if (kind == "bebek" || kind == "ev") kind = "oyuncak";
 
             if (type == "wc")
@@ -448,6 +449,26 @@ namespace MarmaraForum
                     }
                     B.Box(stat, P((x0 + x1) / 2, 3.2f, z0 + 0.3f), new Vector3(x1 - x0 - 2f, 0.3f, 0.1f), B.Unlit(new Color(1f, 0.3f, 0.8f)), false, null, "Neon", false);
                     return;
+                case "cigkofte":
+                    {
+                        // tezgah, ustunde tabak tabak cig kofte, arkada yesil-kirmizi tabela, onde birkac masa
+                        float bz = front == 2 ? az0 + 0.6f : az1 - 0.6f;
+                        var red = B.Lit(new Color(0.75f, 0.1f, 0.08f), 0.4f);
+                        B.Box(stat, P((ax0 + ax1) / 2, 0.55f, bz), new Vector3(Mathf.Max(1f, ax1 - ax0 - 1f), 1.1f, 0.9f), red, true, null, "Counter");
+                        B.Box(stat, P((ax0 + ax1) / 2, 1.12f, bz), new Vector3(Mathf.Max(1f, ax1 - ax0 - 0.9f), 0.05f, 1f), mStone, false, null, "CounterTop");
+                        for (float x = ax0 + 0.8f; x < ax1 - 0.6f; x += 0.7f)
+                        {
+                            var m = ItemModels.World(ItemId.CigKofte, stat);
+                            m.localPosition = P(x, 1.15f, bz);
+                            m.localRotation = Quaternion.Euler(0, (x * 37f) % 360f, 0);
+                            foreach (var c in m.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+                        }
+                        B.Sign(stat, "ÇİĞ KÖFTE • DÜRÜM • AYRAN", P((ax0 + ax1) / 2, 2.6f, bz), front == 2 ? Vector3.back : Vector3.forward, Mathf.Max(2f, ax1 - ax0 - 1f), 0.7f, new Color(0.1f, 0.5f, 0.15f), Color.white);
+                        for (float x = ax0 + 1f; x < ax1 - 0.5f; x += 2.8f)
+                            for (float z = az0 + 2f; z < az1 - 1.5f && count < 10; z += 2.8f, count++)
+                                CafeTable(P(x, 0, z), red);
+                        return;
+                    }
                 case "kafe": case "yemek":
                     {
                         float bz = front == 2 ? az0 + 0.6f : az1 - 0.6f;
@@ -562,7 +583,8 @@ namespace MarmaraForum
             // bottom half: Flo + Teknosa on the left, the curving street to the left exit, the entrance hall and the curved block
             IShop(L0, 4f, 72f, 37f, 92f, "GWWW", "Flo", "ayakkabi");
             IShop(L0, 14f, 93f, 40f, 108f, "WGWW", "Teknosa", "tekno");
-            IShop(L0, 45f, 73f, 56f, 86f, "GGWW", "", "");
+            iShopIdx++;   // bu birim eskiden listeden isim alirdi: sirayi bozmamak icin atla
+            IShop(L0, 45f, 73f, 56f, 86f, "GGWW", "Çiğ Köfteci", "cigkofte");   // Carrefour girisinin tam karsisi
             IShop(L0, 56f, 73f, 63f, 81f, "GWWW", "", "");
             IShop(L0, 63f, 73f, 70f, 81f, "GWWW", "", "");
             IShop(L0, 70f, 73f, 77f, 81f, "GGWW", "", "");

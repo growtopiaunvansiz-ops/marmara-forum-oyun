@@ -12,6 +12,7 @@ namespace MarmaraForum
         Axe, Crowbar, SpikedBat,   // Asama 15: tezgahta yapilan aletler
         Cleaver, HeavyChain, Sledgehammer,   // Asama 17: boss odulleri
         HotSoup,   // Asama 18: kamp atesinde pisirilir
+        TursuSuyu, Jelibon, RedBull, Cola, IceTea, Sushi, CigKofte,   // market ve cig koftecideki yiyecek/icecekler
     }
 
     public enum ItemKind { None, Melee, Gun, Ammo, Food, Drink, Heal, Material }
@@ -54,6 +55,14 @@ namespace MarmaraForum
             Add(new ItemDef { id = ItemId.CannedFood, name = "Konserve", kind = ItemKind.Food, maxStack = 5, food = 40, color = new Color(0.7f, 0.72f, 0.75f) });
             Add(new ItemDef { id = ItemId.Simit, name = "Simit", kind = ItemKind.Food, maxStack = 5, food = 25, color = new Color(0.75f, 0.5f, 0.25f) });
             Add(new ItemDef { id = ItemId.HotSoup, name = "Sıcak Çorba", kind = ItemKind.Food, maxStack = 5, food = 70, water = 25, heal = 20, color = new Color(0.85f, 0.5f, 0.2f), info = "70 yemek, 25 su, 20 can" });
+            // market (Carrefour) ve cig kofteci
+            Add(new ItemDef { id = ItemId.TursuSuyu, name = "Turşu Suyu", kind = ItemKind.Drink, maxStack = 5, water = 30, food = 5, color = new Color(0.85f, 0.25f, 0.3f), info = "30 su, 5 yemek" });
+            Add(new ItemDef { id = ItemId.Jelibon, name = "Jelibon", kind = ItemKind.Food, maxStack = 5, food = 15, color = new Color(0.95f, 0.4f, 0.6f), info = "15 yemek" });
+            Add(new ItemDef { id = ItemId.RedBull, name = "Red Bull", kind = ItemKind.Drink, maxStack = 5, water = 25, heal = 10, color = new Color(0.2f, 0.3f, 0.7f), info = "25 su, 10 can" });
+            Add(new ItemDef { id = ItemId.Cola, name = "Kola", kind = ItemKind.Drink, maxStack = 5, water = 35, food = 5, color = new Color(0.8f, 0.08f, 0.08f), info = "35 su, 5 yemek" });
+            Add(new ItemDef { id = ItemId.IceTea, name = "Lipton Ice Tea", kind = ItemKind.Drink, maxStack = 5, water = 40, color = new Color(0.95f, 0.75f, 0.15f), info = "40 su" });
+            Add(new ItemDef { id = ItemId.Sushi, name = "Suşi", kind = ItemKind.Food, maxStack = 5, food = 35, heal = 5, color = new Color(0.95f, 0.55f, 0.45f), info = "35 yemek, 5 can" });
+            Add(new ItemDef { id = ItemId.CigKofte, name = "Çiğ Köfte", kind = ItemKind.Food, maxStack = 5, food = 50, color = new Color(0.6f, 0.2f, 0.12f), info = "50 yemek" });
             Add(new ItemDef { id = ItemId.Water, name = "Su Şişesi", kind = ItemKind.Drink, maxStack = 5, water = 45, color = new Color(0.55f, 0.8f, 0.95f) });
             Add(new ItemDef { id = ItemId.Medkit, name = "İlk Yardım Çantası", kind = ItemKind.Heal, maxStack = 3, heal = 60, color = new Color(0.9f, 0.15f, 0.15f) });
             Add(new ItemDef { id = ItemId.Bandage, name = "Bandaj", kind = ItemKind.Heal, maxStack = 10, heal = 20, color = new Color(0.95f, 0.93f, 0.88f) });
@@ -96,7 +105,9 @@ namespace MarmaraForum
 
         static readonly Dictionary<string, Entry[]> tables = new Dictionary<string, Entry[]>
         {
-            ["market"]   = new[] { E(ItemId.CannedFood, 4, 1, 3), E(ItemId.Water, 4, 1, 3), E(ItemId.Simit, 2, 1, 2), E(ItemId.Bandage, 1, 1, 2) },
+            ["market"]   = new[] { E(ItemId.CannedFood, 3, 1, 3), E(ItemId.Water, 3, 1, 3), E(ItemId.Simit, 2, 1, 2), E(ItemId.Bandage, 1, 1, 2),
+                                   E(ItemId.TursuSuyu, 2, 1, 2), E(ItemId.Jelibon, 2, 1, 3), E(ItemId.RedBull, 2, 1, 2), E(ItemId.Cola, 2, 1, 2), E(ItemId.IceTea, 2, 1, 2), E(ItemId.Sushi, 1.5f, 1, 2) },
+            ["cigkofte"] = new[] { E(ItemId.CigKofte, 6, 1, 3), E(ItemId.Cola, 1, 1, 1), E(ItemId.TursuSuyu, 1, 1, 1) },
             ["kafe"]     = new[] { E(ItemId.Simit, 4, 1, 3), E(ItemId.Water, 4, 1, 2), E(ItemId.CannedFood, 1, 1, 1) },
             ["yemek"]    = new[] { E(ItemId.Simit, 3, 1, 3), E(ItemId.CannedFood, 3, 1, 2), E(ItemId.Water, 3, 1, 2) },
             ["kozmetik"] = new[] { E(ItemId.Bandage, 4, 1, 3), E(ItemId.Medkit, 2, 1, 1), E(ItemId.Water, 1, 1, 1) },
@@ -135,7 +146,7 @@ namespace MarmaraForum
         /// <summary>Bu mekan turunde bir noktanin dolu olma ihtimali.</summary>
         public static float Chance(string category) => category switch
         {
-            "market" => 0.9f, "kozmetik" => 0.8f, "spor" => 0.75f, "service" => 0.8f, "ev" => 0.75f,
+            "market" => 0.9f, "cigkofte" => 1f, "kozmetik" => 0.8f, "spor" => 0.75f, "service" => 0.8f, "ev" => 0.75f,
             "kafe" => 0.7f, "yemek" => 0.7f, "car" => 0.45f, "park" => 0.3f, "parking" => 0.5f, _ => 0.4f,
         };
     }

@@ -2349,16 +2349,9 @@ namespace MarmaraForum
                 parkClear.Add(new Vector3(x, z, 5f));
                 placed++;
                 float yaw = Rnd(0f, 360f);
-                var bench = new GameObject("ParkBench").transform;
-                bench.SetParent(stat, false); bench.position = new Vector3(x, 0, z); bench.rotation = Quaternion.Euler(0, yaw, 0);
+                var bench = ParkBenchModel(stat, new Vector3(x, 0, z));
+                bench.rotation = Quaternion.Euler(0, yaw, 0);
                 LootSpots.Add(bench.position + bench.rotation * new Vector3(0, 0.1f, 0.9f), "park");
-                B.Box(bench, new Vector3(0, 0.45f, 0), new Vector3(1.9f, 0.06f, 0.48f), wood, true, null, "BenchSeat");
-                B.Box(bench, new Vector3(0, 0.8f, -0.24f), new Vector3(1.9f, 0.4f, 0.05f), wood, false, Quaternion.Euler(-10f, 0, 0), "BenchBack");
-                foreach (float sx in new[] { -0.85f, 0.85f })
-                {
-                    B.Box(bench, new Vector3(sx, 0.22f, 0), new Vector3(0.06f, 0.44f, 0.46f), iron, false, null, "BenchLeg");
-                    B.Box(bench, new Vector3(sx, 0.62f, 0.02f), new Vector3(0.06f, 0.05f, 0.44f), iron, false, null, "BenchArm");
-                }
                 // a little worn patch of earth in front of the bench
                 B.Cyl(bench, new Vector3(0, 0.01f, 0.6f), 1.3f, 0.02f, B.Lit(new Color(0.55f, 0.45f, 0.33f), 0.05f), false, null, "BenchPatch", false);
                 int n = 1 + rng.Next(2);
@@ -2373,6 +2366,25 @@ namespace MarmaraForum
                 // a shade tree behind most benches
                 if (rng.NextDouble() < 0.7) Tree(bench.position + bench.rotation * new Vector3(Rnd(-1f, 1f), 0, -3.2f), Rnd(1f, 1.4f));
             }
+        }
+
+        /// <summary>
+        /// Park banki (ahsap oturak + sirtlik, demir ayak ve kolcak). Onu +z, sirti -z. Rastgele sayi kullanmaz.
+        /// </summary>
+        Transform ParkBenchModel(Transform parent, Vector3 localPos)
+        {
+            var wood = B.Lit(new Color(0.62f, 0.4f, 0.22f), 0.3f);
+            var iron = B.Lit(new Color(0.12f, 0.13f, 0.14f), 0.4f, 0.5f);
+            var bench = new GameObject("ParkBench").transform;
+            bench.SetParent(parent, false); bench.localPosition = localPos;
+            B.Box(bench, new Vector3(0, 0.45f, 0), new Vector3(1.9f, 0.06f, 0.48f), wood, true, null, "BenchSeat");
+            B.Box(bench, new Vector3(0, 0.8f, -0.24f), new Vector3(1.9f, 0.4f, 0.05f), wood, false, Quaternion.Euler(-10f, 0, 0), "BenchBack");
+            foreach (float sx in new[] { -0.85f, 0.85f })
+            {
+                B.Box(bench, new Vector3(sx, 0.22f, 0), new Vector3(0.06f, 0.44f, 0.46f), iron, false, null, "BenchLeg");
+                B.Box(bench, new Vector3(sx, 0.62f, 0.02f), new Vector3(0.06f, 0.05f, 0.44f), iron, false, null, "BenchArm");
+            }
+            return bench;
         }
 
         /// <summary>
@@ -2412,11 +2424,13 @@ namespace MarmaraForum
                     GazeboPanel(g, Vector3.Lerp(a, b, stops[j]), Vector3.Lerp(a, b, stops[j + 1]), Y0, wood, woodDark);
                 }
                 if (k == 0) continue;
-                // bank: korkulugun icinde boydan boya, korkuluk sirtlik gorevi gorur
+                // parktaki banklarin aynisi: her kenarda iki tane, sirti korkuluga, yuzu cardagin ortasina
                 var inward = -mid.normalized;
-                B.Box(g, mid + inward * 0.38f + Vector3.up * (Y0 + 0.45f), new Vector3(0.46f, 0.06f, len - 0.7f), wood, true, rot, "GazeboBench");
-                foreach (float t in new[] { 0.2f, 0.5f, 0.8f })
-                    B.Box(g, Vector3.Lerp(a, b, t) + inward * 0.38f + Vector3.up * (Y0 + 0.21f), new Vector3(0.4f, 0.42f, 0.06f), woodDark, false, rot, "BenchLeg", false);
+                foreach (float t in new[] { 0.29f, 0.71f })
+                {
+                    var bench = ParkBenchModel(g, Vector3.Lerp(a, b, t) + inward * 0.42f + Vector3.up * Y0);
+                    bench.localRotation = Quaternion.LookRotation(inward);
+                }
             }
 
             // yesil piramit cati (dis ve ic yuzu ayri: altindan bakinca da gorunsun) + saçak tahtasi + tepe

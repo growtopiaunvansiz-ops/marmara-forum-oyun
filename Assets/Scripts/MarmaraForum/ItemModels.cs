@@ -61,6 +61,42 @@ namespace MarmaraForum
                     B.Cyl(t, new Vector3(0, 0.04f, 0), 0.08f, 0.08f, M(new Color(0.92f, 0.9f, 0.85f), 0.4f), false, null, "Bowl");
                     B.Cyl(t, new Vector3(0, 0.075f, 0), 0.07f, 0.01f, M(new Color(0.85f, 0.45f, 0.15f), 0.6f), false, null, "Soup", false);
                     break;
+                case ItemId.TursuSuyu:   // kirmizi turşu suyu sisesi
+                    B.Cyl(t, new Vector3(0, 0.1f, 0), 0.035f, 0.2f, B.Glass(new Color(0.85f, 0.2f, 0.25f), 0.7f), false, null, "Bottle");
+                    B.Cyl(t, new Vector3(0, 0.215f, 0), 0.016f, 0.03f, M(new Color(0.15f, 0.55f, 0.2f)), false, null, "Cap", false);
+                    B.Cyl(t, new Vector3(0, 0.1f, 0), 0.0355f, 0.07f, M(new Color(0.95f, 0.9f, 0.75f)), false, null, "Label", false); break;
+                case ItemId.Jelibon:     // renkli seker paketi
+                    B.Box(t, new Vector3(0, 0.02f, 0), new Vector3(0.16f, 0.04f, 0.2f), M(new Color(0.95f, 0.4f, 0.6f), 0.6f), false, null, "Pack");
+                    for (int i = 0; i < 5; i++)
+                        B.Sphere(t, new Vector3(-0.05f + i * 0.025f, 0.045f, 0.03f * ((i % 2) * 2 - 1)), Vector3.one * 0.022f,
+                                 M(Color.HSVToRGB(i / 5f, 0.8f, 0.95f), 0.7f), false, "Bean", false);
+                    break;
+                case ItemId.RedBull:     // ince uzun mavi-gumus kutu
+                    B.Cyl(t, new Vector3(0, 0.07f, 0), 0.027f, 0.14f, M(new Color(0.75f, 0.77f, 0.82f), 0.7f, 0.9f), false, null, "Can");
+                    B.Cyl(t, new Vector3(0, 0.07f, 0), 0.0275f, 0.06f, M(new Color(0.15f, 0.25f, 0.65f), 0.6f, 0.5f), false, null, "CanLabel", false); break;
+                case ItemId.Cola:        // kirmizi kutu
+                    B.Cyl(t, new Vector3(0, 0.06f, 0), 0.033f, 0.12f, M(new Color(0.8f, 0.06f, 0.06f), 0.6f, 0.5f), false, null, "Can");
+                    B.Cyl(t, new Vector3(0, 0.121f, 0), 0.03f, 0.004f, M(new Color(0.8f, 0.8f, 0.82f), 0.7f, 0.9f), false, null, "CanTop", false); break;
+                case ItemId.IceTea:      // sari etiketli sise
+                    B.Cyl(t, new Vector3(0, 0.1f, 0), 0.035f, 0.2f, B.Glass(new Color(0.85f, 0.55f, 0.2f), 0.6f), false, null, "Bottle");
+                    B.Cyl(t, new Vector3(0, 0.215f, 0), 0.016f, 0.03f, M(new Color(0.95f, 0.8f, 0.1f)), false, null, "Cap", false);
+                    B.Cyl(t, new Vector3(0, 0.11f, 0), 0.0355f, 0.08f, M(new Color(0.98f, 0.82f, 0.1f)), false, null, "Label", false); break;
+                case ItemId.Sushi:       // tabakta 6 maki
+                    B.Box(t, new Vector3(0, 0.01f, 0), new Vector3(0.24f, 0.02f, 0.14f), M(new Color(0.12f, 0.12f, 0.12f), 0.6f), false, null, "Tray");
+                    for (int i = 0; i < 6; i++)
+                    {
+                        var mp = new Vector3(-0.08f + (i % 3) * 0.08f, 0.04f, i < 3 ? -0.035f : 0.035f);
+                        B.Cyl(t, mp, 0.03f, 0.04f, M(new Color(0.08f, 0.15f, 0.08f)), false, null, "Nori", false);
+                        B.Cyl(t, mp + Vector3.up * 0.002f, 0.024f, 0.04f, M(new Color(0.96f, 0.96f, 0.92f), 0.2f), false, null, "Rice", false);
+                        B.Cyl(t, mp + Vector3.up * 0.004f, 0.01f, 0.04f, M(new Color(0.95f, 0.45f, 0.3f), 0.5f), false, null, "Fish", false);
+                    }
+                    break;
+                case ItemId.CigKofte:    // marul yapragi uzerinde sikilmis cig kofteler + limon
+                    B.Box(t, new Vector3(0, 0.008f, 0), new Vector3(0.22f, 0.012f, 0.14f), M(new Color(0.4f, 0.75f, 0.25f), 0.4f), false, Quaternion.Euler(0, 10f, 0), "Lettuce");
+                    for (int i = 0; i < 4; i++)
+                        B.Sphere(t, new Vector3(-0.06f + i * 0.04f, 0.03f, 0.01f * (i % 2)), new Vector3(0.035f, 0.03f, 0.065f), M(new Color(0.55f, 0.16f, 0.1f), 0.25f), false, "Kofte", false);
+                    B.Sphere(t, new Vector3(0.09f, 0.025f, 0.04f), new Vector3(0.04f, 0.03f, 0.03f), M(new Color(0.98f, 0.9f, 0.2f), 0.5f), false, "Lemon", false);
+                    break;
                 case ItemId.HeavyChain:   // yere serilmis kalin halkalar
                     for (int i = 0; i < 7; i++)
                         B.Cyl(t, new Vector3((i - 3) * 0.07f, 0.02f, Mathf.Sin(i * 0.9f) * 0.04f), 0.03f, 0.018f, M(new Color(0.4f, 0.4f, 0.43f), 0.6f, 0.8f), false,

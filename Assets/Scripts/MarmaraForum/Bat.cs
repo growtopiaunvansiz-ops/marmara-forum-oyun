@@ -89,7 +89,7 @@ namespace MarmaraForum
     public class FirstPersonBat : MonoBehaviour
     {
         static FirstPersonBat instance;
-        Transform pivot, model;
+        Transform pivot, model, armL, armR;   // armL/armR: bos elken gorunen kollar
         Renderer[] rends = new Renderer[0];
         ItemId shown = (ItemId)255;
 
@@ -117,6 +117,7 @@ namespace MarmaraForum
             if (NetPlayer.IsMelee(id)) { model = BatModel.BuildMelee(id, pivot, "ViewBat", false); model.localPosition = new Vector3(0, -0.12f, 0); }
             else if (id == ItemId.Pistol || id == ItemId.Shotgun) model = ItemModels.Gun(id, pivot, false);
             else if (id != ItemId.None) { model = ItemModels.World(id, pivot); model.localScale = Vector3.one * 0.8f; }
+            else model = BuildHands(pivot, out armL, out armR);
             rends = model ? model.GetComponentsInChildren<Renderer>() : new Renderer[0];
             foreach (var r in rends) r.shadowCastingMode = ShadowCastingMode.Off;
         }
@@ -144,9 +145,43 @@ namespace MarmaraForum
                 if (k < 1f) { float e = 1f - k; pos += new Vector3(0, 0.02f, -(sg ? 0.09f : 0.05f)) * e; rot += new Vector3(-(sg ? 14f : 9f) * e, 0, 0); }
                 if (Time.time < np.ReloadUntil) { pos += new Vector3(0, -0.12f, -0.05f); rot += new Vector3(30f, 0, 20f); }   // sarjor degisiyor
             }
+            else if (id == ItemId.None)
+            {
+                // bos el: iki kol onde, yumruk atinca sag (sira ile sol) kol one firlar
+                pos = new Vector3(0f, -0.2f, 0.42f); rot = Vector3.zero;
+                float t = (Time.time - np.LastSwing) / 0.35f;
+                bool left = Mathf.FloorToInt(np.LastSwing * 10f) % 2 == 0;
+                float punch = t < 1f ? (t < 0.3f ? Smooth(t / 0.3f) : 1f - Smooth((t - 0.3f) / 0.7f)) : 0f;
+                float idle = Mathf.Sin(Time.time * 1.6f) * 0.006f;
+                if (armR) { armR.localPosition = new Vector3(0.17f, idle + (left ? 0 : punch * 0.06f), (left ? 0 : punch * 0.32f)); armR.localRotation = Quaternion.Euler(-8f - (left ? 0 : punch * 12f), -6f + (left ? 0 : -punch * 10f), 0); }
+                if (armL) { armL.localPosition = new Vector3(-0.17f, -idle + (left ? punch * 0.06f : 0), (left ? punch * 0.32f : 0)); armL.localRotation = Quaternion.Euler(-8f - (left ? punch * 12f : 0), 6f + (left ? punch * 10f : 0), 0); }
+            }
             else { pos = new Vector3(0.24f, -0.24f, 0.45f); rot = new Vector3(10f, -20f, 0); }
             pivot.localPosition = pos + new Vector3(bob * 0.5f, bob, 0);
             pivot.localRotation = Quaternion.Euler(rot);
+        }
+
+        static Material skinMat, sleeveMat;
+
+        /// <summary>Birinci sahis bos el: kol (ceket kolu) + el + yumruk, iki tane.</summary>
+        static Transform BuildHands(Transform parent, out Transform l, out Transform r)
+        {
+            if (!skinMat) skinMat = B.Lit(new Color(0.84f, 0.62f, 0.5f), 0.25f);
+            if (!sleeveMat) sleeveMat = B.Lit(new Color(0.22f, 0.24f, 0.28f), 0.2f);
+            var root = new GameObject("ViewHands").transform;
+            root.SetParent(parent, false);
+            Transform Arm(float side)
+            {
+                var a = new GameObject(side > 0 ? "ArmR" : "ArmL").transform;
+                a.SetParent(root, false);
+                B.Box(a, new Vector3(0, 0, -0.12f), new Vector3(0.085f, 0.085f, 0.3f), sleeveMat, false, null, "Sleeve", false);
+                B.Box(a, new Vector3(0, 0, 0.045f), new Vector3(0.07f, 0.07f, 0.06f), skinMat, false, null, "Wrist", false);
+                B.Box(a, new Vector3(0, 0.005f, 0.11f), new Vector3(0.09f, 0.085f, 0.09f), skinMat, false, null, "Fist", false);
+                B.Box(a, new Vector3(-side * 0.045f, 0.012f, 0.1f), new Vector3(0.03f, 0.035f, 0.06f), skinMat, false, Quaternion.Euler(0, side * 25f, 0), "Thumb", false);
+                return a;
+            }
+            l = Arm(-1f); r = Arm(1f);
+            return root;
         }
 
         static void BatPose(NetPlayer np, out Vector3 pos, out Vector3 rot)
