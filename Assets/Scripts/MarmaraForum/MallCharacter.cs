@@ -500,7 +500,7 @@ namespace MarmaraForum
         /// <summary>Agdaki baska bir oyuncunun karakteri ise onun NetPlayer'i; kendi karakterimiz icin null.</summary>
         public NetPlayer remote;
         Renderer[] rends;
-        bool lastThird = true, rendsDirty = true;
+        bool lastThird = true, rendsDirty = true, hiddenForCar;
         float phase, deadT, crouchT;
         int lastStep;
         Vector3 lastPos;
@@ -547,6 +547,14 @@ namespace MarmaraForum
         {
             var pc = PlayerController.Instance;
             if (rig == null || (!remote && !pc)) return;
+            // arabada: karakter gizli (arabadaki sofor figuru gorunur)
+            bool driving = remote ? remote.IsDriving : pc.DrivenCar;
+            if (driving != hiddenForCar && rends != null)
+            {
+                hiddenForCar = driving;
+                foreach (var r in rends) if (r) r.enabled = !driving;
+            }
+            if (driving) return;
             bool show = remote || pc.ThirdPerson || pc.LookingBack || PlayerController.InMenu;
             if (show != lastThird || rendsDirty)
             {

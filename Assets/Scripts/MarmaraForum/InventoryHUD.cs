@@ -216,7 +216,8 @@ namespace MarmaraForum
                     : ls && ls.IsDoor ? $"<color=#FFB040>[E]</color> Kapıyı {(ls.IsOpen ? "kapat" : "aç")}"
                     : ls && ls.Kind == PieceId.Bed ? BedPrompt(np, ls)
                     : ls && ls.Kind == PieceId.Campfire && Outbreak.Enabled ? "<color=#AAAAAA>Kamp ateşi: yanında dur = dinlen, TAB = yemek pişir</color>"
-                    : np.LookNode != null ? NodePrompt(np) : "";
+                    : np.LookNode != null ? NodePrompt(np)
+                    : np.LookCar ? "<color=#FFB040>[E]</color> Arabayı çal (şoförü indir)" : "";
             }
             toast.text = Time.time - np.ToastTime < 2f ? np.Toast : "";
         }

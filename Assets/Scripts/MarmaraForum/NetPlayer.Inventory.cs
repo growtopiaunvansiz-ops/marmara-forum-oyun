@@ -91,6 +91,7 @@ namespace MarmaraForum
                 else if (LookTarget) PickupRpc(LookTarget.NetworkObjectId);
                 else if (LookStructure && LookStructure.IsDoor) DoorRpc(LookStructure.NetworkObjectId);
                 else if (LookStructure && LookStructure.Kind == PieceId.Bed) UseBed(LookStructure);
+                else if (LookCar) RequestSteal();   // arabayi cal (NetPlayer.Car.cs)
             }
             if (kb.gKey.wasPressedThisFrame && !Held.IsEmpty) DropRpc((byte)selected.Value);
             if (kb.rKey.wasPressedThisFrame) TryReload();

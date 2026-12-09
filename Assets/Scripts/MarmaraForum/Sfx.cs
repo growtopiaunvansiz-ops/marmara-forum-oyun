@@ -568,7 +568,7 @@ namespace MarmaraForum
 
             // onune cikan oyuncuya korna (sadece bizim bilgisayarimizda, bize calar)
             var pc = PlayerController.Instance;
-            if (pc && !PlayerController.InMenu && s > 4f && Time.time >= hornAt)
+            if (pc && !PlayerController.InMenu && s > 4f && Time.time >= hornAt && !ReferenceEquals(pc.DrivenCar, v))   // kendi surdugumuz araba bize korna calmasin
             {
                 Vector3 p = pc.transform.position + Vector3.up * 0.9f;
                 if (Vector3.Dot(p - transform.position, vel) > 0f && v.Hits(p, 6f) && !(bus && bus.Inside(p)))

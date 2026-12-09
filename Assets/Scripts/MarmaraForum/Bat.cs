@@ -127,7 +127,7 @@ namespace MarmaraForum
             var pc = PlayerController.Instance;
             var np = NetPlayer.Local;
             if (!pivot) return;
-            bool show = pc && np && !pc.ThirdPerson && !pc.LookingBack && !PlayerController.InMenu && !np.IsDead && !np.Building;
+            bool show = pc && np && !pc.ThirdPerson && !pc.LookingBack && !PlayerController.InMenu && !np.IsDead && !np.Building && !pc.DrivenCar;
             var id = np ? np.HeldItem : ItemId.None;
             if (id != shown) Rebuild(id);
             foreach (var r in rends) if (r) r.enabled = show;

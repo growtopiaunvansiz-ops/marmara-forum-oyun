@@ -73,6 +73,7 @@ namespace MarmaraForum
 
         public override void OnNetworkDespawn()
         {
+            ServerReleaseCar();   // surdugu araba oldugu yerde park edilmis kalir (NetPlayer.Car.cs)
             All.Remove(this);
             CombatDespawn();
             if (avatar) Destroy(avatar);
