@@ -749,7 +749,13 @@ namespace MarmaraForum
             simT = 0; foreach (var c in Fleet) c.ResetState();   // yeni araba eklendi: hepsi bastan (sadece dunya kurulurken olur)
         }
 
-        void OnDestroy() => Fleet.Remove(this);
+        void OnDestroy()
+        {
+            Fleet.Remove(this);
+            // carpma gocuklari (CarDamage.Dent) arabaya ozel mesh kopyalari: bellekte kalmasin
+            foreach (var mf in GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh && mf.sharedMesh.name.EndsWith("(dent)")) Destroy(mf.sharedMesh);
+        }
 
         void ResetState() { simX = x0; speed = maxSpeed; }
 

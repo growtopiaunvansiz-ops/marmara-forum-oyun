@@ -28,6 +28,7 @@ namespace MarmaraForum.EditorTools
         public static void Bake()
         {
             foreach (var c in Cars) Bake(c.src, c.name, c.flipUp, c.flipFront, c.lean);
+            BusBake.Bake();
         }
 
         public static void Bake(string srcPath, string name, bool flipUp, bool flipFront, bool lean)

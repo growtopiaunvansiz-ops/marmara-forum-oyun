@@ -53,9 +53,65 @@ namespace MarmaraForum
                 Piece(hit + Random.insideUnitSphere * 0.4f + Vector3.up * 0.3f, Random.rotation, new Vector3(s, s * 0.3f, s * Random.Range(0.6f, 1.4f)), m,
                       carVel * 0.5f + outward * Random.Range(1f, 4f) + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f), 0.05f);
             }
+            Dent(car, local, severity);
             Sfx.At(SfxBank.MetalHit, hit, Mathf.Lerp(0.5f, 1f, severity), Random.Range(0.6f, 0.8f), 60f);
             Sfx.At(SfxBank.WoodHit, hit, 0.5f * severity, 1.6f, 40f);   // cam kirilmasi gibi cizirti
             for (int i = 0; i < 4 + severity * 6; i++) TireSmoke.Emit(hit + Random.insideUnitSphere * 0.3f, carVel * 0.2f);   // toz
+        }
+
+        /// <summary>
+        /// Kaporta gocugu: gercek modelin carpilan yerindeki noktalari arabanin icine dogru iter (ezilme), biraz da
+        /// rastgele buruşturur. Ilk hasarda mesh'ler arabaya ozel kopyalanir (diger arabalar etkilenmez).
+        /// </summary>
+        static void Dent(AvenueCar car, Vector3 local, float severity)
+        {
+            // gercek model varsa onun parcalari, yoksa basit kutu govde (taksiler vb.) gocer; tekerlek ve sofor haric
+            var ct = car.transform;
+            float radius = 0.55f + 0.5f * severity, depth = 0.08f + 0.3f * severity;
+            Vector3 inward = local.z > 0f ? Vector3.back : Vector3.forward;   // arabanin yerel ekseninde
+            foreach (var mf in ct.GetComponentsInChildren<MeshFilter>())
+            {
+                if (!mf.sharedMesh || mf.name == "WheelSpin" || mf.name == "Wheel" || UnderDriver(mf.transform, ct)) continue;
+                var t = mf.transform;
+                var toCar = ct.worldToLocalMatrix * t.localToWorldMatrix;   // mesh ekseni -> araba ekseni
+                // mesh kutusu carpma noktasina yeterince yakin mi
+                var b = mf.sharedMesh.bounds; var cb = new Bounds(toCar.MultiplyPoint3x4(b.center), Vector3.zero);
+                for (int i = 0; i < 8; i++)
+                    cb.Encapsulate(toCar.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1))));
+                if (cb.SqrDistance(local) > radius * radius) continue;
+                if (!mf.sharedMesh.name.EndsWith("(dent)"))
+                {
+                    var copy = Object.Instantiate(mf.sharedMesh);
+                    copy.name = mf.sharedMesh.name + "(dent)";
+                    mf.sharedMesh = copy;
+                }
+                var m = mf.sharedMesh;
+                var fromCar = toCar.inverse;
+                var v = m.vertices;
+                bool changed = false;
+                for (int i = 0; i < v.Length; i++)
+                {
+                    var pc = toCar.MultiplyPoint3x4(v[i]);
+                    float dist = (pc - local).magnitude;
+                    if (dist >= radius) continue;
+                    float f = 1f - dist / radius; f *= f;
+                    // ice dogru gocuk + kirisiklik (komsu noktalar farkli miktarda: burusuk sac gibi)
+                    float wrinkle = 0.75f + 0.5f * Mathf.PerlinNoise(pc.x * 9f, pc.y * 9f + pc.z * 7f);
+                    pc += inward * (depth * f * wrinkle) + Vector3.down * (depth * 0.25f * f);
+                    v[i] = fromCar.MultiplyPoint3x4(pc);
+                    changed = true;
+                }
+                if (!changed) continue;
+                m.vertices = v;
+                m.RecalculateNormals();
+                m.RecalculateBounds();
+            }
+        }
+
+        static bool UnderDriver(Transform t, Transform car)
+        {
+            for (; t && t != car; t = t.parent) if (t.name == "Driver") return true;
+            return false;
         }
 
         /// <summary>Arabanin boya malzemesi (basit modelin govdesi: gercek modelle ayni renk).</summary>

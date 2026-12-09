@@ -11,5 +11,10 @@
   lisans: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/).
   **Ticari kullanım yasak.** Değişiklik: kırmızı gövde beyaza boyandı, parçalar birleştirildi, ölçeklendi;
   değiştirilmiş model aynı lisansla paylaşılır.
+- **Otobüs (93T):** "bus" by **mamont nikita** (https://sketchfab.com/mamontnikita62)
+  (https://sketchfab.com/3d-models/bus-c1371690104c47649df34180c0b5f7c1) — Sketchfab, lisans: Creative Commons
+  Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
+  Değişiklik: gövde sarıya boyandı, camlar/farlar ayarlandı, parçalar birleştirildi, oyundaki otobüs boyuna ölçeklendi,
+  üzerine "93T TAKSİM" tabelaları eklendi.
 - **Zombi karakterleri** (Yaku J Ignite, Zombiegirl W Kurniawan, Whiteclown N Hallin) ve **zombi animasyonları**
   (Scary Zombie Pack): Adobe Mixamo (https://www.mixamo.com).

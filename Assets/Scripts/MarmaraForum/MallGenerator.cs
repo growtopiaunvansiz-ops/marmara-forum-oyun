@@ -2604,18 +2604,23 @@ namespace MarmaraForum
             var bus = new GameObject("CityBus").transform;
             bus.SetParent(dyn, false); bus.position = pos;
             BusShell(bus);
-            B.Box(bus, new Vector3(-6.02f, 3.0f, 0), new Vector3(0.04f, 0.34f, 1.7f), mDark, false, null, "BusRouteLed", false);
+            // hat tabelalari (gercek modelde on/arka cam ustundeki koyu tabela bandina oturur: BusModel)
+            bool real = BusModel.Available;
             var led = new Color(1f, 0.6f, 0.1f);
-            B.Sign(bus, "93T  ÇOBANÇEŞME", new Vector3(-6.05f, 3.0f, 0), Vector3.left, 1.6f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
+            if (!real) B.Box(bus, new Vector3(-6.02f, 3.0f, 0), new Vector3(0.04f, 0.34f, 1.7f), mDark, false, null, "BusRouteLed", false);
+            B.Sign(bus, "93T  TAKSİM", real ? new Vector3(-5.78f, 2.71f, 0) : new Vector3(-6.05f, 3.0f, 0), Vector3.left, 1.9f, 0.32f, new Color(0, 0, 0, 0), led, true, 30);
             // route number on the side + rear
-            B.Box(bus, new Vector3(-4.6f, 2.95f, 1.26f), new Vector3(1.4f, 0.32f, 0.02f), mDark, false, null, "SideLed", false);
-            B.Sign(bus, "93T", new Vector3(-4.6f, 2.95f, 1.28f), Vector3.forward, 1.3f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
-            B.Sign(bus, "93T", new Vector3(-4.6f, 2.95f, -1.28f), Vector3.back, 1.3f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
-            B.Box(bus, new Vector3(6.02f, 2.9f, 0), new Vector3(0.04f, 0.34f, 1.0f), mDark, false, null, "RearLed", false);
-            B.Sign(bus, "93T", new Vector3(6.05f, 2.9f, 0), Vector3.right, 0.9f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
+            float sy = real ? 2.72f : 2.95f, sz = real ? 1.27f : 1.26f;
+            B.Box(bus, new Vector3(-4.6f, sy, sz), new Vector3(1.6f, 0.3f, 0.02f), mDark, false, null, "SideLed", false);
+            B.Box(bus, new Vector3(-4.6f, sy, -sz), new Vector3(1.6f, 0.3f, 0.02f), mDark, false, null, "SideLed", false);
+            B.Sign(bus, "93T TAKSİM", new Vector3(-4.6f, sy, sz + 0.02f), Vector3.forward, 1.5f, 0.26f, new Color(0, 0, 0, 0), led, true, 30);
+            B.Sign(bus, "93T TAKSİM", new Vector3(-4.6f, sy, -sz - 0.02f), Vector3.back, 1.5f, 0.26f, new Color(0, 0, 0, 0), led, true, 30);
+            if (!real) B.Box(bus, new Vector3(6.02f, 2.9f, 0), new Vector3(0.04f, 0.34f, 1.0f), mDark, false, null, "RearLed", false);
+            B.Sign(bus, "93T", real ? new Vector3(5.93f, 2.71f, 0) : new Vector3(6.05f, 2.9f, 0), Vector3.right, 0.9f, 0.3f, new Color(0, 0, 0, 0), led, true, 30);
             foreach (float wx in new[] { -3.8f, 3.6f })
                 foreach (float wz in new[] { -1.15f, 1.15f })
                     B.Cyl(bus, new Vector3(wx, 0.5f, wz), 0.5f, 0.3f, mTire, false, Quaternion.Euler(90, 0, 0), "BusWheel");
+            BusModel.Attach(bus);
             // the bus moves: give it a kinematic body so the player bumps into it (tum duvarlar tek govde)
             bus.gameObject.AddComponent<Rigidbody>().isKinematic = true;
             return bus;
