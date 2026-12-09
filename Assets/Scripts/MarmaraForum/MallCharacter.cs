@@ -690,6 +690,9 @@ namespace MarmaraForum
             title.color = Accent;
             Label(band, "FORUM  SİMÜLATÖR", new Vector2(74, -195), new Vector2(520, 50), 34, FontStyle.Bold, TextAnchor.UpperLeft);
             Label(band, "Bakırköy, İstanbul", new Vector2(76, -245), new Vector2(520, 36), 22, FontStyle.Italic, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.6f);
+            // lisans geregi model yazarlari (CREDITS.md)
+            Label(band, "Araba modeli: \"2020 Hyundai i20 N- Line\" — @ShreyanshChaurasia_12 (Sketchfab, CC BY 4.0)\nZombi karakterleri ve animasyonlar: Mixamo",
+                  new Vector2(20, 14), new Vector2(580, 44), 13, FontStyle.Normal, TextAnchor.LowerLeft, new Vector2(0, 0)).color = new Color(1, 1, 1, 0.45f);
 
             mainPage = new GameObject("MainPage", typeof(RectTransform)); Stretch(mainPage.transform, band);
             // TEK OYUNCU: cevrimdisi, ESC oyunu durdurur. COK OYUNCULU: arkadaslarla (oyun kur / IP ile katil).

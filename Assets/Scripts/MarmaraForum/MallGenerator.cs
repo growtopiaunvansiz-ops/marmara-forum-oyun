@@ -1361,6 +1361,7 @@ namespace MarmaraForum
                 B.Box(g, new Vector3(0, y, z), new Vector3(0.52f, 0.12f, 0.02f), plate, false, null, "Plate", false);
                 B.Box(g, new Vector3(-0.235f, y, z + Mathf.Sign(z) * 0.006f), new Vector3(0.05f, 0.12f, 0.01f), euBlue, false, null, "PlateBlue", false);
             }
+            CarModels.AttachI20(g);   // gercek model varsa: yakinda o gorunur, bu kutu model uzak gorunum olur
             return g;
         }
 
