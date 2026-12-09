@@ -82,6 +82,7 @@ namespace MarmaraForum
 
         // ---- gorunus / animasyon (her bilgisayarda)
         CharacterBuilder.Rig rig;
+        ZombieModel model;   // gercek 3D model (varsa; yoksa ilkel govde)
         CapsuleCollider body;
         Vector3 lastPos;
         float phase, attackT = 10f, hurtT = 10f, deadT;
@@ -390,7 +391,7 @@ namespace MarmaraForum
         void Dismember()
         {
             dismembered = true;
-            if (IsBoss || rig == null) return;
+            if (IsBoss || (rig == null && model == null)) return;
             uint h = (uint)(NetworkObjectId * 2654435761UL >> 7);
             uint r = h % 100;
             offHead = r < 18 || (r >= 42 && r < 48);
@@ -400,11 +401,38 @@ namespace MarmaraForum
             float R() => (float)rnd.NextDouble() * 2f - 1f;
             if (!bloodMat) bloodMat = B.Lit(new Color(0.45f, 0.03f, 0.02f), 0.6f);
             var blood = bloodMat;
+            if (model)
+            {
+                // gercek model: kopan kemigi kucult (kafa/kol kaybolur), yerine kanli bir parca firlat
+                var a = model.Anim;
+                if (offHead) PopBone(a.GetBoneTransform(HumanBodyBones.Head), 0.2f, new Vector3(R() * 1.5f, 3.5f, R() * 1.5f), blood, rnd);
+                if (offArmL) PopBone(a.GetBoneTransform(HumanBodyBones.LeftUpperArm), 0.12f, -transform.right * 2.2f + Vector3.up * 2.5f, blood, rnd);
+                if (offArmR) PopBone(a.GetBoneTransform(HumanBodyBones.RightUpperArm), 0.12f, transform.right * 2.2f + Vector3.up * 2.5f, blood, rnd);
+            }
+            else
+            {
             if (offHead) Pop(rig.head, new Vector3(R() * 1.5f, 3.5f, R() * 1.5f), blood, rnd);
             if (offArmL) Pop(rig.armL, -transform.right * 2.2f + Vector3.up * 2.5f, blood, rnd);
             if (offArmR) Pop(rig.armR, transform.right * 2.2f + Vector3.up * 2.5f, blood, rnd);
+            }
             if (offHead || offArmL || offArmR)   // yerde kan golu
                 B.Cyl(transform, new Vector3(0f, 0.02f, -0.6f), 0.55f + R() * 0.1f, 0.01f, blood, false, null, "BloodPool", false);
+        }
+
+        void PopBone(Transform bone, float size, Vector3 vel, Material blood, System.Random rnd)
+        {
+            if (!bone) return;
+            var at = bone.position;
+            bone.localScale = Vector3.one * 0.001f;   // insansi animasyon olcek yazmaz: kemik gizli kalir
+            var chunk = new GameObject("Gib").transform;
+            chunk.position = at;
+            B.Sphere(chunk, Vector3.zero, new Vector3(size, size * 1.15f, size), B.Lit(new Color(0.42f, 0.4f, 0.34f), 0.3f), false, "Chunk");
+            B.Sphere(chunk, new Vector3(0, -size * 0.45f, 0), Vector3.one * size * 0.7f, blood, false, "ChunkBlood", false);
+            chunk.SetParent(transform, true);
+            var g = chunk.gameObject.AddComponent<Gib>();
+            g.vel = vel; g.spin = new Vector3((float)rnd.NextDouble() * 720f - 360f, (float)rnd.NextDouble() * 720f - 360f, (float)rnd.NextDouble() * 720f - 360f);
+            B.Sphere(bone.parent ? bone.parent : transform, bone.parent ? bone.parent.InverseTransformPoint(at) : Vector3.up, Vector3.one * 0.14f / Mathf.Max(0.01f, bone.parent ? bone.parent.lossyScale.x : 1f), blood, false, "Stump", false);
+            Sfx.At(SfxBank.WoodHit, at, 0.5f, 0.6f, 20f);
         }
 
         void Pop(Transform part, Vector3 vel, Material blood, System.Random rnd)
@@ -441,6 +469,15 @@ namespace MarmaraForum
         void BuildAvatar()
         {
             if (rig != null && rig.root) Destroy(rig.root.gameObject);
+            if (model) Destroy(model.gameObject);
+            rig = null; model = null;
+            if (ZombieModel.Available && Boss == null)
+            {
+                float ms = 0.94f + 0.12f * (float)new System.Random(look.Value ^ 0x5a5a).NextDouble();
+                if (IsStrong) ms *= 1.12f;
+                model = ZombieModel.Create(transform, look.Value, ms);
+                return;
+            }
             var r = new System.Random(look.Value);
             bool female = r.NextDouble() < 0.4;
             var st = CharacterBuilder.RandomStyle(r, female);
@@ -506,7 +543,7 @@ namespace MarmaraForum
 
         void LateUpdate()
         {
-            if (rig == null) return;
+            if (rig == null && model == null) return;
             if (SfxBank.Groans != null) Voice();
             // uzaktaki (40 m+) zombinin kol/bacak hareketini 3 karede bir guncelle: ekranda fark edilmez, islemciyi rahatlatir
             animAcc += Time.deltaTime;
@@ -519,6 +556,13 @@ namespace MarmaraForum
 
             var st = Current;
             hurtT += dt;
+            if (model)
+            {
+                if (st == State.Dead && lastState != State.Dead && !dismembered) Dismember();
+                model.Tick(speed, st == State.Attack, st == State.Dead, dt);
+                lastState = st;
+                return;
+            }
             if (st == State.Dead)
             {
                 // yere yigilma: geriye dogru devrilir, kollar yana duser
