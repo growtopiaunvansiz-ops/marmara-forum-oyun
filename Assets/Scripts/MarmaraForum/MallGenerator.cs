@@ -2161,13 +2161,31 @@ namespace MarmaraForum
         {
             if (!Resources.Load<GameObject>("Trucks/truck")) return;
             const float Pair = RouteTruck.Len + 6.5f;   // konvoydaki iki tirin arasi (merkezden merkeze)
+            // Cirpici Kosuyolu Sk. (Fikret Yuzatli'nin batisinda, x boyunca): bati ucu iki hattin da baslangic/bitis yeri
+            float ex = CrossPt(ZCirpici, 7f).x + 0.5f, xw = ex - 248f;
+            // 1) bati uctan doguya (sag serit), Fikret Yuzatli'ya saga donup 93T'nin yoluna katilir
+            var ra = new List<Vector2>();
+            float ze = ZCirpici - 2f;
+            for (float x = xw; x < ex - 16f; x += 6f) ra.Add(new Vector2(x, ze));
+            {
+                var q1 = new Vector2(ex - 16f, ze);
+                var qc = new Vector2(CrossPt(ze, 4.5f).x, ze);
+                var q2 = CrossPt(ZCirpici - 16f, 4.5f);
+                for (float k = 0f; k <= 1.001f; k += 0.1f) ra.Add((1 - k) * (1 - k) * q1 + 2 * k * (1 - k) * qc + k * k * q2);
+            }
+            var join = ra[ra.Count - 1];
+            float sJoin = line1.Nearest(new Vector3(join.x, 0, join.y)) + 6f;
+            float sFrom = new BusLine(ra).Length + 6f;
+            for (float s = sJoin; s < line1.Length; s += 4f) { var v = line1.Sample(s); ra.Add(new Vector2(v.x, v.z)); }
+            var v1 = line1.Sample(line1.Length); ra.Add(new Vector2(v1.x, v1.z));
+            var lineA = new BusLine(ra);
             for (int k = 0; k < 4; k++)
             {
-                float s = line1.Length * (k + 0.15f) / 4f;   // otobusler s = 0 ve yarim hatta: aralarina
+                float s = lineA.Length * (k + 0.3f) / 4f;
                 foreach (float o in new[] { 0f, -Pair })
                 {
-                    var t = RouteTruck.Spawn(dyn, line1, Mathf.Repeat(s + o, line1.Length), AV3 + 2.5f);
-                    if (t) fleet.trucks.Add(t);
+                    var t = RouteTruck.Spawn(dyn, lineA, Mathf.Repeat(s + o, lineA.Length), AV3 + 2.5f);
+                    if (t) { t.shared = line1; t.sharedFrom = sFrom; t.sharedBusS = sJoin; fleet.trucks.Add(t); }
                 }
             }
 
@@ -2180,15 +2198,15 @@ namespace MarmaraForum
             for (float a = 270f; a >= 180f - 0.01f; a -= 4f) { float ar = a * Mathf.Deg2Rad; pts.Add(c + r * new Vector2(Mathf.Cos(ar), Mathf.Sin(ar))); }
             // Fikret Yuzatli'nin kuzeye cikan (dogu) yarisi
             float offF = XM - (XC1 - 3.2f);
-            for (float z = c.y + 6f; z < ZN - 16f; z += 6f) pts.Add(CrossPt(z, offF));
-            // saga donus: Gunes Cd.'nin dogu yonlu seridi
-            float zg = ZN + 2.2f;
-            var p1 = CrossPt(ZN - 16f, offF);
+            for (float z = c.y + 6f; z < ZCirpici - 18f; z += 6f) pts.Add(CrossPt(z, offF));
+            // sola donus: Cirpici Kosuyolu Sk.'nin bati yonlu seridi, bati ucunda biter
+            float zg = ZCirpici + 2f;
+            var p1 = CrossPt(ZCirpici - 18f, offF);
             var corner = new Vector2(CrossPt(zg, offF).x, zg);
-            var p2 = new Vector2(corner.x + 14f, zg);
+            var p2 = new Vector2(ex - 16f, zg);
             for (float k = 0f; k <= 1.001f; k += 0.1f) pts.Add((1 - k) * (1 - k) * p1 + 2 * k * (1 - k) * corner + k * k * p2);
-            for (float x = p2.x + 6f; x < cx + 258f; x += 6f) pts.Add(new Vector2(x, zg));
-            pts.Add(new Vector2(cx + 258f, zg));
+            for (float x = p2.x - 6f; x > xw; x -= 6f) pts.Add(new Vector2(x, zg));
+            pts.Add(new Vector2(xw, zg));
             var line2 = new BusLine(pts);
             for (int k = 0; k < 3; k++)
             {

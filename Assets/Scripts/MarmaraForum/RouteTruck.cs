@@ -14,7 +14,14 @@ namespace MarmaraForum
     {
         public static readonly List<RouteTruck> Trucks = new List<RouteTruck>();
         static GameObject model;
+        static Material tyreM, rimM, hubM;
+        Transform[] tyres;
+        Vector3 lastP; bool hasLast; float roll;
         public BusLine line;
+        /// <summary>Cizginin sharedFrom'dan sonrasi 93T hattinin (shared) sharedBusS'den sonrasiyla ayni: otobuslerle sira tutulur.</summary>
+        public BusLine shared; public float sharedFrom, sharedBusS;
+        /// <summary>93T hattinda (varsa) bu tirin yeri; yoksa -1.</summary>
+        public float BusS => shared != null && s >= sharedFrom ? sharedBusS + (s - sharedFrom) : -1f;
         public float s, s0;
         /// <summary>Bu z'nin altinda -x yonunde giderken caddedeki trafik isiklarina uyar.</summary>
         public float avenueZ;
@@ -38,10 +45,46 @@ namespace MarmaraForum
             var lod = go.AddComponent<LODGroup>();
             lod.SetLODs(new[] { new LOD(0.18f, R("LOD0")), new LOD(0.012f, R("LOD1")) });
             lod.RecalculateBounds();
+            // tekerlekler: modeldekiler cikarildi (sadelestirmede bozuluyordu), yerine donen tekerlek kurulur.
+            // Dugum adi "TruckWheel_<S|D>_<yaricap>_<genislik>" (tek / cift lastik).
+            if (!tyreM) { tyreM = B.Lit(new Color(0.07f, 0.07f, 0.075f), 0.15f); rimM = B.Lit(new Color(0.72f, 0.73f, 0.75f), 0.6f, 0.7f); hubM = B.Lit(new Color(0.25f, 0.25f, 0.27f), 0.4f, 0.5f); }
+            var spins = new List<Transform>();
+            foreach (var wn in m.GetComponentsInChildren<Transform>(true))
+            {
+                if (!wn.name.StartsWith("TruckWheel_")) continue;
+                var parts = wn.name.Split('_');
+                float r = float.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture), w = float.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture);
+                bool dual = parts[1] == "D";
+                float outSide = Mathf.Sign(wn.localPosition.x == 0f ? 1f : wn.localPosition.x);
+                var spin = new GameObject("TruckWheelSpin").transform;
+                spin.SetParent(wn, false);
+                var ax = Quaternion.Euler(0, 0, 90f);
+                if (dual)
+                {
+                    foreach (float k in new[] { -0.26f, 0.26f })
+                        B.Cyl(spin, new Vector3(k * w, 0, 0), r, w * 0.46f, tyreM, false, ax, "Tyre");
+                }
+                else B.Cyl(spin, Vector3.zero, r, w, tyreM, false, ax, "Tyre");
+                B.Cyl(spin, new Vector3(outSide * w * 0.5f, 0, 0), r * 0.62f, 0.03f, rimM, false, ax, "Rim", false);
+                B.Cyl(spin, new Vector3(outSide * (w * 0.5f + 0.03f), 0, 0), r * 0.22f, 0.06f, hubM, false, ax, "Hub", false);
+                for (int i = 0; i < 4; i++)   // jant delikleri: donusu gosterir
+                {
+                    float a = i * Mathf.PI / 2f;
+                    B.Cyl(spin, new Vector3(outSide * (w * 0.5f + 0.02f), Mathf.Sin(a) * r * 0.4f, Mathf.Cos(a) * r * 0.4f), r * 0.09f, 0.04f, hubM, false, ax, "RimHole", false);
+                }
+                spins.Add(spin);
+            }
+            {
+                var near = new List<Renderer>(R("LOD0")); var far = new List<Renderer>(R("LOD1"));
+                foreach (var sp in spins) near.AddRange(sp.GetComponentsInChildren<Renderer>());
+                lod.SetLODs(new[] { new LOD(0.18f, near.ToArray()), new LOD(0.012f, far.ToArray()) });
+                lod.RecalculateBounds();
+            }
             var box = go.AddComponent<BoxCollider>();
             box.center = new Vector3(0, 2.2f, 0); box.size = new Vector3(2.6f, 4.3f, Len);
             go.AddComponent<Rigidbody>().isKinematic = true;   // oyuncu ve araba carpar
             var t = go.AddComponent<RouteTruck>();
+            t.tyres = spins.ToArray();
             t.line = line; t.s0 = t.s = s; t.avenueZ = avenueZ; t.maxSpeed = 9f;
             t.ResetState();
             return t;
@@ -94,10 +137,11 @@ namespace MarmaraForum
                 float gap = o.s - s;
                 if (gap > 0f && gap < 55f) target = Mathf.Min(target, Mathf.Max(0f, (gap - Len - 5f) * 0.6f));
             }
+            float bs = shared != null ? sharedBusS + (s - sharedFrom) : -1f;   // katilmadan once de (eksi) bakar: kavsakta otobusun arkasina girer
             foreach (var b in buses)
             {
-                if (b.line != line) continue;
-                float gap = b.s - s;
+                if (shared == null || b.line != shared || s < sharedFrom - 40f) continue;
+                float gap = b.s - bs;
                 if (gap > 0f && gap < 50f) target = Mathf.Min(target, Mathf.Max(0f, (gap - halfLen - 6f - 4f) * 0.6f));
             }
 
@@ -117,6 +161,15 @@ namespace MarmaraForum
             var d = front - back; if (d.sqrMagnitude > 1e-3f) hd = d.normalized;
             var p = line.Sample(sr) + Vector3.up * 0.04f;
             transform.SetPositionAndRotation(p, Quaternion.Euler(0, Mathf.Atan2(hd.x, hd.z) * Mathf.Rad2Deg, 0));
+            // tekerlekleri gidilen yol kadar dondur (yaricap ~0.55 m)
+            float moved = hasLast ? Vector3.Distance(lastP, p) : 0f;
+            lastP = p; hasLast = true;
+            if (moved < 5f && tyres != null && tyres.Length > 0)
+            {
+                roll = Mathf.Repeat(roll + moved / 0.55f * Mathf.Rad2Deg, 360f);
+                var q = Quaternion.Euler(roll, 0, 0);
+                foreach (var w in tyres) if (w) w.localRotation = q;
+            }
         }
     }
 }
