@@ -279,8 +279,12 @@ namespace MarmaraForum
             // uydu goruntusu: otopark sadece girisin onunde (~100 m); disinda kaldirim + agacli toprak serit
             // Street View: otopark duvar boyunca uzun (~190 m) ama sig: kaldirimdan duvara ~10 m, arabalar burnu duvara tek sira.
             // Asagidaki duvar ve arkasi once x=21'den kurulur, sonra hepsi GateShift kadar yola yaklastirilir.
-            B.Box(g, new Vector3(5.4f, 0.03f, 35f), new Vector3(10.2f, 0.06f, 190f), mAsphalt, true, null, "GateParking", false);
-            for (float z = -58f; z < 128f; z += 2.7f)
+            // otopark yalniz giris ve idare binasinin onunde; ahir bloklarinin onunde toprak serit + agac
+            B.Box(g, new Vector3(5.4f, 0.03f, -23f), new Vector3(10.2f, 0.06f, 74f), mAsphalt, true, null, "GateParking", false);
+            B.Box(g, new Vector3(5.4f, 0.05f, 72f), new Vector3(10.2f, 0.1f, 116f), dirtG, true, null, "GateVerge", false);
+            for (float z = 22f; z < 128f; z += 11f)
+                if (H(z * 0.9f) < 0.7f) LTree(new Vector3(4f + 3f * H(z), 0.1f, z), 0.9f + 0.3f * H(z * 1.9f));
+            for (float z = -58f; z < 14f; z += 2.7f)
             {
                 if (Mathf.Abs(z) < 7f) continue;   // girisin onu bos
                 B.Box(g, new Vector3(6.6f, 0.065f, z), new Vector3(5.2f, 0.01f, 0.12f), mWhite, false, null, "ParkLine", false);
@@ -380,7 +384,7 @@ namespace MarmaraForum
             // park etmis arabalar (burunlari duvara)
             float H(float x) { float v = Mathf.Sin(x * 12.9898f) * 43758.5453f; return v - Mathf.Floor(v); }
             float carYaw = rot.eulerAngles.y + 90f;
-            for (float z = -56.6f; z < 126f; z += 2.7f)
+            for (float z = -56.6f; z < 12f; z += 2.7f)
             {
                 if (Mathf.Abs(z) < 8f || H(z) < 0.25f) continue;
                 var wp = g.TransformPoint(new Vector3(8.2f, 0.06f, z + 1.35f));
