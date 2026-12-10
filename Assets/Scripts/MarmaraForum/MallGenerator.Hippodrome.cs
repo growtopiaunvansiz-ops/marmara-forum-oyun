@@ -247,10 +247,40 @@ namespace MarmaraForum
             var red = B.Lit(new Color(0.85f, 0.08f, 0.1f), 0.4f);
             var white = B.Lit(new Color(0.96f, 0.96f, 0.95f), 0.4f);
             var pole = B.Lit(new Color(0.75f, 0.76f, 0.78f), 0.6f, 0.6f);
+            var dirtG = B.Lit(new Color(0.62f, 0.55f, 0.43f), 0.05f);
+            var tileRoof = B.Lit(new Color(0.66f, 0.33f, 0.22f), 0.2f);
+            var wallB = B.Lit(new Color(0.86f, 0.8f, 0.7f), 0.15f);
+            var trunkM = B.Lit(new Color(0.33f, 0.24f, 0.16f), 0.1f);
+            var leafM = B.Lit(new Color(0.24f, 0.42f, 0.17f), 0.05f);
+            void LTree(Vector3 p, float s)
+            {
+                B.Cyl(g, p + Vector3.up * 1.5f * s, 0.18f * s, 3f * s, trunkM, true, null, "GateTreeTrunk");
+                B.Sphere(g, p + Vector3.up * 3.9f * s, new Vector3(4.2f, 3.4f, 4.2f) * s, leafM, false, "GateTreeLeaves");
+                B.Sphere(g, p + new Vector3(0.8f, 4.9f, -0.5f) * s, new Vector3(2.8f, 2.4f, 2.8f) * s, leafM, false, "GateTreeLeaves");
+            }
+            // kirma catili kiremit bina (yerel eksenlerde): govde + iki egik yuz + iki uc ucgen yuz (yaklasik kirma)
+            void TiledBlock(Vector3 c, float lx, float lz, float h, bool longX)
+            {
+                B.Box(g, c + Vector3.up * h / 2, new Vector3(lx, h, lz), wallB, true, null, "CompoundBlock");
+                float span = longX ? lz : lx, len = longX ? lx : lz, rh = span * 0.32f;
+                float ang = Mathf.Atan2(rh, span / 2) * Mathf.Rad2Deg, slope = Mathf.Sqrt(rh * rh + span * span / 4f);
+                foreach (float sd in new[] { -1f, 1f })
+                {
+                    if (longX) B.Box(g, c + new Vector3(0, h + rh / 2, sd * span / 4), new Vector3(len - span * 0.5f, 0.2f, slope + 0.5f), tileRoof, false, Quaternion.Euler(sd * ang, 0, 0), "CompoundRoof", false);
+                    else B.Box(g, c + new Vector3(sd * span / 4, h + rh / 2, 0), new Vector3(slope + 0.5f, 0.2f, len - span * 0.5f), tileRoof, false, Quaternion.Euler(0, 0, -sd * ang), "CompoundRoof", false);
+                    // uclardaki kirma yuzler
+                    float ea = Mathf.Atan2(rh, span / 2) * Mathf.Rad2Deg;
+                    if (longX) B.Box(g, c + new Vector3(sd * (len / 2 - span / 4), h + rh / 2, 0), new Vector3(slope + 0.3f, 0.2f, span * 0.7f), tileRoof, false, Quaternion.Euler(0, 0, -sd * ea), "CompoundRoofEnd", false);
+                    else B.Box(g, c + new Vector3(0, h + rh / 2, sd * (len / 2 - span / 4)), new Vector3(span * 0.7f, 0.2f, slope + 0.3f), tileRoof, false, Quaternion.Euler(sd * ea, 0, 0), "CompoundRoofEnd", false);
+                }
+            }
 
             // otopark: kaldirimdan duvara kadar asfalt, beyaz park cizgileri
-            B.Box(g, new Vector3(10.4f, 0.03f, 35f), new Vector3(20.2f, 0.06f, 190f), mAsphalt, true, null, "GateParking", false);
-            for (float z = -58f; z < 128f; z += 2.7f)
+            // uydu goruntusu: otopark sadece girisin onunde (~100 m); disinda kaldirim + agacli toprak serit
+            B.Box(g, new Vector3(10.4f, 0.03f, 10f), new Vector3(20.2f, 0.06f, 100f), mAsphalt, true, null, "GateParking", false);
+            foreach (var (z0, z1) in new[] { (-60f, -40f), (60f, 130f) })
+                B.Box(g, new Vector3(10.4f, 0.04f, (z0 + z1) / 2), new Vector3(20.2f, 0.08f, z1 - z0), dirtG, true, null, "GateVerge", false);
+            for (float z = -38f; z < 58f; z += 2.7f)
             {
                 if (Mathf.Abs(z) < 7f) continue;   // girisin onu bos
                 B.Box(g, new Vector3(16.5f, 0.065f, z), new Vector3(7f, 0.01f, 0.12f), mWhite, false, null, "ParkLine", false);
@@ -311,12 +341,44 @@ namespace MarmaraForum
                 B.Box(g, lp + new Vector3(-1.2f, 8.9f, 0), new Vector3(2.4f, 0.12f, 0.12f), pole, false, null, "LampArm", false);
                 B.Box(g, lp + new Vector3(-2.3f, 8.8f, 0), new Vector3(0.7f, 0.2f, 0.35f), B.Unlit(new Color(1f, 0.96f, 0.85f)), false, null, "LampHead", false);
             }
+            // ---- duvarin arkasi (uydu): bos cimen yerine toprak avlu, yola dik dizilmis kirma catili ahir bloklari,
+            // girisin solunda L bicimli idare binasi, avluda ve duvar boyunca agaclar. Bloklar asil ahirlara kadar uzanir.
+            float StableX(float z) => g.InverseTransformPoint(new Vector3(XC1 + 90f, 0, g.TransformPoint(new Vector3(40f, 0, z)).z)).x - 3f;
+            {
+                float xe = Mathf.Max(StableX(-60f), StableX(130f));
+                B.Box(g, new Vector3((21.2f + xe) / 2, 0.035f, 35f), new Vector3(xe - 21.2f, 0.07f, 190f), dirtG, false, null, "CompoundGround", false);
+            }
+            // L kanadi (idare binasinin yol tarafina uzanan kolu)
+            TiledBlock(new Vector3(27f, 0, -38f), 10f, 9f, 6.5f, true);
+            // ahir bloklari: uzun ekseni yoldan iceri (yerel +x), aralarda 6 m'lik avlu
+            for (float z = 18f; z < 128f; z += 15f)
+            {
+                float xe = StableX(z);
+                float x0 = z < 26f ? 34f : 25f, len = Mathf.Min(40f, xe - x0);
+                if (len < 10f) continue;
+                TiledBlock(new Vector3(x0 + len / 2, 0, z), len, 9f, 4.2f, true);
+                if (H(z * 0.31f) < 0.6f) LTree(new Vector3(x0 + len * H(z), 0, z + 7.5f), 0.9f + 0.3f * H(z * 1.7f));
+            }
+            for (float z = -60f; z < -44f; z += 15f)
+            {
+                float xe = StableX(z), len = Mathf.Min(34f, xe - 25f);
+                if (len >= 10f) TiledBlock(new Vector3(25f + len / 2, 0, z), len, 9f, 4.2f, true);
+            }
+            // agaclar: duvar boyunca ve kaldirimin kenarinda
+            for (float z = -58f; z < 130f; z += 9f)
+            {
+                if (Mathf.Abs(z) < 14f) continue;
+                if (H(z * 0.7f) < 0.55f) LTree(new Vector3(23.5f, 0, z + 2f * H(z)), 0.8f + 0.4f * H(z * 2.1f));
+                if ((z < -40f || z > 60f) && H(z * 1.3f) < 0.5f) LTree(new Vector3(4f, 0.08f, z), 1f);
+            }
+            LTree(new Vector3(34f, 0, 2f), 1.3f); LTree(new Vector3(40f, 0, 12f), 1.1f);
+
             // park etmis arabalar (burunlari duvara)
             float H(float x) { float v = Mathf.Sin(x * 12.9898f) * 43758.5453f; return v - Mathf.Floor(v); }
             float carYaw = rot.eulerAngles.y + 90f;
-            for (float z = -56.6f; z < 126f; z += 2.7f)
+            for (float z = -36.6f; z < 56f; z += 2.7f)
             {
-                if (Mathf.Abs(z) < 8f || H(z) < 0.45f) continue;
+                if (Mathf.Abs(z) < 8f || H(z) < 0.3f) continue;
                 var wp = g.TransformPoint(new Vector3(16.5f, 0.06f, z + 1.35f));
                 Hatchback(dyn, wp, carYaw, new Color(0.93f, 0.94f, 0.95f));
             }
