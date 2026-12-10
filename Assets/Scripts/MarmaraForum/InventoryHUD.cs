@@ -226,7 +226,7 @@ namespace MarmaraForum
                 build.text = "";
                 var rp = PlayerController.Instance;
                 prompt.text = dead || np.DrivingCar ? ""
-                    : rp && rp.RiddenHorse ? "<color=#AAAAAA>W: ilerle  •  Shift: dörtnala  •  A/D: dön  •  E: in</color>"
+                    : rp && rp.RiddenHorse ? "<color=#AAAAAA>W: ilerle  •  Shift: dörtnala  •  A/D: dön  •  V: kamera  •  E: in</color>"
                     : np.LookHorse ? "<color=#FFB040>[E]</color> Ata bin"
                     : np.FuelCar ? (np.FuelCar.Fuel >= 1f ? "<color=#AAAAAA>Depo dolu</color>" : $"<color=#FFB040>[E basılı tut]</color> Benzin doldur   {FuelGauge(np.FuelCar.Fuel)}")
                     : t ? $"<color=#FFB040>[E]</color> {t.Label} al"

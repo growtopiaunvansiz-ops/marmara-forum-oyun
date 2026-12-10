@@ -11,6 +11,10 @@ namespace MarmaraForum
     public partial class PlayerController
     {
         public Horse RiddenHorse { get; private set; }
+        /// <summary>Son inis zamani (ayni E ile hemen tekrar binmeyelim).</summary>
+        public float LastHorseExit { get; private set; } = -10f;
+        /// <summary>Atta birinci sahis (binicinin gozunden) kamera: V ile degisir.</summary>
+        public bool HorseFirstPerson { get; private set; }
         float horseSpeed, horseCamYaw, horseLookIdle;
         Vector3 horseCamPos;
 
@@ -36,6 +40,8 @@ namespace MarmaraForum
             RiddenHorse = null;
             h.RiddenLocally = false;
             h.Speed = 0f;
+            h.SetHome(h.transform.position);
+            LastHorseExit = Time.time;
             var ht = h.transform;
             Vector3[] spots = { ht.position - ht.right * 1.3f, ht.position + ht.right * 1.3f, ht.position - ht.forward * 2.2f };
             Vector3 spot = spots[0];
@@ -66,7 +72,7 @@ namespace MarmaraForum
                 if (d.sqrMagnitude > 0.01f) horseLookIdle = 0f;
             }
             horseLookIdle += dt;
-            if (horseLookIdle > 1.5f) horseCamYaw = Mathf.MoveTowardsAngle(horseCamYaw, 0f, dt * 90f);
+            if (horseLookIdle > 1.5f && !HorseFirstPerson) horseCamYaw = Mathf.MoveTowardsAngle(horseCamYaw, 0f, dt * 90f);
             horseCamYaw = Mathf.DeltaAngle(0f, horseCamYaw);
 
             // ---- girdi
@@ -78,6 +84,7 @@ namespace MarmaraForum
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) steer += 1f;
                 if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) steer -= 1f;
                 gallop = kb.leftShiftKey.isPressed;
+                if (kb.vKey.wasPressedThisFrame) { HorseFirstPerson = !HorseFirstPerson; horseCamYaw = 0f; }
                 if (kb.eKey.wasPressedThisFrame)
                 {
                     if (Mathf.Abs(horseSpeed) < 3f) { DismountHorse(); return; }
@@ -124,6 +131,15 @@ namespace MarmaraForum
             transform.SetPositionAndRotation(pos + Vector3.up * Horse.SeatUp - rot * Vector3.forward * Horse.SeatBack, rot);
             yaw = newYaw;
 
+            if (HorseFirstPerson)
+            {
+                // binicinin gozunden: atin basinin ustunden ileri bakar, fare ile etrafa
+                cam.position = transform.position + Vector3.up * 1.62f + rot * Vector3.forward * 0.15f;
+                cam.rotation = Quaternion.Euler(pitch * 0.6f, newYaw + horseCamYaw, 0);
+                horseCamPos = cam.position;
+                LookingBack = false;
+                return;
+            }
             // ---- kamera: arkadan, biraz yukaridan
             var look = Quaternion.Euler(Mathf.Clamp(pitch, -10f, 50f) * 0.6f + 8f, newYaw + horseCamYaw, 0);
             Vector3 tgt = pos + Vector3.up * 2.3f;

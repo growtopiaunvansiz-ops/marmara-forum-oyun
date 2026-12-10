@@ -556,7 +556,7 @@ namespace MarmaraForum
             }
             if (driving) return;
             bool riding = remote ? remote.RidingHorse >= 0 : pc.RiddenHorse;
-            bool show = remote || pc.ThirdPerson || pc.LookingBack || PlayerController.InMenu || riding;
+            bool show = remote || pc.ThirdPerson || pc.LookingBack || PlayerController.InMenu || (riding && (remote || !pc.HorseFirstPerson));
             if (show != lastThird || rendsDirty)
             {
                 lastThird = show; rendsDirty = false;

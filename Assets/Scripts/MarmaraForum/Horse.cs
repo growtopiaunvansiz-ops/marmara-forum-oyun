@@ -26,7 +26,12 @@ namespace MarmaraForum
 
         Animation anim;
         AnimationState walk;
-        Vector3 lastPos;
+        Vector3 lastPos, home, wanderTo;
+        float wanderWait, wanderSpeed;
+        bool wandering;
+
+        /// <summary>Kendi kendine gezindigi yerin merkezi (binilip inilince oraya tasinir).</summary>
+        public void SetHome(Vector3 p) { home = p; wandering = false; wanderWait = Random.Range(2f, 5f); }
 
         /// <summary>Bir at olusturur (model yoksa null).</summary>
         public static Horse Spawn(Transform parent, Vector3 pos, float yaw)
@@ -63,6 +68,34 @@ namespace MarmaraForum
                 }
             }
             lastPos = transform.position;
+            SetHome(transform.position);
+        }
+
+        /// <summary>Kimse binmiyorken: biraz durur (otlar), sonra evinin cevresinde rastgele bir yere yavasca yurur.</summary>
+        void Wander(float dt)
+        {
+            if (!wandering)
+            {
+                wanderWait -= dt;
+                if (wanderWait > 0f) return;
+                var r = Random.insideUnitCircle * 11f;
+                wanderTo = home + new Vector3(r.x, 0, r.y);
+                wanderSpeed = Random.value < 0.2f ? 3.2f : 1.4f;   // ara sira tiris
+                wandering = true;
+                return;
+            }
+            var p = transform.position;
+            var to = wanderTo - p; to.y = 0f;
+            if (to.magnitude < 0.8f) { wandering = false; wanderWait = Random.Range(3f, 9f); return; }
+            var want = Quaternion.LookRotation(to);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, want, 70f * dt);
+            if (Quaternion.Angle(transform.rotation, want) > 50f) return;   // once don
+            var fwd = transform.forward;
+            if (Physics.SphereCast(p + Vector3.up * 1.1f + fwd * 0.9f, 0.4f, fwd, out var hit, 1.2f, ~0, QueryTriggerInteraction.Ignore) && !hit.collider.transform.IsChildOf(transform) && hit.normal.y < 0.6f)
+            { wandering = false; wanderWait = Random.Range(1f, 3f); return; }   // onu kapali: baska yere
+            p += fwd * wanderSpeed * dt;
+            if (Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var g, 3f, ~0, QueryTriggerInteraction.Ignore) && !g.collider.transform.IsChildOf(transform)) p.y = g.point.y;
+            transform.position = p;
         }
 
         /// <summary>Baska bir oyuncu bu ata binmis mi?</summary>
@@ -93,7 +126,9 @@ namespace MarmaraForum
                     var want = rt.position - Vector3.up * SeatUp + rot * Vector3.forward * SeatBack;
                     transform.SetPositionAndRotation(Vector3.Lerp(transform.position, want, 1f - Mathf.Exp(-15f * dt)),
                                                      Quaternion.Slerp(transform.rotation, rot, 1f - Mathf.Exp(-12f * dt)));
+                    home = transform.position;
                 }
+                else Wander(dt);
                 var v = (transform.position - lastPos) / dt;
                 Speed = Mathf.Lerp(Speed, new Vector2(v.x, v.z).magnitude, 1f - Mathf.Exp(-6f * dt));
             }

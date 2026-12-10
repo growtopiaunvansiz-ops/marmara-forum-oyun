@@ -19,7 +19,7 @@ namespace MarmaraForum
         void FindLookHorse(PlayerController pc)
         {
             LookHorse = null;
-            if (pc.DrivenCar || pc.RiddenHorse || PlayerController.UIOpen) return;
+            if (pc.DrivenCar || pc.RiddenHorse || PlayerController.UIOpen || Time.time - pc.LastHorseExit < 0.6f) return;   // indigimiz E ile hemen tekrar binmeyelim
             var p = pc.transform.position;
             float best = 2.6f * 2.6f;
             foreach (var h in Horse.All)
