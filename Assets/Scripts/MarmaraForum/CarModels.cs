@@ -12,7 +12,7 @@ namespace MarmaraForum
     /// </summary>
     public static class CarModels
     {
-        static readonly string[] Names = { "i20_baked", "i20asta_baked", "w124_baked" };
+        static readonly string[] Names = { "i20_baked", "i20asta_baked", "w124_baked", "cls63_baked", "m5cs_baked" };
         static GameObject[] models;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -20,7 +20,7 @@ namespace MarmaraForum
 
         /// <summary>Arabaya gercek i20 modellerinden birini ekler (konumuna gore secilir, her istemcide ayni);
         /// basit kutu govde uzak gorunum olur. Model yoksa false.</summary>
-        public static bool AttachI20(Transform car)
+        public static bool AttachI20(Transform car, int index = -1)
         {
             if (models == null)
             {
@@ -30,7 +30,7 @@ namespace MarmaraForum
             }
             if (models.Length == 0) return false;
             var p = car.position;
-            int pick = (int)Mathf.Abs(Mathf.Floor(p.x * 3.1f) + Mathf.Floor(p.z * 1.7f)) % models.Length;
+            int pick = index >= 0 ? index % models.Length : (int)Mathf.Abs(Mathf.Floor(p.x * 3.1f) + Mathf.Floor(p.z * 1.7f)) % models.Length;
             var i20 = models[pick];
             var simple = car.GetComponentsInChildren<Renderer>();
             var model = Object.Instantiate(i20, car, false).transform;

@@ -703,6 +703,14 @@ namespace MarmaraForum
         [System.NonSerialized] public bool Stolen;
         /// <summary>Toplam hasar (CarDamage). 1.5 ustu: motordan duman. Kaput/bagaj kapagi bir kere kopar.</summary>
         [System.NonSerialized] public float Damage;
+        /// <summary>Benzin (0..1). Ilk bakista arabanin numarasina gore %15-%75 arasi (her bilgisayarda ayni).
+        /// Surerken azalir, bitince araba gitmez; petrol istasyonunda pompanin yaninda E basili tutarak doldurulur.</summary>
+        [System.NonSerialized] float fuel = -1f;
+        public float Fuel
+        {
+            get { if (fuel < 0f) fuel = 0.15f + 0.6f * Mathf.Repeat(Mathf.Max(0, Index) * 0.618034f, 1f); return fuel; }
+            set => fuel = Mathf.Clamp01(value);
+        }
         [System.NonSerialized] public bool HoodGone, TrunkGone;
         GameObject driver;
         public int DriverSeed => 4099 + Mathf.RoundToInt(x0 * 10f) * 31 + Mathf.RoundToInt(transform.position.z * 10f);

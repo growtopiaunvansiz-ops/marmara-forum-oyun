@@ -15,6 +15,14 @@
   (https://sketchfab.com/3d-models/mercedes-benz-e-class-w124-unfinished-4b468dbe4b6d4ca994bc7066b90781e2) — Sketchfab,
   lisans: Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
   Değişiklik: parçalar birleştirildi, tekerlekler ayrıldı, ölçeklendi.
+- **Araba:** "2013 Mercedes-Benz CLS 63 AMG Tuned (W218)" by **DisneyCars** (https://sketchfab.com/supercarmodels)
+  (https://sketchfab.com/3d-models/2013-mercedes-benz-cls-63-amg-tuned-w218-4ed156b0405e4e529d193ab1ccc11da9) — Sketchfab,
+  lisans: Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
+  Değişiklik: gövde antrasit gri metalik boyandı, parçalar birleştirildi, tekerlekler ayrıldı, ölçeklendi.
+- **Araba:** "2022 BMW M5 CS" by **Ddiaz Design** (https://sketchfab.com/ddiaz-design)
+  (https://sketchfab.com/3d-models/2022-bmw-m5-cs-dc34c3fd9056460da48317ce0ff6b998) — Sketchfab,
+  lisans: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/).
+  Değişiklik: parçalar birleştirildi, tekerlekler ayrıldı, ölçeklendi.
 - **Otobüs (93T):** "bus" by **mamont nikita** (https://sketchfab.com/mamontnikita62)
   (https://sketchfab.com/3d-models/bus-c1371690104c47649df34180c0b5f7c1) — Sketchfab, lisans: Creative Commons
   Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).

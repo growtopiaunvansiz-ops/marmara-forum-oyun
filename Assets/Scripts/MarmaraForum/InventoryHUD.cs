@@ -212,7 +212,9 @@ namespace MarmaraForum
             else
             {
                 build.text = "";
-                prompt.text = dead ? "" : t ? $"<color=#FFB040>[E]</color> {t.Label} al"
+                prompt.text = dead ? "" : np.DrivingCar ? FuelGauge(np.DrivingCar.Fuel)
+                    : np.FuelCar ? (np.FuelCar.Fuel >= 1f ? "<color=#AAAAAA>Depo dolu</color>" : $"<color=#FFB040>[E basılı tut]</color> Benzin doldur   {FuelGauge(np.FuelCar.Fuel)}")
+                    : t ? $"<color=#FFB040>[E]</color> {t.Label} al"
                     : ls && ls.IsDoor ? $"<color=#FFB040>[E]</color> Kapıyı {(ls.IsOpen ? "kapat" : "aç")}"
                     : ls && ls.Kind == PieceId.Bed ? BedPrompt(np, ls)
                     : ls && ls.Kind == PieceId.Campfire && Outbreak.Enabled ? "<color=#AAAAAA>Kamp ateşi: yanında dur = dinlen, TAB = yemek pişir</color>"
@@ -220,6 +222,14 @@ namespace MarmaraForum
                     : np.LookCar ? "<color=#FFB040>[E]</color> Arabayı çal (şoförü indir)" : "";
             }
             toast.text = Time.time - np.ToastTime < 2f ? np.Toast : "";
+        }
+
+        /// <summary>Benzin gostergesi: 10 cubuk + yuzde; azken kirmizi.</summary>
+        static string FuelGauge(float f)
+        {
+            int n = Mathf.CeilToInt(f * 10f - 0.001f);
+            string col = f <= 0.15f ? "#FF5040" : f <= 0.35f ? "#FFB040" : "#70E070";
+            return $"<color=#CCCCCC>Benzin</color> <color={col}>{new string('|', n * 2)}</color><color=#555555>{new string('|', (10 - n) * 2)}</color> <color={col}>%{Mathf.RoundToInt(f * 100f)}</color>";
         }
 
         static string BedPrompt(NetPlayer np, Structure bed)

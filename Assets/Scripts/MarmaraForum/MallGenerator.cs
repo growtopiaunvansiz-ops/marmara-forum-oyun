@@ -1279,15 +1279,30 @@ namespace MarmaraForum
                 bool taxi = Rnd() < 0.3f;
                 var col = taxi ? new Color(0.98f, 0.78f, 0.05f) : carColors[rng.Next(carColors.Length)];
                 var cpos = new Vector3(Rnd(-300f, 300f), 0.04f, lane);
-                // her dort arabadan biri beyaz hatchback (rastgele sayi cekmeden: dunyanin geri kalani degismesin)
-                var car = !taxi && i % 4 == 1 ? Hatchback(dyn, cpos, east ? 90f : -90f, new Color(0.93f, 0.94f, 0.95f))
-                                              : Car(dyn, cpos, east ? 90f : -90f, col, false);
+                // taksi olmayan her araba gercek modellerden biri (sirayla: i20, i20 Asta, W124, CLS 63, M5 CS)
+                var car = !taxi ? Hatchback(dyn, cpos, east ? 90f : -90f, new Color(0.93f, 0.94f, 0.95f))
+                                : Car(dyn, cpos, east ? 90f : -90f, col, false);
                 if (taxi) B.Box(car, new Vector3(0, 1.55f, -0.2f), new Vector3(0.6f, 0.2f, 0.25f), B.Unlit(new Color(1f, 0.85f, 0.2f)), false, null, "TaxiSign", false);
                 if (Outbreak.Enabled && !Outbreak.Traffic) continue;   // trafik kapaliysa: araba yolun ortasinda terk edilmis durur
                 var ac = car.gameObject.AddComponent<AvenueCar>();
                 ac.dir = east ? 1f : -1f; ac.maxSpeed = Rnd(10f, 15f); ac.crossingX = EX;
             }
+            // ek trafik: ayri tohumlu rastgele sayi (dunyanin geri kalaninin yeri degismesin), hepsi gercek model
+            var xr = new System.Random(9731);
+            for (int i = 0; i < 16; i++)
+            {
+                bool east = i % 2 == 1;
+                int li = xr.Next(3);
+                if (!east && (!Outbreak.Enabled || Outbreak.Traffic)) li %= 2;
+                float lane = east ? AV0 + 1.66f + 3.33f * li : AV2 + 1.66f + 3.33f * li;
+                var cpos = new Vector3(-300f + 37.5f * i + (float)xr.NextDouble() * 15f, 0.04f, lane);
+                var car = Hatchback(dyn, cpos, east ? 90f : -90f, new Color(0.93f, 0.94f, 0.95f));
+                if (Outbreak.Enabled && !Outbreak.Traffic) continue;
+                var ac = car.gameObject.AddComponent<AvenueCar>();
+                ac.dir = east ? 1f : -1f; ac.maxSpeed = 10f + 5f * (float)xr.NextDouble(); ac.crossingX = EX;
+            }
         }
+        int carModelIdx;
 
         /// <summary>
         /// Kucuk beyaz hatchback (5 kapi): egimli kaput ve on cam, kisa arka kapak, genis petek desenli siyah izgara,
@@ -1361,7 +1376,7 @@ namespace MarmaraForum
                 B.Box(g, new Vector3(0, y, z), new Vector3(0.52f, 0.12f, 0.02f), plate, false, null, "Plate", false);
                 B.Box(g, new Vector3(-0.235f, y, z + Mathf.Sign(z) * 0.006f), new Vector3(0.05f, 0.12f, 0.01f), euBlue, false, null, "PlateBlue", false);
             }
-            CarModels.AttachI20(g);   // gercek model varsa: yakinda o gorunur, bu kutu model uzak gorunum olur
+            CarModels.AttachI20(g, carModelIdx++);   // gercek model varsa: yakinda o gorunur, bu kutu model uzak gorunum olur
             return g;
         }
 
@@ -1987,13 +2002,15 @@ namespace MarmaraForum
                 var fc = new Vector3(fe - 55f, 0, AV3 + 345f);
                 B.Box(stat, fc + Vector3.up * 4.5f, new Vector3(100f, 9f, 32f), B.Lit(new Color(0.55f, 0.55f, 0.53f), 0.2f), true, null, "Factory");
                 B.Box(stat, fc + Vector3.up * 9.25f, new Vector3(101f, 0.5f, 33f), B.Lit(new Color(0.3f, 0.3f, 0.32f), 0.3f), false, null, "FactoryRoof");
-                float pe = CrossPt(AV3 + 415f, 7f + 7.4f + 8f).x;
-                var pc = new Vector3(pe - 45f, 0, AV3 + 415f);
+                // saha, Turan Gunes Cd.'deki akaryakit istasyonunun arkasinda kalir (eskiden caddeye bitisikti)
+                float pe = CrossPt(AV3 + 395f, 7f + 7.4f + 8f).x;
+                var pc = new Vector3(pe - 45f, 0, AV3 + 395f);
                 B.Box(stat, pc + Vector3.up * 0.02f, new Vector3(90f, 0.04f, 55f), B.Lit(new Color(0.25f, 0.55f, 0.25f), 0.1f), false, null, "Pitch", false);
                 foreach (var (o, sz) in new[] { (new Vector3(0, 0, 27f), new Vector3(90f, 0.01f, 0.2f)), (new Vector3(0, 0, -27f), new Vector3(90f, 0.01f, 0.2f)),
                                                (new Vector3(44.9f, 0, 0), new Vector3(0.2f, 0.01f, 55f)), (new Vector3(-44.9f, 0, 0), new Vector3(0.2f, 0.01f, 55f)),
                                                (Vector3.zero, new Vector3(0.2f, 0.01f, 55f)) })
                     B.Box(stat, pc + o + Vector3.up * 0.05f, sz, mWhite, false, null, "PitchLine", false);
+                GasStation(new Vector3(CrossPt(ZN - 26f, 7f + 7.4f + 6f).x, 0f, ZN - 4.4f), pe - 90f);
             }
             BuildFikretEnd();
             // sokak levhasi kavsakta

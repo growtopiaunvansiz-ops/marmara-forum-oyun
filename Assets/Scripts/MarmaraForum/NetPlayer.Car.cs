@@ -61,12 +61,17 @@ namespace MarmaraForum
 
         /// <summary>Yaninda durdugumuz, calinabilecek araba (E). Sahip her karede bulur.</summary>
         public AvenueCar LookCar { get; private set; }
+        /// <summary>Surdugumuz araba (gosterge icin).</summary>
+        public AvenueCar DrivingCar { get; private set; }
+        /// <summary>Pompanin yanindayken benzin doldurabilecegimiz araba (E basili tut).</summary>
+        public AvenueCar FuelCar { get; private set; }
+        float fuelSfxAt;
         float carRequestAt = -10f;
 
         /// <summary>(Sahip) Yanimizdaki arabayi bul: govdesine 1.6 m'den yakin, yavas giden, kimsenin surmedigi.</summary>
         void FindLookCar(PlayerController pc)
         {
-            LookCar = null;
+            LookCar = null; FuelCar = null;
             if (pc.DrivenCar || PlayerController.UIOpen || Time.time - pc.LastCarExit < 0.6f) return;
 #if UNITY_EDITOR
             // sadece editorde test kisayolu: F8 = duran en yakin arabanin sol kapisina isinlan
@@ -95,6 +100,32 @@ namespace MarmaraForum
                 }
                 float d = (c.transform.position - p).sqrMagnitude;
                 if (d < best) { best = d; LookCar = c; }
+            }
+            // petrol pompasi: pompanin yanindaysak, yakinda duran (kimsenin surmedigi) araba doldurulur
+            if (GasPumps.Near(p, 2.4f, out var pump))
+            {
+                float fb = 81f;
+                for (int i = 0; i < fleet.Count; i++)
+                {
+                    var c = fleet[i];
+                    if (!c || c.Speed > 0.5f) continue;
+                    float d = (c.transform.position - pump).sqrMagnitude;
+                    if (d >= fb) continue;
+                    bool taken = false;
+                    if (list != null) for (int k = 0; k < list.Count; k++) if (list[k].car == i && list[k].driver != NoDriver) taken = true;
+                    if (!taken) { fb = d; FuelCar = c; }
+                }
+                if (FuelCar)
+                {
+                    LookCar = null;   // E burada benzin doldurur, araba calmaz
+                    var kb2 = UnityEngine.InputSystem.Keyboard.current;
+                    if (kb2 != null && kb2.eKey.isPressed && pc.Locked && !PlayerController.UIOpen && FuelCar.Fuel < 1f)
+                    {
+                        FuelCar.Fuel += Time.deltaTime * 0.12f;   // bos depo ~8 saniyede dolar
+                        if (Time.time > fuelSfxAt) { fuelSfxAt = Time.time + 0.6f; Sfx.At(SfxBank.Click, pump + Vector3.up, 0.35f); }
+                        if (FuelCar.Fuel >= 1f) Notify("Depo doldu");
+                    }
+                }
             }
         }
 

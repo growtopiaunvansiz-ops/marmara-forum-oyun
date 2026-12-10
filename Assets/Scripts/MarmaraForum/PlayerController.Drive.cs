@@ -19,6 +19,7 @@ namespace MarmaraForum
         /// <summary>Arabayi arkadan mi goruyoruz? (o zaman soforu, yani bizi, goruruz)</summary>
         public bool ThirdPersonCar => DrivenCar && !carFirstPerson;
 
+        float fuelWarnAt;
         float carSpeed, carSteer, carCamYaw, carLookIdle, carEnteredAt, smokeT, smokeSide = 1f, nextCrash, engineSmokeT;
         bool carFirstPerson;
         Vector3 carCamPos;
@@ -102,6 +103,19 @@ namespace MarmaraForum
                     if (Mathf.Abs(carSpeed) < 4f) { ExitCar(); return; }
                     if (NetPlayer.Local) NetPlayer.Local.Notify("Önce yavaşla (S / Space)");
                 }
+            }
+
+            // ---- benzin: gaza basarken azalir (hizla orantili); bitince gaz calismaz
+            if (car.Fuel <= 0f)
+            {
+                if (throttle != 0f && Time.time > fuelWarnAt) { fuelWarnAt = Time.time + 3f; if (NetPlayer.Local) NetPlayer.Local.Notify("Benzin bitti! Arabayı petrol istasyonuna götür"); }
+                throttle = 0f;
+            }
+            else if (throttle != 0f)
+            {
+                float before = car.Fuel;
+                car.Fuel = before - (0.0008f + Mathf.Abs(carSpeed) / 5000f) * dt;
+                if (before > 0.15f && car.Fuel <= 0.15f && NetPlayer.Local) NetPlayer.Local.Notify("Benzin azaldı");
             }
 
             // ---- hiz: gaz, fren, geri vites, surtunme

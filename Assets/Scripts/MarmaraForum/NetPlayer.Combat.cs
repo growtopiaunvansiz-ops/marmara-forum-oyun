@@ -114,7 +114,8 @@ namespace MarmaraForum
             }
 
             if (PlayerController.InMenu) { lockedSince = -1f; SetBuilding(false); return; }
-            if (pc.DrivenCar) { SetBuilding(false); LookCar = null; LookTarget = null; LookNode = null; RunOverCheck(pc); return; }   // arabada: silah/esya yok
+            DrivingCar = pc.DrivenCar;
+            if (pc.DrivenCar) { SetBuilding(false); FuelCar = null; LookCar = null; LookTarget = null; LookNode = null; RunOverCheck(pc); return; }   // arabada: silah/esya yok
             FindLookCar(pc);   // yanimizdaki calinabilir araba (NetPlayer.Car.cs)
             CarHitCheck(pc);
             // imleci kilitleyen ilk tiklama vurus sayilmasin
