@@ -53,7 +53,7 @@ namespace MarmaraForum
                 Piece(hit + Random.insideUnitSphere * 0.4f + Vector3.up * 0.3f, Random.rotation, new Vector3(s, s * 0.3f, s * Random.Range(0.6f, 1.4f)), m,
                       carVel * 0.5f + outward * Random.Range(1f, 4f) + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f), 0.05f);
             }
-            Dent(car, local, severity);
+            Dent(car.transform, local, severity, 1f);
             Sfx.At(SfxBank.MetalHit, hit, Mathf.Lerp(0.5f, 1f, severity), Random.Range(0.6f, 0.8f), 60f);
             Sfx.At(SfxBank.WoodHit, hit, 0.5f * severity, 1.6f, 40f);   // cam kirilmasi gibi cizirti
             for (int i = 0; i < 4 + severity * 6; i++) TireSmoke.Emit(hit + Random.insideUnitSphere * 0.3f, carVel * 0.2f);   // toz
@@ -63,15 +63,14 @@ namespace MarmaraForum
         /// Kaporta gocugu: gercek modelin carpilan yerindeki noktalari arabanin icine dogru iter (ezilme), biraz da
         /// rastgele buruşturur. Ilk hasarda mesh'ler arabaya ozel kopyalanir (diger arabalar etkilenmez).
         /// </summary>
-        static void Dent(AvenueCar car, Vector3 local, float severity)
+        static void Dent(Transform ct, Vector3 local, float severity, float scale)
         {
             // gercek model varsa onun parcalari, yoksa basit kutu govde (taksiler vb.) gocer; tekerlek ve sofor haric
-            var ct = car.transform;
-            float radius = 0.55f + 0.5f * severity, depth = 0.08f + 0.3f * severity;
+            float radius = (0.55f + 0.5f * severity) * scale, depth = (0.08f + 0.3f * severity) * Mathf.Sqrt(scale);
             Vector3 inward = local.z > 0f ? Vector3.back : Vector3.forward;   // arabanin yerel ekseninde
             foreach (var mf in ct.GetComponentsInChildren<MeshFilter>())
             {
-                if (!mf.sharedMesh || mf.name == "WheelSpin" || mf.name == "Wheel" || UnderDriver(mf.transform, ct)) continue;
+                if (!mf.sharedMesh || mf.name == "WheelSpin" || mf.name == "Wheel" || UnderDriver(mf.transform, ct) || !mf.sharedMesh.isReadable || mf.GetComponentInParent<RouteTruckWheel>()) continue;
                 var t = mf.transform;
                 var toCar = ct.worldToLocalMatrix * t.localToWorldMatrix;   // mesh ekseni -> araba ekseni
                 // mesh kutusu carpma noktasina yeterince yakin mi
@@ -106,6 +105,43 @@ namespace MarmaraForum
                 m.RecalculateNormals();
                 m.RecalculateBounds();
             }
+        }
+
+        /// <summary>
+        /// Tira carpma (RouteTruck.cs): carpilan yer gocer (kabin ya da dorse), sac/far/cam parcalari savrulur. Hasar arttikca
+        /// kabinden duman cikar; yolun sonuna varip bastan gelen tir yeni (hasarsiz) olur.
+        /// </summary>
+        public static void CrashTruck(RouteTruck truck, Vector3 local, float severity, Vector3 hitVel)
+        {
+            if (!truck) return;
+            var ct = truck.transform;
+            severity = Mathf.Clamp01(severity);
+            truck.Damage += severity;
+            truck.SaveMeshes();
+            bool front = local.z > 0f;
+            Vector3 hit = ct.TransformPoint(local);
+            Vector3 outward = (ct.forward * (front ? 1f : -1f)).normalized;
+            if (Mathf.Abs(local.x) > 1f) outward = (ct.right * Mathf.Sign(local.x)).normalized;
+            var paint = B.Lit(front || local.z > 4.5f ? new Color(0.2f, 0.42f, 0.08f) : new Color(0.75f, 0.76f, 0.78f), 0.5f, 0.2f);
+            var black = B.Lit(new Color(0.05f, 0.05f, 0.06f), 0.3f);
+            var glass = B.Glass(new Color(0.75f, 0.85f, 0.9f), 0.55f);
+            var light = B.Lit(front ? new Color(0.95f, 0.95f, 0.9f) : new Color(0.8f, 0.05f, 0.05f), 0.9f);
+            // buyuk sac parcasi (izgara / dorse kapagi / yan panel)
+            if (severity > 0.4f)
+                Piece(hit + Vector3.up * 0.4f, ct.rotation * Quaternion.Euler(Random.Range(-20f, 20f), Random.Range(-30f, 30f), 0),
+                      new Vector3(Random.Range(0.8f, 1.4f), 0.05f, Random.Range(0.5f, 0.9f)), Random.value < 0.6f ? paint : black,
+                      hitVel * 0.3f + outward * 3f + Vector3.up * 4f, 1.2f);
+            int shards = Mathf.RoundToInt(4 + severity * 10);
+            for (int i = 0; i < shards; i++)
+            {
+                var m = i % 3 == 0 ? light : i % 3 == 1 ? glass : (Random.value < 0.5f ? paint : black);
+                float s = Random.Range(0.06f, 0.2f);
+                Piece(hit + Random.insideUnitSphere * 0.5f + Vector3.up * 0.3f, Random.rotation, new Vector3(s, s * 0.3f, s * Random.Range(0.6f, 1.4f)), m,
+                      hitVel * 0.3f + outward * Random.Range(1f, 4f) + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f), 0.05f);
+            }
+            Dent(ct, local, severity, 1.8f);
+            Sfx.At(SfxBank.MetalHit, hit, Mathf.Lerp(0.6f, 1f, severity), Random.Range(0.45f, 0.6f), 70f);
+            for (int i = 0; i < 5 + severity * 8; i++) TireSmoke.Emit(hit + Random.insideUnitSphere * 0.4f, hitVel * 0.15f);
         }
 
         static bool UnderDriver(Transform t, Transform car)

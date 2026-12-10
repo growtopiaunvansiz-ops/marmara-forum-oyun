@@ -167,6 +167,13 @@ namespace MarmaraForum
                         var local = new Vector3(Random.Range(-0.6f, 0.6f), 0.55f, carSpeed > 0f ? 2.0f : -2.05f);
                         CarDamage.Crash(car, local, sev, carVel);
                         if (NetPlayer.Local) NetPlayer.Local.SendCrash(car.Index, local, sev, carVel);
+                        if (hitCar is RouteTruck tr)
+                        {
+                            var tl = tr.transform.InverseTransformPoint(nose);
+                            tl.y = Mathf.Clamp(tl.y, 0.6f, 2.5f);
+                            CarDamage.CrashTruck(tr, tl, sev * 0.8f, carVel * 0.5f);
+                            if (NetPlayer.Local) NetPlayer.Local.SendTruckCrash(tr.Index, tl, sev * 0.8f, carVel * 0.5f);
+                        }
                         if (hitCar is AvenueCar other)
                         {
                             var ol = other.transform.InverseTransformPoint(nose);

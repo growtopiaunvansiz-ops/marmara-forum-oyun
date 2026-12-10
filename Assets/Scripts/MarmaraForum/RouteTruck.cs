@@ -16,6 +16,30 @@ namespace MarmaraForum
         static GameObject model;
         static Material tyreM, rimM, hubM;
         Transform[] tyres;
+        /// <summary>Carpma hasari (CarDamage.CrashTruck). 1.5'ten sonra kabinden duman cikar.</summary>
+        [System.NonSerialized] public float Damage;
+        public int Index => Trucks.IndexOf(this);
+        (MeshFilter mf, Mesh orig)[] saved;
+        bool wrapped;
+        float smokeT;
+
+        /// <summary>Ilk hasardan once asil mesh'leri sakla (yolun sonunda tir yenilenince geri konur).</summary>
+        public void SaveMeshes()
+        {
+            if (saved != null) return;
+            var l = new List<(MeshFilter, Mesh)>();
+            foreach (var mf in GetComponentsInChildren<MeshFilter>(true)) l.Add((mf, mf.sharedMesh));
+            saved = l.ToArray();
+        }
+
+        void Repair()
+        {
+            Damage = 0f;
+            if (saved == null) return;
+            foreach (var (mf, orig) in saved)
+                if (mf && mf.sharedMesh != orig) { var d = mf.sharedMesh; mf.sharedMesh = orig; if (d && d.name.EndsWith("(dent)")) Destroy(d); }
+            saved = null;
+        }
         Vector3 lastP; bool hasLast; float roll;
         public BusLine line;
         /// <summary>Cizginin sharedFrom'dan sonrasi 93T hattinin (shared) sharedBusS'den sonrasiyla ayni: otobuslerle sira tutulur.</summary>
@@ -56,7 +80,7 @@ namespace MarmaraForum
                 float r = float.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture), w = float.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture);
                 bool dual = parts[1] == "D";
                 float outSide = Mathf.Sign(wn.localPosition.x == 0f ? 1f : wn.localPosition.x);
-                var spin = new GameObject("TruckWheelSpin").transform;
+                var spin = new GameObject("TruckWheelSpin", typeof(RouteTruckWheel)).transform;
                 spin.SetParent(wn, false);
                 var ax = Quaternion.Euler(0, 0, 90f);
                 if (dual)
@@ -147,13 +171,14 @@ namespace MarmaraForum
 
             speed = Mathf.MoveTowards(speed, target, dt * (target < speed ? 5f : 1.6f));
             s += speed * dt;
-            if (s >= line.Length) s -= line.Length;   // yolun sonu: bastan yeni tir gibi gelir
+            if (s >= line.Length) { s -= line.Length; wrapped = true; }   // yolun sonu: bastan yeni tir gibi gelir
         }
 
         /// <summary>Bu karenin gorunumu: son adimdan `ahead` saniye ileri.</summary>
         public void Present(float ahead)
         {
             if (line == null) return;
+            if (wrapped) { wrapped = false; Repair(); }
             float sr = Mathf.Min(s + speed * ahead, line.Length);
             var hd = Heading(sr);
             // uzun arac: on ve arka aks cizgi uzerinde -> govde iki nokta arasindaki yone bakar (virajda kesmeden doner)
@@ -170,6 +195,18 @@ namespace MarmaraForum
                 var q = Quaternion.Euler(roll, 0, 0);
                 foreach (var w in tyres) if (w) w.localRotation = q;
             }
+            // agir hasar: kabinin onundeki motordan duman
+            if (Damage > 1.5f)
+            {
+                smokeT += Time.deltaTime * Mathf.Min(12f, 3f * Damage);
+                while (smokeT >= 1f) { smokeT -= 1f; TireSmoke.Emit(transform.TransformPoint(new Vector3(Random.Range(-0.6f, 0.6f), 2.2f, 7.6f)), hd * speed); }
+            }
         }
     }
+}
+
+namespace MarmaraForum
+{
+    /// <summary>Tir tekerlegi isareti: carpma gocugu (CarDamage) tekerlekleri ezmez.</summary>
+    public class RouteTruckWheel : UnityEngine.MonoBehaviour { }
 }

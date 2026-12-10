@@ -183,6 +183,17 @@ namespace MarmaraForum
             CarDamage.Crash(fleet[car], local, Mathf.Clamp01(severity), Vector3.ClampMagnitude(carVel, 30f));
         }
 
+        /// <summary>(Sahip) Bir tira carptik: herkes ayni gocugu ve parcalari gorsun.</summary>
+        public void SendTruckCrash(int truck, Vector3 local, float severity, Vector3 vel) => TruckCrashRpc((short)truck, local, severity, vel);
+
+        [Rpc(SendTo.NotMe)]
+        void TruckCrashRpc(short truck, Vector3 local, float severity, Vector3 vel)
+        {
+            var l = RouteTruck.Trucks;
+            if (truck < 0 || truck >= l.Count) return;
+            CarDamage.CrashTruck(l[truck], local, Mathf.Clamp01(severity), Vector3.ClampMagnitude(vel, 30f));
+        }
+
         readonly System.Collections.Generic.Dictionary<Zombie, float> runOver = new System.Collections.Generic.Dictionary<Zombie, float>();
 
         /// <summary>(Sahip, araba surerken) Hizla carptigimiz zombiler ezilir. Zombiler sunucuda; biz bildiririz.</summary>
