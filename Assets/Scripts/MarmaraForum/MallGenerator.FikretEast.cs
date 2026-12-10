@@ -24,65 +24,86 @@ namespace MarmaraForum
 
             float H(float a, float b) { float v = Mathf.Sin(a * 12.9898f + b * 78.233f) * 43758.5453f; return v - Mathf.Floor(v); }
 
-            // toprak alan (yoldan uzaklik: 16..80 m)
-            const float Z0 = AV3 + 16f, Z1 = AV3 + 178f;
+            // toprak zemin (yoldan uzaklik: 16..85 m)
+            const float Z0 = AV3 + 16f, Z1 = AV3 + 150f;
             for (float z = Z0; z < Z1 - 0.01f; z += 18f)
             {
                 float zb = Mathf.Min(z + 18f, Z1);
-                B.Prism(g, "DirtLot", new List<Vector2> { CrossPt(z, -16f), CrossPt(zb, -16f), CrossPt(zb, -80f), CrossPt(z, -80f) }, -0.3f, 0.06f, dirt, dirt, 0.15f, false);
+                B.Prism(g, "DirtLot", new List<Vector2> { CrossPt(z, -16f), CrossPt(zb, -16f), CrossPt(zb, -85f), CrossPt(z, -85f) }, -0.3f, 0.06f, dirt, dirt, 0.15f, false);
             }
 
-            // park etmis araclar: yola dik, burunlari yola bakar; 4 sira
-            foreach (float off in new[] { -22f, -31f, -44f, -53f })
-                for (float z = Z0 + 4f; z < Z1 - 20f; z += 2.9f)
-                {
-                    float h = H(off, z);
-                    if (h < 0.3f) continue;   // bosluklar
-                    var q = CrossPt(z, off);
-                    var n = CrossN(z);
-                    bool faceRoad = off == -22f || off == -44f;
-                    var fwd = faceRoad ? new Vector3(n.x, 0, n.y) : new Vector3(-n.x, 0, -n.y);
-                    var v = new GameObject("ParkedVan").transform;
-                    v.SetParent(g, false);
-                    v.SetPositionAndRotation(new Vector3(q.x, 0.06f, q.y), Quaternion.LookRotation(fwd));
-                    var body = h < 0.85f ? white : grey;
-                    float k = H(z, off);
-                    if (k < 0.55f)   // panelvan
-                    {
-                        B.Box(v, new Vector3(0, 1.3f, 0), new Vector3(1.95f, 1.9f, 4.9f), body, true, null, "VanBody");
-                        B.Box(v, new Vector3(0, 1.55f, 1.95f), new Vector3(1.9f, 0.7f, 0.9f), glass, false, Quaternion.Euler(-20f, 0, 0), "VanWindscreen", false);
-                        B.Box(v, new Vector3(0, 1.75f, 0.9f), new Vector3(1.97f, 0.45f, 0.9f), glass, false, null, "VanSideWindow", false);
-                    }
-                    else if (k < 0.85f)   // kamyonet: kabin + kasa
-                    {
-                        B.Box(v, new Vector3(0, 1.25f, 2.3f), new Vector3(1.95f, 1.8f, 1.8f), body, true, null, "TruckCab");
-                        B.Box(v, new Vector3(0, 1.65f, 3.15f), new Vector3(1.85f, 0.7f, 0.1f), glass, false, null, "TruckWindscreen", false);
-                        B.Box(v, new Vector3(0, 1.75f, -1.1f), new Vector3(2.2f, 2.7f, 4.6f), white, true, null, "TruckBox");
-                    }
-                    else   // minibus
-                    {
-                        B.Box(v, new Vector3(0, 1.4f, 0), new Vector3(2.0f, 2.2f, 6.2f), white, true, null, "MinibusBody");
-                        B.Box(v, new Vector3(0, 1.85f, -0.2f), new Vector3(2.02f, 0.6f, 5.2f), glass, false, null, "MinibusWindows", false);
-                        B.Box(v, new Vector3(0, 1.0f, 0), new Vector3(2.03f, 0.12f, 6.0f), B.Lit(new Color(0.2f, 0.35f, 0.7f), 0.4f), false, null, "MinibusStripe", false);
-                    }
-                    float wz = k < 0.85f && k >= 0.55f ? 2.3f : 1.6f;
-                    foreach (float sx in new[] { -0.95f, 0.95f })
-                        foreach (float sz in new[] { wz, -1.6f })
-                            B.Box(v, new Vector3(sx, 0.36f, sz), new Vector3(0.25f, 0.7f, 0.7f), tyre, false, null, "VanWheel", false);
-                }
-
-            // kirmizi catili alcak evler (alanin arkasinda)
-            for (int i = 0; i < 5; i++)
+            // yol kenarinda TEK sira park etmis araclar (uydu: yola dik, aralarda bosluk), burunlari yola bakar
+            for (float z = Z0 + 3f; z < AV3 + 120f; z += 2.8f)
             {
-                float z = Z1 - 8f - 15f * (i % 2), off = -64f - 14f * i;
-                var q = CrossPt(z + 6f * i, off);
+                float h = H(-20f, z);
+                if (h < 0.35f) continue;
+                var q = CrossPt(z, -20f);
+                var n = CrossN(z);
+                var v = new GameObject("ParkedVan").transform;
+                v.SetParent(g, false);
+                v.SetPositionAndRotation(new Vector3(q.x, 0.06f, q.y), Quaternion.LookRotation(new Vector3(n.x, 0, n.y)));
+                var body = h < 0.85f ? white : grey;
+                float k = H(z, -20f);
+                if (k < 0.55f)   // panelvan
+                {
+                    B.Box(v, new Vector3(0, 1.3f, 0), new Vector3(1.95f, 1.9f, 4.9f), body, true, null, "VanBody");
+                    B.Box(v, new Vector3(0, 1.55f, 1.95f), new Vector3(1.9f, 0.7f, 0.9f), glass, false, Quaternion.Euler(-20f, 0, 0), "VanWindscreen", false);
+                    B.Box(v, new Vector3(0, 1.75f, 0.9f), new Vector3(1.97f, 0.45f, 0.9f), glass, false, null, "VanSideWindow", false);
+                }
+                else if (k < 0.85f)   // kamyonet: kabin + kasa
+                {
+                    B.Box(v, new Vector3(0, 1.25f, 2.3f), new Vector3(1.95f, 1.8f, 1.8f), body, true, null, "TruckCab");
+                    B.Box(v, new Vector3(0, 1.65f, 3.15f), new Vector3(1.85f, 0.7f, 0.1f), glass, false, null, "TruckWindscreen", false);
+                    B.Box(v, new Vector3(0, 1.75f, -1.1f), new Vector3(2.2f, 2.7f, 4.6f), white, true, null, "TruckBox");
+                }
+                else   // minibus
+                {
+                    B.Box(v, new Vector3(0, 1.4f, 0), new Vector3(2.0f, 2.2f, 6.2f), white, true, null, "MinibusBody");
+                    B.Box(v, new Vector3(0, 1.85f, -0.2f), new Vector3(2.02f, 0.6f, 5.2f), glass, false, null, "MinibusWindows", false);
+                    B.Box(v, new Vector3(0, 1.0f, 0), new Vector3(2.03f, 0.12f, 6.0f), B.Lit(new Color(0.2f, 0.35f, 0.7f), 0.4f), false, null, "MinibusStripe", false);
+                }
+                float wz = k < 0.85f && k >= 0.55f ? 2.3f : 1.6f;
+                foreach (float sx in new[] { -0.95f, 0.95f })
+                    foreach (float sz in new[] { wz, -1.6f })
+                        B.Box(v, new Vector3(sx, 0.36f, sz), new Vector3(0.25f, 0.7f, 0.7f), tyre, false, null, "VanWheel", false);
+            }
+
+            // araclarin arkasinda yol boyunca beton duvar
+            var wallM = B.Lit(new Color(0.62f, 0.6f, 0.56f), 0.15f);
+            for (float z = Z0; z < Z1 - 0.01f; z += 10f)
+            {
+                float zb = Mathf.Min(z + 10f, Z1);
+                Vector2 a0 = CrossPt(z, -25f), a1 = CrossPt(zb, -25f), mid = (a0 + a1) / 2, d = a1 - a0;
+                B.Box(g, new Vector3(mid.x, 1.3f, mid.y), new Vector3(0.3f, 2.6f, d.magnitude + 0.05f), wallM, true, Quaternion.LookRotation(new Vector3(d.x, 0, d.y)), "LotWall");
+            }
+
+            // duvarin arkasinda yola dik uzanan uzun, kirmizi kiremit catili binalar (uydu: 4 tane, aralarinda toprak avlu)
+            for (int i = 0; i < 4; i++)
+            {
+                float z = AV3 + 30f + 30f * i;
+                var n = CrossN(z);
+                var c = CrossPt(z, -55f);
+                var bp = new Vector3(c.x, 0, c.y);
+                var rot = Quaternion.LookRotation(new Vector3(n.x, 0, n.y));   // uzun ekseni (yerel z) yola dik
+                const float BW = 14f, BL = 52f, WH = 4.5f;
+                var b = new GameObject("LongShed").transform;
+                b.SetParent(g, false);
+                b.SetPositionAndRotation(bp, rot);
+                B.Box(b, new Vector3(0, WH / 2, 0), new Vector3(BW, WH, BL), houseWall, true, null, "ShedWall");
+                foreach (float sd in new[] { -1f, 1f })   // beşik cati: uzun ekseni boyunca iki egik yuzey
+                    B.Box(b, new Vector3(sd * BW * 0.25f, WH + 1.55f, 0), new Vector3(BW * 0.58f, 0.25f, BL + 0.8f), roofRed, false, Quaternion.Euler(0, 0, sd * -24f), "ShedRoof");
+                for (int w = 0; w < 8; w++)
+                    foreach (float sd in new[] { -1f, 1f })
+                        B.Box(b, new Vector3(sd * (BW / 2 + 0.01f), 2.4f, -BL / 2 + 4f + 6.2f * w), new Vector3(0.04f, 1.3f, 1.6f), glass, false, null, "ShedWindow", false);
+            }
+            // en arka kosede iki kucuk kirmizi catili bina
+            for (int i = 0; i < 2; i++)
+            {
+                var q = CrossPt(AV3 + 138f + 6f * i, -35f - 14f * i);
                 var hp = new Vector3(q.x, 0, q.y);
-                float w = 11f + 3f * H(i, 7f), d = 8f, wh = i == 2 ? 6.2f : 3.4f;
-                B.Box(g, hp + Vector3.up * wh / 2, new Vector3(w, wh, d), houseWall, true, null, "House");
-                foreach (float sd in new[] { -1f, 1f })   // kirma cati: iki egik yuzey
-                    B.Box(g, hp + new Vector3(0, wh + 1.0f, sd * d * 0.25f), new Vector3(w + 0.6f, 0.2f, d * 0.6f), roofRed, false, Quaternion.Euler(sd * -28f, 0, 0), "HouseRoof");
-                B.Box(g, hp + new Vector3(-w * 0.2f, wh * 0.55f, d / 2 + 0.01f), new Vector3(1.2f, 1.2f, 0.04f), glass, false, null, "HouseWindow", false);
-                B.Box(g, hp + new Vector3(w * 0.2f, wh * 0.55f, d / 2 + 0.01f), new Vector3(1.2f, 1.2f, 0.04f), glass, false, null, "HouseWindow", false);
+                B.Box(g, hp + Vector3.up * 1.8f, new Vector3(9f, 3.6f, 8f), houseWall, true, null, "House");
+                foreach (float sd in new[] { -1f, 1f })
+                    B.Box(g, hp + new Vector3(0, 4.6f, sd * 2f), new Vector3(9.6f, 0.2f, 4.8f), roofRed, false, Quaternion.Euler(sd * -28f, 0, 0), "HouseRoof");
             }
 
             // en arkada sira sira yuksek bloklar (fotograftaki gibi kirli beyaz / kiremit renkli)
