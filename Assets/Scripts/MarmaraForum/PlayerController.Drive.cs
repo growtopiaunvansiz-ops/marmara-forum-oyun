@@ -114,7 +114,7 @@ namespace MarmaraForum
             else if (throttle != 0f)
             {
                 float before = car.Fuel;
-                car.Fuel = before - (0.0008f + Mathf.Abs(carSpeed) / 5000f) * dt;
+                car.Fuel = before - (0.0002f + Mathf.Abs(carSpeed) / 25000f) * dt;   // tam depo tam gazla ~15 dakika
                 if (before > 0.15f && car.Fuel <= 0.15f && NetPlayer.Local) NetPlayer.Local.Notify("Benzin azaldı");
             }
 

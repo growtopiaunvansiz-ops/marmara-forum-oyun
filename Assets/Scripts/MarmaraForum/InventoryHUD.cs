@@ -20,7 +20,7 @@ namespace MarmaraForum
         InventorySlotView[] hotbar = new InventorySlotView[NetPlayer.HotbarSlots];
         InventorySlotView[] grid = new InventorySlotView[NetPlayer.Slots];
         GameObject panel;
-        Text prompt, ammo, toast, heldName, build;
+        Text prompt, ammo, toast, heldName, build, fuel;
         // uretim paneli (Asama 15): envanterin saginda, sadece Hayatta kalma modunda
         GameObject craftPanel;
         Text craftHeader;
@@ -63,6 +63,8 @@ namespace MarmaraForum
             toast = Txt(transform, new Vector2(0.5f, 0.5f), new Vector2(0, -110), new Vector2(700, 36), 20, TextAnchor.MiddleCenter);
             toast.color = new Color(1f, 0.85f, 0.5f);
             ammo = Txt(transform, new Vector2(1f, 0f), new Vector2(-30, 70), new Vector2(300, 60), 40, TextAnchor.LowerRight);
+            // arabadayken sag alt kosede benzin gostergesi
+            fuel = Txt(transform, new Vector2(1f, 0f), new Vector2(-30, 40), new Vector2(420, 90), 26, TextAnchor.LowerRight);
             // insa modu paneli: sag ortada parca listesi ve maliyetler
             build = Txt(transform, new Vector2(1f, 0.5f), new Vector2(-30, 0), new Vector2(380, 300), 19, TextAnchor.MiddleRight);
 
@@ -192,6 +194,16 @@ namespace MarmaraForum
             if (PlayerController.UIOpen)
                 for (int i = 0; i < grid.Length; i++) Fill(grid[i], np.Slot(i), i == picked);
 
+            if (np.DrivingCar && !dead)
+            {
+                float f = np.DrivingCar.Fuel;
+                string col = f <= 0.15f ? "#FF5040" : f <= 0.35f ? "#FFB040" : "#70E070";
+                int n = Mathf.CeilToInt(f * 10f - 0.001f);
+                fuel.text = $"<size=20><color=#DDDDDD>BENZİN</color></size>  <color={col}>%{Mathf.RoundToInt(f * 100f)}</color>\n"
+                          + $"<color={col}>{new string('|', n * 3)}</color><color=#444444>{new string('|', (10 - n) * 3)}</color>";
+            }
+            else fuel.text = "";
+
             var held = np.Held; var def = ItemDB.Get(held.Item);
             heldName.text = held.IsEmpty ? "" : def?.name ?? "";
             if (def != null && def.kind == ItemKind.Gun)
@@ -212,7 +224,7 @@ namespace MarmaraForum
             else
             {
                 build.text = "";
-                prompt.text = dead ? "" : np.DrivingCar ? FuelGauge(np.DrivingCar.Fuel)
+                prompt.text = dead || np.DrivingCar ? ""
                     : np.FuelCar ? (np.FuelCar.Fuel >= 1f ? "<color=#AAAAAA>Depo dolu</color>" : $"<color=#FFB040>[E basılı tut]</color> Benzin doldur   {FuelGauge(np.FuelCar.Fuel)}")
                     : t ? $"<color=#FFB040>[E]</color> {t.Label} al"
                     : ls && ls.IsDoor ? $"<color=#FFB040>[E]</color> Kapıyı {(ls.IsOpen ? "kapat" : "aç")}"
