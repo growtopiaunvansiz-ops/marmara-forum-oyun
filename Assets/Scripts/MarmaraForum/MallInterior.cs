@@ -461,7 +461,7 @@ namespace MarmaraForum
                             var m = ItemModels.World(ItemId.CigKofte, stat);
                             m.localPosition = P(x, 1.15f, bz);
                             m.localRotation = Quaternion.Euler(0, (x * 37f) % 360f, 0);
-                            foreach (var c in m.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+                            foreach (var c in m.GetComponentsInChildren<Collider>()) B.DestroyGenerated(c);
                         }
                         B.Sign(stat, "ÇİĞ KÖFTE • DÜRÜM • AYRAN", P((ax0 + ax1) / 2, 2.6f, bz), front == 2 ? Vector3.back : Vector3.forward, Mathf.Max(2f, ax1 - ax0 - 1f), 0.7f, new Color(0.1f, 0.5f, 0.15f), Color.white);
                         for (float x = ax0 + 1f; x < ax1 - 0.5f; x += 2.8f)

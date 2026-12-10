@@ -61,12 +61,26 @@ namespace MarmaraForum
 
         void Awake()
         {
+            if (Application.isPlaying) BuildWorld(true);
+        }
+
+#if UNITY_EDITOR
+        /// <summary>Scene gorunumu: oyuncu, menu, ag ve statik birlestirme olmadan ayni harita.</summary>
+        public void BuildEditorPreview()
+        {
+            if (Application.isPlaying) return;
+            BuildWorld(false);
+        }
+#endif
+
+        void BuildWorld(bool runtime)
+        {
             stat = new GameObject("Static").transform; stat.SetParent(transform, false);
             dyn = new GameObject("Dynamic").transform; dyn.SetParent(transform, false);
             MallHUD.Zones.Clear();
 
             CreateMaterials();
-            SetupScene();
+            if (runtime) SetupScene();
             BuildGround();
             BuildShell();
             // the old two-level interior is replaced by the 4-floor interior from the real floor plans (MallInterior.cs);
@@ -81,6 +95,7 @@ namespace MarmaraForum
             BuildSurroundings();
             BuildPeople();
             BuildWrecks();   // en sonda: ayri rastgele sayi, diger her seyin yeri degismesin
+            if (!runtime) return;
             SpawnPlayer();
 
             MallHUD.Fallback = Where;
