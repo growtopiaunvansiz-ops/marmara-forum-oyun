@@ -2060,9 +2060,9 @@ namespace MarmaraForum
             // The Istanbul Rezidans: Fikret Yuzatli'nin guneyinde yuksek kuleler
             float EdgeX(float z) => CrossPt(z, -14.4f).x;
             var towerCols = new[] { new Color(0.86f, 0.82f, 0.74f), new Color(0.78f, 0.78f, 0.76f), new Color(0.82f, 0.76f, 0.68f) };
-            foreach (float zr in new[] { ZN - 24f, ZN - 58f, ZN - 92f })
-                for (int i = 0; i < 3; i++)
-                    Tower(new Vector3(EdgeX(zr + 9f) + 18f + 32f * i, 0, zr), 18f, 18f, 14 + rng.Next(7), towerCols[rng.Next(towerCols.Length)]);
+            // eski 9 kulenin rastgele sayilari yine cekilir (dunyanin geri kalaninin yeri degismesin)
+            for (int i = 0; i < 9; i++) { rng.Next(7); rng.Next(towerCols.Length); }
+            IstanbulRezidans(EdgeX);   // iki kademeli cam kule + alcak AVM katlari (MallGenerator.Rezidans.cs)
             {
                 var sp = new Vector3(EdgeX(ZN - 40f) + 2f, 0.15f, ZN - 40f);
                 B.Box(stat, sp + Vector3.up * 0.6f, new Vector3(0.6f, 1.2f, 5f), B.Lit(new Color(0.25f, 0.25f, 0.27f), 0.4f), true, null, "SiteSign");
