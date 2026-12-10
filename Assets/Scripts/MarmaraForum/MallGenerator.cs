@@ -1719,6 +1719,7 @@ namespace MarmaraForum
             }
             BuildSlipRoad();
             BuildFikretYuzatli();
+            BuildFikretEast();   // girisin dogu yani: park etmis kamyonetler, evler, bloklar (MallGenerator.FikretEast.cs)
             BusStop(XB + 14f);   // just past the far end of the S crossing
             for (int i = 0; i < 260; i++)
             {
@@ -1853,7 +1854,7 @@ namespace MarmaraForum
         void BuildSlipRoad()
         {
             var kerb = B.Lit(new Color(0.72f, 0.72f, 0.70f), 0.2f);
-            var grassTop = B.Lit(Color.white, 0.05f, 0, Tex.Noise("grass", new Color(0.32f, 0.50f, 0.20f), 0.2f, 128, 5));
+            var grassTop = B.Lit(Color.white, 0.05f, 0, Tex.Noise("drygrass", new Color(0.52f, 0.5f, 0.3f), 0.3f, 128, 13));   // yazin sararmis cim (street view)
             var c = SlipCentre;
             // caddenin park tarafina eklenen katilma seridi (MX0'dan itibaren genisler)
             var xs = new List<float>();
