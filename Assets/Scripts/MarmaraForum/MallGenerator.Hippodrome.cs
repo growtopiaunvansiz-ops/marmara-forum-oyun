@@ -210,6 +210,115 @@ namespace MarmaraForum
                     }
                 // ahirlardan piste giden kum yol
                 B.Prism(g, "HorsePath", B.Rect(x1 - 2f, HipO.y - 6f, HipO.x - HipLs - HipR + 1f, HipO.y + 6f), -0.3f, 0.065f, sand, sand, 0.1f, false);
+
+                // binilebilir atlar (Horse.cs): padokta uc, tribunun onunde cim pistte uc, ahir yolunda bir (dinamik: statik birlestirmeye girmez)
+                float pz = AV3 + 32f + 25.5f * 5f + 12.75f, px = x0 + colW / 2f;
+                var spots = new[]
+                {
+                    (new Vector3(px - 15f, 0.07f, pz - 6f), 30f), (new Vector3(px + 4f, 0.07f, pz + 8f), 200f), (new Vector3(px + 20f, 0.07f, pz - 4f), 110f),
+                    (new Vector3(HipO.x - 80f, 0.06f, HipO.y - HipR + 8f), 90f), (new Vector3(HipO.x - 70f, 0.06f, HipO.y - HipR + 12f), 90f),
+                    (new Vector3(HipO.x - 92f, 0.06f, HipO.y - HipR + 15f), 90f), (new Vector3(x1 + 8f, 0.065f, HipO.y + 2f), 90f),
+                };
+                foreach (var (hp, hy) in spots) Horse.Spawn(dyn, hp, hy);
+            }
+            HippodromeGate();
+        }
+
+        /// <summary>
+        /// Hipodromun Fikret Yuzatli Cd. girisi (Street View, Fikret Yuzatli Cd. 182): yol kenarinda otopark ve park etmis arabalar,
+        /// yol boyunca krem renkli duvar, girişte duz sacakli nizamiye kulubesi ("T.J.K. VELIEFENDI HIPODROMU"), kirmizi-beyaz
+        /// bariyerler, karsida ikinci kulube, uzun gonderde Turk bayragi, arkada kirmizi kiremit catili iki katli idare binasi.
+        /// </summary>
+        void HippodromeGate()
+        {
+            float zg = AV3 + 210f;
+            var a = CrossPt(zg - 10f, -14.4f); var b = CrossPt(zg + 10f, -14.4f);
+            var dir = (b - a).normalized;
+            var g = new GameObject("HippodromeGate").transform;
+            g.SetParent(stat, false);
+            var o = CrossPt(zg, -14.4f);
+            var rot = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));   // yerel +z yol boyunca, yerel +x yoldan uzaga
+            g.SetPositionAndRotation(new Vector3(o.x, 0, o.y), rot);
+            var cream = B.Lit(new Color(0.9f, 0.88f, 0.8f), 0.2f);
+            var cap = B.Lit(new Color(0.6f, 0.6f, 0.58f), 0.2f);
+            var roofRed = B.Lit(new Color(0.68f, 0.28f, 0.18f), 0.25f);
+            var glass = B.Lit(new Color(0.2f, 0.3f, 0.38f), 0.9f, 0.3f);
+            var darkM = B.Lit(new Color(0.15f, 0.15f, 0.17f), 0.4f);
+            var red = B.Lit(new Color(0.85f, 0.08f, 0.1f), 0.4f);
+            var white = B.Lit(new Color(0.96f, 0.96f, 0.95f), 0.4f);
+            var pole = B.Lit(new Color(0.75f, 0.76f, 0.78f), 0.6f, 0.6f);
+
+            // otopark: kaldirimdan duvara kadar asfalt, beyaz park cizgileri
+            B.Box(g, new Vector3(10.4f, 0.03f, 35f), new Vector3(20.2f, 0.06f, 190f), mAsphalt, true, null, "GateParking", false);
+            for (float z = -58f; z < 128f; z += 2.7f)
+            {
+                if (Mathf.Abs(z) < 7f) continue;   // girisin onu bos
+                B.Box(g, new Vector3(16.5f, 0.065f, z), new Vector3(7f, 0.01f, 0.12f), mWhite, false, null, "ParkLine", false);
+            }
+            // duvar (girişte bosluk)
+            foreach (var (z0, z1) in new[] { (-60f, -5f), (5f, 130f) })
+            {
+                B.Box(g, new Vector3(21f, 1.1f, (z0 + z1) / 2), new Vector3(0.35f, 2.2f, z1 - z0), cream, true, null, "GateWall");
+                B.Box(g, new Vector3(21f, 2.25f, (z0 + z1) / 2), new Vector3(0.45f, 0.1f, z1 - z0), cap, false, null, "GateWallCap", false);
+            }
+            // nizamiye kulubesi (solda) + uzun duz sacak, sacak alninda tabela
+            B.Box(g, new Vector3(25f, 1.5f, -9.5f), new Vector3(6f, 3f, 7f), cream, true, null, "GateHouse");
+            B.Box(g, new Vector3(21.98f, 1.5f, -9.5f), new Vector3(0.05f, 1.8f, 5.6f), glass, false, null, "GateHouseGlass", false);
+            B.Box(g, new Vector3(23.5f, 3.35f, -8.5f), new Vector3(9.5f, 0.45f, 10f), white, false, null, "GateCanopy");
+            B.Box(g, new Vector3(18.8f, 3.35f, -8.5f), new Vector3(0.1f, 0.6f, 10f), darkM, false, null, "GateFascia", false);
+            B.Sign(g, "T.J.K. VELİEFENDİ HİPODROMU", new Vector3(18.72f, 3.35f, -8.5f), Vector3.left, 9.5f, 0.55f, new Color(0, 0, 0, 0), new Color(0.95f, 0.85f, 0.35f), true, 60);
+            foreach (float z in new[] { -13f, -4f })
+                B.Box(g, new Vector3(19.3f, 1.6f, z), new Vector3(0.2f, 3.2f, 0.2f), pole, false, null, "GateCanopyPost", false);
+            // karsidaki kulube (sagda)
+            B.Box(g, new Vector3(24.5f, 1.3f, 9.5f), new Vector3(5f, 2.6f, 5.5f), cream, true, null, "GateBooth");
+            B.Box(g, new Vector3(23.5f, 3.0f, 9.5f), new Vector3(8f, 0.3f, 8f), white, false, null, "GateBoothCanopy");
+            // kirmizi-beyaz bariyer kollari
+            foreach (var (zc, len) in new[] { (-2.4f, 4.6f), (2.4f, 4.6f) })
+            {
+                B.Box(g, new Vector3(21.6f, 0.5f, zc - Mathf.Sign(zc) * len / 2), new Vector3(0.3f, 1f, 0.3f), cap, true, null, "BarrierPost");
+                for (int k = 0; k < 6; k++)
+                    B.Box(g, new Vector3(21.6f, 1.0f, zc - Mathf.Sign(zc) * len / 2 + Mathf.Sign(zc) * (0.4f + 0.75f * k)), new Vector3(0.08f, 0.08f, 0.75f), k % 2 == 0 ? red : white, false, null, "BarrierArm", false);
+            }
+            // gonder ve Turk bayragi (kirmizi zemin, beyaz ay-yildiz)
+            {
+                var fp = new Vector3(30f, 0, 6f);
+                B.Cyl(g, fp + Vector3.up * 8f, 0.1f, 16f, pole, true, null, "FlagPole");
+                var f = fp + new Vector3(0, 14.6f, 1.6f);
+                B.Box(g, f, new Vector3(0.04f, 2f, 3f), red, false, null, "Flag", false);
+                foreach (float sx in new[] { -0.03f, 0.03f })
+                {
+                    B.Cyl(g, f + new Vector3(sx, 0, -0.55f), 0.5f, 0.01f, white, false, Quaternion.Euler(0, 0, 90f), "FlagMoon", false);
+                    B.Cyl(g, f + new Vector3(sx * 1.4f, 0, -0.42f), 0.4f, 0.01f, red, false, Quaternion.Euler(0, 0, 90f), "FlagMoonCut", false);
+                    for (int k = 0; k < 5; k++)
+                        B.Box(g, f + new Vector3(sx * 1.6f, 0, 0.15f), new Vector3(0.01f, 0.3f, 0.07f), white, false, Quaternion.Euler(k * 36f, 0, 0), "FlagStar", false);
+                }
+            }
+            // arkada iki katli idare binasi, kirmizi kiremit kirma cati
+            {
+                var bc = new Vector3(36f, 0, -26f);
+                B.Box(g, bc + Vector3.up * 3.6f, new Vector3(13f, 7.2f, 32f), cream, true, null, "AdminBuilding");
+                foreach (float sd in new[] { -1f, 1f })
+                    B.Box(g, bc + new Vector3(sd * 3.3f, 8.5f, 0), new Vector3(7.6f, 0.25f, 33f), roofRed, false, Quaternion.Euler(0, 0, -sd * 22f), "AdminRoof");
+                for (int fl = 0; fl < 2; fl++)
+                    for (float z = -13f; z <= 13.1f; z += 3.25f)
+                        B.Box(g, bc + new Vector3(-6.52f, 1.9f + 3.3f * fl, z), new Vector3(0.05f, 1.4f, 1.6f), glass, false, null, "AdminWindow", false);
+            }
+            // sokak lambalari (kaldirim kenarinda, kolu yola uzanir)
+            for (float z = -50f; z < 125f; z += 30f)
+            {
+                var lp = new Vector3(-3.6f, 0.15f, z);
+                B.Cyl(g, lp + Vector3.up * 4.5f, 0.09f, 9f, pole, true, null, "LampPole");
+                B.Box(g, lp + new Vector3(-1.2f, 8.9f, 0), new Vector3(2.4f, 0.12f, 0.12f), pole, false, null, "LampArm", false);
+                B.Box(g, lp + new Vector3(-2.3f, 8.8f, 0), new Vector3(0.7f, 0.2f, 0.35f), B.Unlit(new Color(1f, 0.96f, 0.85f)), false, null, "LampHead", false);
+            }
+            // park etmis arabalar (burunlari duvara)
+            float H(float x) { float v = Mathf.Sin(x * 12.9898f) * 43758.5453f; return v - Mathf.Floor(v); }
+            float carYaw = rot.eulerAngles.y + 90f;
+            for (float z = -56.6f; z < 126f; z += 2.7f)
+            {
+                if (Mathf.Abs(z) < 8f || H(z) < 0.45f) continue;
+                var wp = g.TransformPoint(new Vector3(16.5f, 0.06f, z + 1.35f));
+                Hatchback(dyn, wp, carYaw, new Color(0.93f, 0.94f, 0.95f));
             }
         }
 

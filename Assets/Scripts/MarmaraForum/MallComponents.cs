@@ -125,6 +125,7 @@ namespace MarmaraForum
             RideBus();
 
             if (InMenu && DrivenCar) ExitCar();   // ana menuye donuldu: arabadan in
+            if (InMenu && RiddenHorse) DismountHorse();
             if (InMenu)
             {
                 // menu: keep the character standing and frame it from the front, slightly off-centre to the right
@@ -165,6 +166,7 @@ namespace MarmaraForum
             if (kb.escapeKey.wasPressedThisFrame && !UIOpen && EscUsedFrame != Time.frameCount) MainMenu.TogglePause();
 
             if (Dead && DrivenCar) ExitCar();   // arabada oldu: araba oldugu yerde kalir
+            if (Dead && RiddenHorse) DismountHorse();
             if (Dead)
             {
                 // olu: yere yigil, kamera yan yatarak asagi iner; yeniden dogana kadar kontrol yok
@@ -186,6 +188,7 @@ namespace MarmaraForum
             if (Locked && !wasLocked) lookSkip = 3; // ignore the jump of the cursor when the lock engages
             wasLocked = Locked;
             if (DrivenCar) { DriveUpdate(kb, ms, dt); return; }   // araba suruyor (PlayerController.Drive.cs)
+            if (RiddenHorse) { RideUpdate(kb, ms, dt); return; }   // ata biniyor (PlayerController.Ride.cs)
             if (BotInput.Active)
             {
                 // test botu: bakis yonunu BotDriver belirler

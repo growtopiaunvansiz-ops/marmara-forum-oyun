@@ -23,6 +23,10 @@
   (https://sketchfab.com/3d-models/2022-bmw-m5-cs-dc34c3fd9056460da48317ce0ff6b998) — Sketchfab,
   lisans: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/).
   Değişiklik: parçalar birleştirildi, tekerlekler ayrıldı, ölçeklendi.
+- **At:** "Horse" by **kenchoo** (https://sketchfab.com/kenchoo)
+  (https://sketchfab.com/3d-models/horse-86d47bdcd5ab41238ba44547e4d21f9c) — Sketchfab,
+  lisans: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/).
+  Değişiklik: ölçeklendi, oyunda binilebilir yapıldı.
 - **Otobüs (93T):** "bus" by **mamont nikita** (https://sketchfab.com/mamontnikita62)
   (https://sketchfab.com/3d-models/bus-c1371690104c47649df34180c0b5f7c1) — Sketchfab, lisans: Creative Commons
   Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).

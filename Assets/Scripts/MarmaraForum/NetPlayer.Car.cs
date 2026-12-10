@@ -101,6 +101,7 @@ namespace MarmaraForum
                 float d = (c.transform.position - p).sqrMagnitude;
                 if (d < best) { best = d; LookCar = c; }
             }
+            if (LookHorse) LookCar = null;   // at yanindaysa E ata bindirir
             // petrol pompasi: pompanin yanindaysak, yakinda duran (kimsenin surmedigi) araba doldurulur
             if (GasPumps.Near(p, 2.4f, out var pump))
             {

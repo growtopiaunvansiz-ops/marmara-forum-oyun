@@ -555,7 +555,8 @@ namespace MarmaraForum
                 foreach (var r in rends) if (r) r.enabled = !driving;
             }
             if (driving) return;
-            bool show = remote || pc.ThirdPerson || pc.LookingBack || PlayerController.InMenu;
+            bool riding = remote ? remote.RidingHorse >= 0 : pc.RiddenHorse;
+            bool show = remote || pc.ThirdPerson || pc.LookingBack || PlayerController.InMenu || riding;
             if (show != lastThird || rendsDirty)
             {
                 lastThird = show; rendsDirty = false;
@@ -579,7 +580,20 @@ namespace MarmaraForum
             rig.armL.localRotation = Quaternion.Euler(-sw * 0.8f, 0, -4f);
             rig.armR.localRotation = Quaternion.Euler(sw * 0.8f, 0, 4f);
             rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop + Mathf.Abs(Mathf.Cos(phase)) * amp * 0.0008f, 0);
-            Footsteps(speed, v.y, crouching);
+            if (riding)
+            {
+                // eyerde oturus: bacaklar ata dogru acik ve one, dizler bukuk, eller dizginde
+                float bob = Mathf.Sin(Time.time * Mathf.Lerp(6f, 14f, Mathf.Clamp01(speed / 14f))) * Mathf.Clamp01(speed / 4f) * 0.04f;
+                rig.legL.localRotation = Quaternion.Euler(-62f, 0, -22f);
+                rig.legR.localRotation = Quaternion.Euler(-62f, 0, 22f);
+                rig.kneeL.localRotation = Quaternion.Euler(80f, 0, 0);
+                rig.kneeR.localRotation = Quaternion.Euler(80f, 0, 0);
+                rig.armL.localRotation = Quaternion.Euler(-38f, 0, -6f);
+                rig.armR.localRotation = Quaternion.Euler(-38f, 0, 6f);
+                rig.torso.localRotation = Quaternion.Euler(6f + Mathf.Clamp01(speed / 14f) * 14f, 0, 0);
+                rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop + bob, 0);
+            }
+            else Footsteps(speed, v.y, crouching);
             float headPitch = remote ? remote.Pitch : pc.Pitch;
             rig.head.localRotation = Quaternion.Euler(Mathf.Clamp(headPitch * 0.4f, -25f, 25f), 0, 0);
 
@@ -699,7 +713,7 @@ namespace MarmaraForum
             Label(band, "FORUM  SİMÜLATÖR", new Vector2(74, -195), new Vector2(520, 50), 34, FontStyle.Bold, TextAnchor.UpperLeft);
             Label(band, "Bakırköy, İstanbul", new Vector2(76, -245), new Vector2(520, 36), 22, FontStyle.Italic, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.6f);
             // lisans geregi model yazarlari (CREDITS.md)
-            Label(band, "Araba modelleri: \"2020 Hyundai i20 N- Line\" — @ShreyanshChaurasia_12 (Sketchfab, CC BY 4.0)\n\"2022 Hyundai i20 Asta\" — Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0) • \"Mercedes-Benz E-class W124\" — OverLord (Sketchfab, CC BY 4.0) • \"Mercedes-Benz CLS 63 AMG\" — DisneyCars (Sketchfab, CC BY 4.0) • \"2022 BMW M5 CS\" — Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0)\nOtobüs: \"bus\" — mamont nikita (Sketchfab, CC BY 4.0)\nAğaç: \"Maple tree\" — atrodler (Sketchfab, CC BY 4.0) • Zombiler ve animasyonlar: Mixamo",
+            Label(band, "Araba modelleri: \"2020 Hyundai i20 N- Line\" — @ShreyanshChaurasia_12 (Sketchfab, CC BY 4.0)\n\"2022 Hyundai i20 Asta\" — Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0) • \"Mercedes-Benz E-class W124\" — OverLord (Sketchfab, CC BY 4.0) • \"Mercedes-Benz CLS 63 AMG\" — DisneyCars (Sketchfab, CC BY 4.0) • \"2022 BMW M5 CS\" — Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0) • \"Horse\" — kenchoo (Sketchfab, CC BY-NC-SA 4.0)\nOtobüs: \"bus\" — mamont nikita (Sketchfab, CC BY 4.0)\nAğaç: \"Maple tree\" — atrodler (Sketchfab, CC BY 4.0) • Zombiler ve animasyonlar: Mixamo",
                   new Vector2(20, 14), new Vector2(620, 110), 12, FontStyle.Normal, TextAnchor.LowerLeft, new Vector2(0, 0)).color = new Color(1, 1, 1, 0.45f);
 
             mainPage = new GameObject("MainPage", typeof(RectTransform)); Stretch(mainPage.transform, band);
