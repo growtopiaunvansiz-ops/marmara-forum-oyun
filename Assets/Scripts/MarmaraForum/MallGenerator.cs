@@ -2147,6 +2147,58 @@ namespace MarmaraForum
                 foreach (var sp in new[] { new Vector3(-2.33f, -0.15f, -0.95f), new Vector3(0.52f, -0.15f, -0.5f), new Vector3(-1.0f, -0.15f, 0.86f), new Vector3(3.92f, -0.15f, 0.86f) })
                     if ((i == 0) || sp.z > 0f) BusPassenger.SeatIn(bus, sp);
             }
+            BuildTrucks(fleet, line, cx);
+        }
+
+        /// <summary>
+        /// Volvo tirlar (RouteTruck.cs), ikiserli konvoy:
+        /// 1) Gunes Cd.'nin dogu ucundan cikip 93T'nin yolunu izler (Fikret Yuzatli'dan asagi, caddeden batiya, ayni sona).
+        /// 2) Caddenin dogu ucundan (hipodrom yani) batiya gelir, sagdaki donus yolundan Fikret Yuzatli'ya girer, yukari cikar,
+        ///    Gunes Cd.'ye saga donup birinci hattin baslangicina kadar gider.
+        /// Yolun sonuna varan tir basa doner: surekli yeni tir geliyor gibi gorunur.
+        /// </summary>
+        void BuildTrucks(BusFleet fleet, BusLine line1, float cx)
+        {
+            if (!Resources.Load<GameObject>("Trucks/truck")) return;
+            const float Pair = RouteTruck.Len + 6.5f;   // konvoydaki iki tirin arasi (merkezden merkeze)
+            for (int k = 0; k < 4; k++)
+            {
+                float s = line1.Length * (k + 0.15f) / 4f;   // otobusler s = 0 ve yarim hatta: aralarina
+                foreach (float o in new[] { 0f, -Pair })
+                {
+                    var t = RouteTruck.Spawn(dyn, line1, Mathf.Repeat(s + o, line1.Length), AV3 + 2.5f);
+                    if (t) fleet.trucks.Add(t);
+                }
+            }
+
+            var pts = new List<Vector2>();
+            float zl = AV3 - 1.7f, r = RS + 3.2f;
+            var c = new Vector2(XC1 + RS, AV3 + RS);
+            for (float x = 400f; x > c.x + 14f; x -= 6f) pts.Add(new Vector2(x, zl));
+            // otobus seridinden donus yoluna (yaricap RS..RS2 arasi) yumusakca gec
+            for (float x = c.x + 14f; x > c.x + 0.5f; x -= 3f) pts.Add(new Vector2(x, Mathf.Lerp(c.y - r, zl, Mathf.SmoothStep(0f, 1f, (x - c.x) / 14f))));
+            for (float a = 270f; a >= 180f - 0.01f; a -= 4f) { float ar = a * Mathf.Deg2Rad; pts.Add(c + r * new Vector2(Mathf.Cos(ar), Mathf.Sin(ar))); }
+            // Fikret Yuzatli'nin kuzeye cikan (dogu) yarisi
+            float offF = XM - (XC1 - 3.2f);
+            for (float z = c.y + 6f; z < ZN - 16f; z += 6f) pts.Add(CrossPt(z, offF));
+            // saga donus: Gunes Cd.'nin dogu yonlu seridi
+            float zg = ZN + 2.2f;
+            var p1 = CrossPt(ZN - 16f, offF);
+            var corner = new Vector2(CrossPt(zg, offF).x, zg);
+            var p2 = new Vector2(corner.x + 14f, zg);
+            for (float k = 0f; k <= 1.001f; k += 0.1f) pts.Add((1 - k) * (1 - k) * p1 + 2 * k * (1 - k) * corner + k * k * p2);
+            for (float x = p2.x + 6f; x < cx + 258f; x += 6f) pts.Add(new Vector2(x, zg));
+            pts.Add(new Vector2(cx + 258f, zg));
+            var line2 = new BusLine(pts);
+            for (int k = 0; k < 3; k++)
+            {
+                float s = line2.Length * (k + 0.5f) / 3f;
+                foreach (float o in new[] { 0f, -Pair })
+                {
+                    var t = RouteTruck.Spawn(dyn, line2, Mathf.Repeat(s + o, line2.Length), AV3 + 2.5f);
+                    if (t) fleet.trucks.Add(t);
+                }
+            }
         }
 
         /// <summary>Duz catili yuksek konut kulesi (kirmizi catili Apartment'tan farkli): pencere dokulu govde, cati plakasi, cati ustu kabin.</summary>

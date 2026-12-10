@@ -27,6 +27,10 @@
   (https://sketchfab.com/3d-models/horse-86d47bdcd5ab41238ba44547e4d21f9c) — Sketchfab,
   lisans: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/).
   Değişiklik: ölçeklendi, oyunda binilebilir yapıldı.
+- **Tır (Volvo FH12):** "VOLVO-FH12- Intercooler" by **Alien1974555** (https://sketchfab.com/Alien1974555)
+  (https://sketchfab.com/3d-models/volvo-fh12-intercooler-5da23008dd4b400a924a74da76c2725f) — Sketchfab,
+  lisans: Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
+  Değişiklik: sadeleştirildi (iki detay seviyesi), ölçeklendi, kabin içi küçük parçalar çıkarıldı.
 - **Otobüs (93T):** "bus" by **mamont nikita** (https://sketchfab.com/mamontnikita62)
   (https://sketchfab.com/3d-models/bus-c1371690104c47649df34180c0b5f7c1) — Sketchfab, lisans: Creative Commons
   Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).

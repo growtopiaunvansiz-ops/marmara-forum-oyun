@@ -66,6 +66,8 @@ namespace MarmaraForum
     {
         const float Dt = 0.02f;
         public readonly List<RouteBus> buses = new List<RouteBus>();
+        /// <summary>Tirlar (RouteTruck.cs): otobuslerle ayni adimda surulur (otobusler onlerindeki tire bakar).</summary>
+        public readonly List<RouteTruck> trucks = new List<RouteTruck>();
         double simT;
 
         void Update()
@@ -76,12 +78,14 @@ namespace MarmaraForum
             while (simT + Dt <= target)
             {
                 bool live = target - simT < 0.5;   // ileri sararken durak gorsellerini (yolcu yurumesi) tetikleme
-                foreach (var b in buses) b.Step(Dt, simT, live, buses);
+                foreach (var b in buses) b.Step(Dt, simT, live, buses, trucks);
+                foreach (var tr in trucks) tr.Step(Dt, simT, buses, trucks);
                 simT += Dt;
                 if (++n > 600000) { simT = target; break; }
             }
             float ahead = (float)(target - simT);
             foreach (var b in buses) b.Present(ahead);
+            foreach (var tr in trucks) tr.Present(ahead);
             Physics.SyncTransforms();   // icerideki oyuncunun carpisma kontrolu otobusun yeni yerini gorsun
         }
 
@@ -89,6 +93,7 @@ namespace MarmaraForum
         {
             simT = 0;
             foreach (var b in buses) b.ResetState();
+            foreach (var tr in trucks) tr.ResetState();
         }
     }
 
@@ -148,7 +153,7 @@ namespace MarmaraForum
         }
 
         /// <summary>Sabit adimli surus (tum bilgisayarlarda ayni sonuc). t: bu adimin ortak saati.</summary>
-        public void Step(float dt, double t, bool live, List<RouteBus> fleet)
+        public void Step(float dt, double t, bool live, List<RouteBus> fleet, List<RouteTruck> trucks)
         {
             if (line == null) return;
             if (dwell > 0f)
@@ -184,6 +189,13 @@ namespace MarmaraForum
                 if (b == this) continue;
                 float gap = b.s - s;
                 if (gap > 0f && gap < 40f) target = Mathf.Min(target, Mathf.Max(0f, (gap - 16f) * 0.7f));
+            }
+            // ayni hatta giden tir onumuzdeyse (RouteTruck.cs)
+            foreach (var tr in trucks)
+            {
+                if (tr.line != line) continue;
+                float gap = tr.s - s;
+                if (gap > 0f && gap < 45f) target = Mathf.Min(target, Mathf.Max(0f, (gap - 6f - RouteTruck.Len / 2f - 4f) * 0.7f));
             }
 
             // siradaki durak: yavasla, tam hizasinda dur, kapilari ac
