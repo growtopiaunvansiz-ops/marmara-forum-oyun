@@ -12,7 +12,7 @@ namespace MarmaraForum
     /// </summary>
     public static class CarModels
     {
-        static readonly string[] Names = { "i20_baked", "i20asta_baked" };
+        static readonly string[] Names = { "i20_baked", "i20asta_baked", "w124_baked" };
         static GameObject[] models;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

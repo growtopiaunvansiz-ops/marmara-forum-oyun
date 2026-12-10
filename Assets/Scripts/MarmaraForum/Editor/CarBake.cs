@@ -18,21 +18,43 @@ namespace MarmaraForum.EditorTools
 
         // name: Resources/Cars/<name>_baked. flipUp: model ters duruyorsa, flipFront: arkasi one bakiyorsa.
         // lean: tangent ve 2. uv atilir (normal haritasi olmayan modeller icin dosya kuculur).
-        static readonly (string src, string name, bool flipUp, bool flipFront, bool lean)[] Cars =
+        // len: boyu (m). tyre: lastik malzemesinin adi verilirse zemin ve tekerlek yerleri sadece lastikten bulunur
+        // (tamponu lastikten asagi sarkan modeller icin).
+        static readonly (string src, string name, bool flipUp, bool flipFront, bool lean, float len, string tyre)[] Cars =
         {
-            ("Assets/Models/Cars/i20.glb", "i20", false, true, true),
-            ("Assets/Models/Cars/i20asta.glb", "i20asta", false, true, false),
+            ("Assets/Models/Cars/i20.glb", "i20", false, true, true, 4.05f, null),
+            ("Assets/Models/Cars/i20asta.glb", "i20asta", false, true, false, 4.05f, null),
+            ("Assets/Models/Cars/w124.glb", "w124", false, true, false, 4.4f, "Tire"),
         };
+
+        /// <summary>Yeni eklenen bir arabanin hazir prefab'i yoksa editor acilinca/derlenince kendiliginden hazirlanir
+        /// (menuye basmaya gerek kalmasin). Oyun calisirken beklenir.</summary>
+        [InitializeOnLoadMethod]
+        static void AutoBakeMissing()
+        {
+            void Tick()
+            {
+                if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+                EditorApplication.update -= Tick;
+                foreach (var c in Cars)
+                    if (!File.Exists(OutDir + "/" + c.name + "_baked.prefab") && File.Exists(c.src))
+                    {
+                        Debug.Log("Marmara Forum: " + c.name + " hazir degil, hazirlaniyor...");
+                        Bake(c.src, c.name, c.flipUp, c.flipFront, c.lean, c.len, c.tyre);
+                    }
+            }
+            EditorApplication.update += Tick;
+        }
 
         [MenuItem("Marmara Forum/Araba Modelini Hazirla")]
         public static void Bake()
         {
-            foreach (var c in Cars) Bake(c.src, c.name, c.flipUp, c.flipFront, c.lean);
+            foreach (var c in Cars) Bake(c.src, c.name, c.flipUp, c.flipFront, c.lean, c.len, c.tyre);
             BusBake.Bake();
             TreeBake.Bake();
         }
 
-        public static void Bake(string srcPath, string name, bool flipUp, bool flipFront, bool lean)
+        public static void Bake(string srcPath, string name, bool flipUp, bool flipFront, bool lean, float carLen = 4.05f, string tyre = null)
         {
             var src = AssetDatabase.LoadAssetAtPath<GameObject>(srcPath);
             if (!src) { Debug.LogError("Marmara Forum: " + srcPath + " bulunamadi (glTFast kurulu mu?)"); return; }
@@ -86,13 +108,15 @@ namespace MarmaraForum.EditorTools
             var L = axes[iL] * (flipFront ? -1f : 1f);
             var H = axes[iH] * (flipUp ? -1f : 1f);
             var rot = Quaternion.Inverse(Quaternion.LookRotation(L, H));
-            float k = 4.05f / Mathf.Max(0.0001f, len[iL]);
+            float k = carLen / Mathf.Max(0.0001f, len[iL]);
             // donmus kutunun alt noktasini ve merkezini bul
             var cs = bounds.center; var ex = bounds.extents;
+            var tyreB = bounds;
+            if (tyre != null) foreach (var (mt, mm) in parts) if (mt.name == tyre) { tyreB = mm.bounds; break; }
             float minY = float.MaxValue;
             for (int i = 0; i < 8; i++)
             {
-                var corner = cs + Vector3.Scale(ex, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                var corner = tyreB.center + Vector3.Scale(tyreB.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
                 minY = Mathf.Min(minY, (rot * corner).y);
             }
             var c = rot * cs * k;
@@ -101,7 +125,7 @@ namespace MarmaraForum.EditorTools
             model.localPosition = new Vector3(-c.x, -minY * k, -c.z);
 
             // tekerlekleri govdeden ayir: dondurulebilsinler (RoadVehicle.RollWheels)
-            int wheels = SplitWheels(root.transform, model, parts, rot, holder, name);
+            int wheels = SplitWheels(root.transform, model, parts, rot, holder, name, tyre);
 
             foreach (var (mat, m) in parts)
             {
@@ -132,20 +156,21 @@ namespace MarmaraForum.EditorTools
         /// ucgenleri (lastik, jant, fren diski) govdeden ayirip "WheelSpin" adli ayri nesnelere koyar.
         /// Nesnenin merkezi aks: oyunda x ekseninde dondurulur, ondekiler direksiyonla y ekseninde cevrilir.
         /// </summary>
-        static int SplitWheels(Transform root, Transform model, List<(Material mat, Mesh mesh)> parts, Quaternion rot, CarMeshHolder holder, string name)
+        static int SplitWheels(Transform root, Transform model, List<(Material mat, Mesh mesh)> parts, Quaternion rot, CarMeshHolder holder, string name, string tyre = null)
         {
             var toCar = Matrix4x4.TRS(model.localPosition, model.localRotation, model.localScale);
             // 1) yere degen noktalar -> 4 kose
             var sum = new Vector3[4]; var cnt = new int[4];
             var world = new List<Vector3[]>();
-            foreach (var (_, m) in parts)
+            foreach (var (pm, m) in parts)
             {
+                bool groundSrc = tyre == null || pm.name == tyre;
                 var v = m.vertices;
                 var w = new Vector3[v.Length];
                 for (int i = 0; i < v.Length; i++)
                 {
                     w[i] = toCar.MultiplyPoint3x4(v[i]);
-                    if (w[i].y < 0.03f)
+                    if (groundSrc && w[i].y < 0.03f)
                     {
                         int q = (w[i].x > 0 ? 1 : 0) + (w[i].z > 0 ? 2 : 0);
                         sum[q] += w[i]; cnt[q]++;

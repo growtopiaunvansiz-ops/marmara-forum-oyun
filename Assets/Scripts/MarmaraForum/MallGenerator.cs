@@ -1692,6 +1692,7 @@ namespace MarmaraForum
                     Tree(new Vector3(c.x, 0.1f, c.y), sz);
                 }
             }
+            MetroHoarding(wq, wqn);   // agaclarin yerine metro insaati panolari (MallGenerator.Hoarding.cs)
             foreach (var (q, nn, t) in Along(wp, wn, 30f, 5f))
             {
                 if (q.x < -290f || AtGateP(q)) continue;
