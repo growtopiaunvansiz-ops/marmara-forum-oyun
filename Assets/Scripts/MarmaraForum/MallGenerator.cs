@@ -1113,22 +1113,22 @@ namespace MarmaraForum
             float zm = (AV1 + AV2) / 2, hw = 2.5f, hp = 1.5f;
             float sg = Mathf.Sign(XB - EX), XL = Mathf.Min(EX, XB), XR = Mathf.Max(EX, XB);
             List<Vector2> RR(float xa, float za, float xb, float zb) => B.Rect(Mathf.Min(xa, xb), Mathf.Min(za, zb), Mathf.Max(xa, xb), Mathf.Max(za, zb));
-            Chunked("Median", -400f, XL - hw, AV1, AV2, 0.2f, grassTop, kerb, 0.2f);
+            Chunked("Median", -400f, XL - hw, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
             // junction with İsmail Erez Blv.: the median opens for turning traffic, then a crossing refuge
             // crossing lines up with the "S A" letters on the curve, the median opening is at the side road's mouth
             float JCX = JunctionX, JX1 = SX2 + 2f;
-            Chunked("Median", XR + hw, JCX - 2.5f, AV1, AV2, 0.2f, grassTop, kerb, 0.2f);
+            Chunked("Median", XR + hw, JCX - 2.5f, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
             B.Prism(stat, "Refuge", B.Rect(JCX - 2.5f, AV1, JCX + 2.5f, AV2), -0.3f, 0.15f, mPaving, kerb);
             B.Cyl(stat, new Vector3(JCX + 2.5f, 0.075f, zm), (AV2 - AV1) / 2, 0.15f, mPaving, true, null, "RefugeNose");
-            B.Cyl(stat, new Vector3(JX1, 0.1f, zm), (AV2 - AV1) / 2, 0.2f, grassTop, true, null, "MedianNose");
+            B.Cyl(stat, new Vector3(JX1, 0.16f, zm), (AV2 - AV1) / 2, 0.32f, grassTop, true, null, "MedianNose");
             // refuj, parkin dogusundaki ara sokagin agzinda acik: sokaktan gelen sola donup karsi seride gecebilir (ve tersi)
             const float MO0 = XC0 - 2f, MO1 = XC1 + 2f, MR = (AV2 - AV1) / 2;
-            Chunked("Median", JX1, MO0 - MR, AV1, AV2, 0.2f, grassTop, kerb, 0.2f);
-            B.Cyl(stat, new Vector3(MO0 - MR, 0.1f, zm), MR, 0.2f, grassTop, true, null, "MedianNose");
-            B.Cyl(stat, new Vector3(MO1 + MR, 0.1f, zm), MR, 0.2f, grassTop, true, null, "MedianNose");
-            Chunked("Median", MO1 + MR, 400f, AV1, AV2, 0.2f, grassTop, kerb, 0.2f);
-            B.Prism(stat, "Median", RR(EX + sg * hw, AV1, XB + sg * hw, zm - hp), -0.3f, 0.2f, grassTop, kerb, 0.2f);
-            B.Prism(stat, "Median", RR(EX - sg * hw, zm + hp, XB - sg * hw, AV2), -0.3f, 0.2f, grassTop, kerb, 0.2f);
+            Chunked("Median", JX1, MO0 - MR, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
+            B.Cyl(stat, new Vector3(MO0 - MR, 0.16f, zm), MR, 0.32f, grassTop, true, null, "MedianNose");
+            B.Cyl(stat, new Vector3(MO1 + MR, 0.16f, zm), MR, 0.32f, grassTop, true, null, "MedianNose");
+            Chunked("Median", MO1 + MR, 400f, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
+            B.Prism(stat, "Median", RR(EX + sg * hw, AV1, XB + sg * hw, zm - hp), -0.3f, 0.32f, grassTop, kerb, 0.2f);
+            B.Prism(stat, "Median", RR(EX - sg * hw, zm + hp, XB - sg * hw, AV2), -0.3f, 0.32f, grassTop, kerb, 0.2f);
             B.Prism(stat, "Refuge", RR(EX - hw, AV1, EX + hw, zm - hp), -0.3f, 0.15f, mPaving, kerb);
             B.Prism(stat, "Refuge", RR(XL - hw, zm - hp, XR + hw, zm + hp), -0.3f, 0.15f, mPaving, kerb);
             B.Prism(stat, "Refuge", RR(XB - hw, zm + hp, XB + hw, AV2), -0.3f, 0.15f, mPaving, kerb);
@@ -1190,7 +1190,7 @@ namespace MarmaraForum
                 for (float t = 0.12f; t < len; t += 0.14f)
                     B.Box(stat, p0 + dirN * t + Vector3.up * 0.72f, new Vector3(0.02f, 0.72f, 0.02f), rail, false, rot, "RailBar", false);
             }
-            Vector3 V(float x, float z) => new Vector3(x, 0.2f, z);
+            Vector3 V(float x, float z) => new Vector3(x, 0.32f, z);
             float zA = AV1 + 0.4f, zB = AV2 - 0.4f;
             // the S path inside the median
             float hs = sg * hw;
@@ -1233,15 +1233,15 @@ namespace MarmaraForum
                 if ((x < Mathf.Min(EX, XB) - 8f || x > Mathf.Max(EX, XB) + 8f) && (x < JunctionX - 8f || x > SX2 + 8f))
                 {
                     // wide grass median with two rows of big plane trees
-                    Tree(new Vector3(x + Rnd(-2f, 2f), 0.2f, AV1 + 3.5f + Rnd(-0.8f, 0.8f)), Rnd(1.6f, 2.2f));
-                    Tree(new Vector3(x + 7f + Rnd(-2f, 2f), 0.2f, AV2 - 3.5f + Rnd(-0.8f, 0.8f)), Rnd(1.6f, 2.2f));
+                    Tree(new Vector3(x + Rnd(-2f, 2f), 0.32f, AV1 + 3.5f + Rnd(-0.8f, 0.8f)), Rnd(1.6f, 2.2f));
+                    Tree(new Vector3(x + 7f + Rnd(-2f, 2f), 0.32f, AV2 - 3.5f + Rnd(-0.8f, 0.8f)), Rnd(1.6f, 2.2f));
                 }
             }
             for (float x = -180f; x <= 180f; x += 45f)
             {
                 if (x > Mathf.Min(EX, XB) - 12f && x < Mathf.Max(EX, XB) + 12f) continue;
                 if (x > JunctionX - 10f && x < SX2 + 10f) continue;
-                var bp = new Vector3(x, 0.2f, (AV1 + AV2) / 2);
+                var bp = new Vector3(x, 0.32f, (AV1 + AV2) / 2);
                 B.Box(stat, bp + Vector3.up * 0.9f, new Vector3(0.4f, 1.8f, 0.25f), mDark, true, null, "AdLeg");
                 B.Box(stat, bp + Vector3.up * 2.4f, new Vector3(1.4f, 2.0f, 0.3f), mDark, false, null, "AdFrame");
                 B.Box(stat, bp + new Vector3(0, 2.4f, -0.16f), new Vector3(1.2f, 1.8f, 0.02f), B.Lit(Color.white, 0.4f, 0, Tex.Screen(30 + (int)x)), false, null, "AdFace", false);
