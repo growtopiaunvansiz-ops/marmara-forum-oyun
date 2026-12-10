@@ -277,13 +277,13 @@ namespace MarmaraForum
 
             // otopark: kaldirimdan duvara kadar asfalt, beyaz park cizgileri
             // uydu goruntusu: otopark sadece girisin onunde (~100 m); disinda kaldirim + agacli toprak serit
-            B.Box(g, new Vector3(10.4f, 0.03f, 10f), new Vector3(20.2f, 0.06f, 100f), mAsphalt, true, null, "GateParking", false);
-            foreach (var (z0, z1) in new[] { (-60f, -40f), (60f, 130f) })
-                B.Box(g, new Vector3(10.4f, 0.04f, (z0 + z1) / 2), new Vector3(20.2f, 0.08f, z1 - z0), dirtG, true, null, "GateVerge", false);
-            for (float z = -38f; z < 58f; z += 2.7f)
+            // Street View: otopark duvar boyunca uzun (~190 m) ama sig: kaldirimdan duvara ~10 m, arabalar burnu duvara tek sira.
+            // Asagidaki duvar ve arkasi once x=21'den kurulur, sonra hepsi GateShift kadar yola yaklastirilir.
+            B.Box(g, new Vector3(5.4f, 0.03f, 35f), new Vector3(10.2f, 0.06f, 190f), mAsphalt, true, null, "GateParking", false);
+            for (float z = -58f; z < 128f; z += 2.7f)
             {
                 if (Mathf.Abs(z) < 7f) continue;   // girisin onu bos
-                B.Box(g, new Vector3(16.5f, 0.065f, z), new Vector3(7f, 0.01f, 0.12f), mWhite, false, null, "ParkLine", false);
+                B.Box(g, new Vector3(6.6f, 0.065f, z), new Vector3(5.2f, 0.01f, 0.12f), mWhite, false, null, "ParkLine", false);
             }
             // duvar (girişte bosluk)
             foreach (var (z0, z1) in new[] { (-60f, -5f), (5f, 130f) })
@@ -343,7 +343,8 @@ namespace MarmaraForum
             }
             // ---- duvarin arkasi (uydu): bos cimen yerine toprak avlu, yola dik dizilmis kirma catili ahir bloklari,
             // girisin solunda L bicimli idare binasi, avluda ve duvar boyunca agaclar. Bloklar asil ahirlara kadar uzanir.
-            float StableX(float z) => g.InverseTransformPoint(new Vector3(XC1 + 90f, 0, g.TransformPoint(new Vector3(40f, 0, z)).z)).x - 3f;
+            const float GateShift = 10f;
+            float StableX(float z) => g.InverseTransformPoint(new Vector3(XC1 + 90f, 0, g.TransformPoint(new Vector3(40f, 0, z)).z)).x - 3f + GateShift;
             {
                 float xe = Mathf.Max(StableX(-60f), StableX(130f));
                 B.Box(g, new Vector3((21.2f + xe) / 2, 0.035f, 35f), new Vector3(xe - 21.2f, 0.07f, 190f), dirtG, false, null, "CompoundGround", false);
@@ -369,17 +370,20 @@ namespace MarmaraForum
             {
                 if (Mathf.Abs(z) < 14f) continue;
                 if (H(z * 0.7f) < 0.55f) LTree(new Vector3(23.5f, 0, z + 2f * H(z)), 0.8f + 0.4f * H(z * 2.1f));
-                if ((z < -40f || z > 60f) && H(z * 1.3f) < 0.5f) LTree(new Vector3(4f, 0.08f, z), 1f);
             }
             LTree(new Vector3(34f, 0, 2f), 1.3f); LTree(new Vector3(40f, 0, 12f), 1.1f);
+
+            // duvar ve arkasindaki her sey yola yaklasir (otopark sig kalsin)
+            foreach (Transform ch in g)
+                if (ch.localPosition.x > 18f) ch.localPosition -= new Vector3(GateShift, 0, 0);
 
             // park etmis arabalar (burunlari duvara)
             float H(float x) { float v = Mathf.Sin(x * 12.9898f) * 43758.5453f; return v - Mathf.Floor(v); }
             float carYaw = rot.eulerAngles.y + 90f;
-            for (float z = -36.6f; z < 56f; z += 2.7f)
+            for (float z = -56.6f; z < 126f; z += 2.7f)
             {
-                if (Mathf.Abs(z) < 8f || H(z) < 0.3f) continue;
-                var wp = g.TransformPoint(new Vector3(16.5f, 0.06f, z + 1.35f));
+                if (Mathf.Abs(z) < 8f || H(z) < 0.25f) continue;
+                var wp = g.TransformPoint(new Vector3(8.2f, 0.06f, z + 1.35f));
                 Hatchback(dyn, wp, carYaw, new Color(0.93f, 0.94f, 0.95f));
             }
         }
