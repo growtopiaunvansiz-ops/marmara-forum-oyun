@@ -1720,6 +1720,7 @@ namespace MarmaraForum
             BuildSlipRoad();
             BuildFikretYuzatli();
             BuildFikretEast();   // girisin dogu yani: park etmis kamyonetler, evler, bloklar (MallGenerator.FikretEast.cs)
+            BuildHippodrome();   // Veliefendi Hipodromu ve ahirlar (MallGenerator.Hippodrome.cs)
             BusStop(XB + 14f);   // just past the far end of the S crossing
             for (int i = 0; i < 260; i++)
             {

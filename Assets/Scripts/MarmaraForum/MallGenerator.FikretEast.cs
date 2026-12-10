@@ -168,16 +168,7 @@ namespace MarmaraForum
                 var hp = new Vector3(q.x, 0, q.y);
                 B.Box(g, hp + Vector3.up * 1.8f, new Vector3(9f, 3.6f, 8f), houseWall, true, null, "House");
                 foreach (float sd in new[] { -1f, 1f })
-                    B.Box(g, hp + new Vector3(0, 4.6f, sd * 2f), new Vector3(9.6f, 0.2f, 4.8f), roofRed, false, Quaternion.Euler(sd * -28f, 0, 0), "HouseRoof");
-            }
-
-            // en arkada sira sira yuksek bloklar (fotograftaki gibi kirli beyaz / kiremit renkli)
-            var cols = new[] { new Color(0.9f, 0.88f, 0.84f), new Color(0.78f, 0.52f, 0.42f), new Color(0.86f, 0.84f, 0.8f), new Color(0.74f, 0.46f, 0.38f) };
-            for (int i = 0; i < 10; i++)
-            {
-                float z = AV3 + 215f + 22f * (i % 3) + 4f * H(i, 3f);
-                float x = CrossPt(z, -14.4f).x + 25f + 30f * i;
-                Tower(new Vector3(x, 0, z), 17f, 15f, 15 + (int)(H(i, 9f) * 7f), cols[i % cols.Length]);
+                    B.Box(g, hp + new Vector3(0, 4.6f, sd * 2f), new Vector3(9.6f, 0.2f, 4.8f), roofRed, false, Quaternion.Euler(sd * 28f, 0, 0), "HouseRoof");
             }
 
             // girisin iki yaninda yaya gecidi levhalari (zebra: z = AV3 + 6)
