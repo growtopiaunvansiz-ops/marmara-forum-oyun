@@ -548,7 +548,7 @@ namespace MarmaraForum
             var pc = PlayerController.Instance;
             if (rig == null || (!remote && !pc)) return;
             // arabada: karakter gizli (arabadaki sofor figuru gorunur)
-            bool driving = remote ? remote.IsDriving : pc.DrivenCar;
+            bool driving = remote ? remote.IsDriving || remote.DrivingTruck >= 0 : pc.DrivenCar || pc.DrivenTruck;
             if (driving != hiddenForCar && rends != null)
             {
                 hiddenForCar = driving;

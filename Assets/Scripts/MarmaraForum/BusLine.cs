@@ -193,7 +193,7 @@ namespace MarmaraForum
             // ayni hatta giden tir onumuzdeyse (RouteTruck.cs)
             foreach (var tr in trucks)
             {
-                if (tr.shared != line || tr.BusS < 0f) continue;
+                if (tr.shared != line || tr.BusS < 0f || tr.Hijacked) continue;
                 float gap = tr.BusS - s;
                 if (gap > 0f && gap < 45f) target = Mathf.Min(target, Mathf.Max(0f, (gap - 6f - RouteTruck.Len / 2f - 4f) * 0.7f));
             }

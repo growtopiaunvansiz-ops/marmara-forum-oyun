@@ -131,9 +131,56 @@ namespace MarmaraForum
         }
 
         /// <summary>Sabit adimli surus (tum bilgisayarlarda ayni sonuc). t: bu adimin ortak saati.</summary>
+        /// <summary>Bir oyuncu bu tiri surdu (ya da suruyor): hattan cikti, birakildigi yerde kalir.</summary>
+        public bool Hijacked { get; private set; }
+        bool localDriver;
+
+        /// <summary>Bu bilgisayardaki oyuncu biniyor (true) / iniyor (false).</summary>
+        public void TakeOver(bool local) { localDriver = local; if (local) { Hijacked = true; speed = 0f; } else speed = 0f; }
+
+        /// <summary>Baska bir oyuncu bu tiri suruyor mu?</summary>
+        public NetPlayer RemoteDriver
+        {
+            get
+            {
+                int i = Index;
+                foreach (var p in NetPlayer.All)
+                    if (p && p.IsSpawned && !p.IsOwner && p.DrivingTruck == i) return p;
+                return null;
+            }
+        }
+
+        /// <summary>Surucu (PlayerController.Truck.cs) tiri yerlestirir.</summary>
+        public void Drive(Vector3 pos, Quaternion rot, float v)
+        {
+            float signed = Vector3.Dot(pos - transform.position, rot * Vector3.forward);
+            transform.SetPositionAndRotation(pos, rot);
+            speed = v;
+            Visual(signed, rot * Vector3.forward);
+        }
+
+        void Update()
+        {
+            if (localDriver) return;
+            var r = RemoteDriver;
+            if (!r) return;
+            Hijacked = true;
+            // diger oyuncunun konumu kabinde: tir onun altinda
+            var rt = r.transform;
+            var rot = Quaternion.Euler(0, rt.eulerAngles.y, 0);
+            var want = rt.position - rot * PlayerController.TruckSeat;
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            var np = Vector3.Lerp(transform.position, want, 1f - Mathf.Exp(-15f * dt));
+            var nr = Quaternion.Slerp(transform.rotation, rot, 1f - Mathf.Exp(-12f * dt));
+            float signed = Vector3.Dot(np - transform.position, nr * Vector3.forward);
+            speed = signed / dt;
+            transform.SetPositionAndRotation(np, nr);
+            Visual(signed, nr * Vector3.forward);
+        }
+
         public void Step(float dt, double t, List<RouteBus> buses, List<RouteTruck> trucks)
         {
-            if (line == null) return;
+            if (line == null || Hijacked) return;
             Vector3 pos = line.Sample(s), hd = Heading(s);
             float target = maxSpeed;
 
@@ -157,7 +204,7 @@ namespace MarmaraForum
             // ayni cizgide onumuzdeki tir ya da otobus
             foreach (var o in trucks)
             {
-                if (o == this || o.line != line) continue;
+                if (o == this || o.line != line || o.Hijacked) continue;
                 float gap = o.s - s;
                 if (gap > 0f && gap < 55f) target = Mathf.Min(target, Mathf.Max(0f, (gap - Len - 5f) * 0.6f));
             }
@@ -177,7 +224,7 @@ namespace MarmaraForum
         /// <summary>Bu karenin gorunumu: son adimdan `ahead` saniye ileri.</summary>
         public void Present(float ahead)
         {
-            if (line == null) return;
+            if (line == null || Hijacked) return;
             if (wrapped) { wrapped = false; Repair(); }
             float sr = Mathf.Min(s + speed * ahead, line.Length);
             var hd = Heading(sr);
@@ -185,11 +232,16 @@ namespace MarmaraForum
             Vector3 front = line.Sample(Mathf.Min(sr + 5f, line.Length)), back = line.Sample(Mathf.Max(sr - 5f, 0f));
             var d = front - back; if (d.sqrMagnitude > 1e-3f) hd = d.normalized;
             var p = line.Sample(sr) + Vector3.up * 0.04f;
-            transform.SetPositionAndRotation(p, Quaternion.Euler(0, Mathf.Atan2(hd.x, hd.z) * Mathf.Rad2Deg, 0));
-            // tekerlekleri gidilen yol kadar dondur (yaricap ~0.55 m)
             float moved = hasLast ? Vector3.Distance(lastP, p) : 0f;
             lastP = p; hasLast = true;
-            if (moved < 5f && tyres != null && tyres.Length > 0)
+            transform.SetPositionAndRotation(p, Quaternion.Euler(0, Mathf.Atan2(hd.x, hd.z) * Mathf.Rad2Deg, 0));
+            Visual(moved, hd);
+        }
+
+        /// <summary>Tekerlekleri gidilen yol kadar dondurur (yaricap ~0.55 m), agir hasarda duman.</summary>
+        void Visual(float moved, Vector3 hd)
+        {
+            if (Mathf.Abs(moved) < 5f && tyres != null && tyres.Length > 0)
             {
                 roll = Mathf.Repeat(roll + moved / 0.55f * Mathf.Rad2Deg, 360f);
                 var q = Quaternion.Euler(roll, 0, 0);
