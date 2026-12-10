@@ -1,0 +1,24 @@
+MARMARA FORUM YENILEMESI - ARASTIRMA NOTU
+11.12.2026 | Incelenen temel commit: 48dbd5f
+
+Dosyalar: arastirma.html (gorsel rapor), kaynaklar.json (16 kaynak, 12 fotograf + 1 analiz semasi, kod olculeri).
+Fotograflar baglanti ile gosterilir. Oyun varligi olarak indirilmedi.
+
+SONUC
+Dis ana kabuk 150x60 birim; H14, cati12.6. Silindirik ozel hacim24. Ic sinir190x113, dort kat, FH6, duvar24.4; merkez Z=-2500. Bunlar mevcut oyunun degerleri, gercek AVM'nin dogrulanmis olculeri degil.
+Zemindeki ornek ana koridor5m, ust kat ornegi8m; bircok galeri boslugu3.5-4m.
+On cepheZ30, kaldirimZ36, tasit yoluZ40. R30'u tek basina buyutmek yola tasar.
+
+REFERANS KARARI
+2021 yenilemesi ana yon; eski fotograf tarihleri ayrildi. 2017 akademik1.kat semasi guncel magaza plani degildir. Guncel olcekli roloveye ulasilamadi.
+135000m2 GLA, mimarin362629m2 usable area, Anel350000m2 toplam alan ve DS'nin95000m2 site/250000m2 construction degerleri farkli kapsamlarla kaydedildi. Bu sayilar bina eni-boyu gibi kullanilmayacak.
+
+ILK UYGULAMA
+Ana giris -> ilk buyuk galeri -> yuruyen merdiven -> ust kat bakisi. Once iki gri model secenegi, sonra ayni kameralarla karsilastirma.
+Dis/ici ortak olcu parametreleriyle yonet; yol, kaldirim, portal, NPC, kaynak/ganimet ve spawn noktalarini birlikte ele al.
+Ucgen tavan kaseti, isiklik, kat kenari, farkli vitrin modulleri; daha sonra Food/Coffee/Garden Zone.
+12-16m koridor ve18-28m galeri boslugu yalnizca TASARIM DENEMESI; gercek bina olcusu veya mevzuat degil.
+Scene onizlemesini ve normal Play akisinin temiz kalmasini koru. Iki oyuncu ayni surumle test edilmeli.
+
+SINIR
+Bu teslim yalnizca arastirma ve uygulama planidir. Mevcut Unity import/ayar farklari degistirilmedi. Tum bulgularin baglantilari gorsel raporda ve JSON'da.

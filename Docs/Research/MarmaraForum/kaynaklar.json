@@ -1,0 +1,357 @@
+{
+  "title": "Marmara Forum araştırması",
+  "date": "2026-12-11",
+  "scope": "Araştırma; oyun geometrisinde değişiklik yok",
+  "sources": [
+    {
+      "id": "S01",
+      "title": "Marmara Forum — Hakkımızda",
+      "url": "https://www.marmaraforum.com.tr/hakkimizda/",
+      "type": "Resmî / güncel site",
+      "note": "135.000 m² kiralanabilir alan; 300 üzeri marka. Bu rakam zemin oturumu değildir.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S02",
+      "title": "Tabanlıoğlu Architects — proje arşivi",
+      "url": "https://www.tabanlioglu.com/project/marmara-forum-shopping-office-gardens/",
+      "type": "Mimar / 2005–2011 proje",
+      "note": "362.629 m² “usable area” ifadesi, çatı terası ve iki mimari fotoğraf. Alan kapsamı GLA ile eş tutulamaz.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S03",
+      "title": "Multi — yenileme duyurusu",
+      "url": "https://multi.eu/tr/news-tr/multi-turkey-renovates-over-200000-sqm-of-retail-real-estate-assets/",
+      "type": "İşletmeci / 23.12.2021",
+      "note": "Koridor, yemek alanı, asansör, aydınlatma ve ortak alan yenilemesi; 5.000 m² Garden Zone terası.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S04",
+      "title": "DS Studio — Marmara Forum Commercial Complex",
+      "url": "https://www.ds-la.studio/work/marmara-forum-commercial-complex/",
+      "type": "Peyzaj tasarımcısı / 2009–2011",
+      "note": "95.000 m² site area ve 250.000 m² construction area. Tanımlar diğer kaynaklarla birebir aynı değil.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S05",
+      "title": "Anel Group — Marmara Forum Shopping Mall",
+      "url": "https://anelgroup.com/en/project/marmara-forum-avm-2/",
+      "type": "Uygulama firması / 2010–2011",
+      "note": "350.000 m² toplam alan, elektromekanik iş kapsamı ve dış cephe fotoğraf arşivi.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S06",
+      "title": "Aydoğan & Şalgamcıoğlu — dolaşım araştırması",
+      "url": "https://www.researchgate.net/publication/318502122_ARCHITECTURAL_MORPHOLOGY_AND_USER_BEHAVIOR_RELATIONSHIP_IN_SHOPPING_MALLS_A_COMPARATIVE_CASE_STUDY_ON_FORUM_SHOPPING_CENTERS_IN_ISTANBUL_THROUGH_SYNTACTIC_ANALYSIS",
+      "type": "Akademik / Temmuz 2017",
+      "note": "Dört kat ve dört giriş anlatımı; seçilen 1. katın dolaşım analizi. Güncel uygulama projesi veya ölçülü rölöve değildir.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S07",
+      "title": "ArchDaily — Cloud Playground / Carve",
+      "url": "https://www.archdaily.com/939901/marmara-forum-cloud-playground-carve",
+      "type": "Mimarlık yayını / 21.05.2020",
+      "note": "400 m² oyun alanı; sokaktan 24 m yüksek teras; fotoğraflar Aslı Dayıoğlu. Bu alan bütün terasın alanı değildir.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S08",
+      "title": "Carve — Marmara Forum",
+      "url": "https://www.carve.nl/en/item/212",
+      "type": "Tasarımcı / 08.04.2020",
+      "note": "Bulut oyun yapısının konsept ve imalat görselleri. Konsept çizimleri bitmiş yapının fotoğrafı sayılmadı.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S09",
+      "title": "Marmara Forum — alışveriş dizini",
+      "url": "https://www.marmaraforum.com.tr/alisveris/",
+      "type": "Resmî / erişim 11.12.2026",
+      "note": "Zemin, 1., 2., 3. kat, -1 ve B Blok etiketleri; seçili mağazaların kat bilgileri. İlk sayfa tam mağaza listesi değildir.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S10",
+      "title": "Marmara Forum — yeme içme dizini",
+      "url": "https://www.marmaraforum.com.tr/yeme-icme/",
+      "type": "Resmî / erişim 11.12.2026",
+      "note": "3. kattaki yemek markaları ile diğer katlardaki kafe örnekleri. Dizin bir geometrik kat planı sunmuyor.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S11",
+      "title": "Conceptional — F&B Masterplanning",
+      "url": "https://conceptional.nl/project/marmara-forum-istanbul",
+      "type": "Danışman / proje yılı 2021",
+      "note": "Yemek ve restoran karması ile yerleşiminin yeniden ele alınması. Fotoğrafları doğrulanamadığı için panoya alınmadı.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S12",
+      "title": "Coster Design — Foodcourt Marmara Forum",
+      "url": "https://www.costerdesign.nl/post/food-court-marmara-forum-istanbul",
+      "type": "Tasarımcı / 2017; 2016 ön çalışma",
+      "note": "Üst kat yemek alanı, yeşil teras ve dolaşım için ön tasarım. Uygulanmış güncel durumun kanıtı olarak kullanılmadı.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S13",
+      "title": "CampbellRigg — branding and navigation",
+      "url": "https://campbellrigg.com/work/shopping-malls/marmara-forum-shopping-mall-design-consultants",
+      "type": "Tasarımcı / konsept önerileri",
+      "note": "Cephe, tabela ve yönlendirme önerileri; sayfa bunları kavramsal tasarım olarak tanımlıyor. Açılış tarihi gibi çelişen bilgiler bu kaynaktan alınmadı.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S14",
+      "title": "Muhterem’le Geziye — iç mekân fotoğrafları",
+      "url": "https://muhteremlegeziye.blogspot.com/2021/12/marmara-forum.html",
+      "type": "Ziyaretçi fotoğrafları / 22.12.2021 yayını",
+      "note": "Yazar çekimleri Mart ayında yaptığını belirtiyor. Koridor, yürüyen merdiven, Coffee Zone ve Food Zone karşılaştırması için tarihli arşiv.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S15",
+      "title": "Narlight — 2018 ürün kataloğu, s.53",
+      "url": "https://www.narlight.com.tr/Content/files/katalog.pdf#page=28",
+      "type": "Aydınlatma üreticisi / 2018",
+      "note": "Koyu silindirik kolonlar, kolon çevresi armatürler ve teras örtüsü için ayrıntı referansı.",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": "S16",
+      "title": "ICSC — European Shopping Centre Awards 2012",
+      "url": "https://www.icsc.com/uploads/awards/European_2012Winners.pdf#page=9",
+      "type": "Sektörel ödül belgesi / 2012",
+      "note": "135.000 m² GLA; açık pazar, teras ve çocuk sokağı programını tarihsel olarak destekliyor.",
+      "accessed": "2026-12-11"
+    }
+  ],
+  "photos": [
+    {
+      "id": "F01",
+      "group": "dis",
+      "title": "Cam giriş ve koyu silindirik hacim",
+      "source": "S02",
+      "era": "Arşiv · çekim tarihi belirsiz",
+      "credit": "Tabanlıoğlu Architects proje arşivi",
+      "url": "https://www.tabanlioglu.com/wp-content/uploads/2016/03/TA_TabanliogluArchitects_Marmara_Forum_7.jpg",
+      "note": "Yatay cam hacim, geniş saçak ve yüksek koyu kütlenin oranları.",
+      "sourcePage": "https://www.tabanlioglu.com/project/marmara-forum-shopping-office-gardens/",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F02",
+      "group": "ic",
+      "title": "Galeri ve üçgen tavan düzeni",
+      "source": "S02",
+      "era": "Arşiv · çekim tarihi belirsiz",
+      "credit": "Tabanlıoğlu Architects proje arşivi",
+      "url": "https://www.tabanlioglu.com/wp-content/uploads/2016/03/TA_TabanliogluArchitects_Marmara_Forum_2.jpg",
+      "note": "Üçgen ışık cepleri, açık kat kenarı, parlak taş ve farklı vitrin genişlikleri.",
+      "sourcePage": "https://www.tabanlioglu.com/project/marmara-forum-shopping-office-gardens/",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F03",
+      "group": "dis",
+      "title": "Taş cephe ve giriş meydanı",
+      "source": "S05",
+      "era": "Arşiv · sitede 2017 yükleme yolu",
+      "credit": "Anel Group proje galerisi",
+      "url": "https://anelgroup.com/wp-content/uploads/2017/04/marmara_03_EB.jpg",
+      "note": "Cam yarıklar, geniş taş yüzeyler ve insan ölçeğindeki giriş çevresi.",
+      "sourcePage": "https://anelgroup.com/en/project/marmara-forum-avm-2/",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F04",
+      "group": "dis",
+      "title": "Gece girişinin derinliği",
+      "source": "S05",
+      "era": "Arşiv · sitede 2017 yükleme yolu",
+      "credit": "Anel Group proje galerisi",
+      "url": "https://anelgroup.com/wp-content/uploads/2017/04/Marmara-Forum-Alisveris-Merkezi_2_EB.jpg",
+      "note": "Kütle arası giriş, yüksek cam açıklık ve düşey cephe oranları.",
+      "sourcePage": "https://anelgroup.com/en/project/marmara-forum-avm-2/",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F05",
+      "group": "dis",
+      "title": "Kavisli cephe ve yatay ışık bantları",
+      "source": "S05",
+      "era": "Arşiv · sitede 2017 yükleme yolu",
+      "credit": "Anel Group proje galerisi",
+      "url": "https://anelgroup.com/wp-content/uploads/2017/04/forummarmara_EB.jpg",
+      "note": "Yuvarlatılmış köşe, üst disk ve kesintisiz yatay bant ritmi.",
+      "sourcePage": "https://anelgroup.com/en/project/marmara-forum-avm-2/",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F06",
+      "group": "ic",
+      "title": "Işıklık altında merdiven aksı",
+      "source": "S14",
+      "era": "2021 yayını · Mart çekimleri",
+      "credit": "Muhterem’le Geziye",
+      "url": "https://blogger.googleusercontent.com/img/a/AVvXsEiU2eqTekLK7Q_3AWUgbdMQUEviuDgSsO5dUXC31FipB-jhRPgK_nunP2ihFW1k6BcrP26lwVHkaIqQ8i_Gc6_i1_rtoGgoHVdXv2f-XcK2O3r_CdTiStLdqJ8dMJYAZLZuSgPiN0T0dRtVpADmeCzvDjuNSuZ6u5KkPOMIrdRUaVVdDaW238PsTQ=w640-h480",
+      "note": "Cam çatı ve arka arkaya açılan galeri boşlukları.",
+      "sourcePage": "https://muhteremlegeziye.blogspot.com/2021/12/marmara-forum.html",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F07",
+      "group": "ic",
+      "title": "Coffee Zone ve taş yüzey",
+      "source": "S14",
+      "era": "2021 yayını · Mart çekimleri",
+      "credit": "Muhterem’le Geziye",
+      "url": "https://blogger.googleusercontent.com/img/a/AVvXsEiArLvf95bhmllOu9ycRGfyRXVRy25FnXptZVe04G_ZwXY0x_vzV957NotUtgoPxpXJYw3GxR0iXZtYm-hBNwWnBWb6SteryTPBviBxXA6ai86n2JWyxBtTH54bt4WheSYgV-SxPOXXER0UWDwBNsDzsUPGyPov-pjq6Z7trS45aUsvR4GqBu-gJg=w640-h360",
+      "note": "Bölge tabelası, asılı kahve simgesi ve farklı yüzey karakteri.",
+      "sourcePage": "https://muhteremlegeziye.blogspot.com/2021/12/marmara-forum.html",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F08",
+      "group": "ic",
+      "title": "Food Zone: oturma ve tavan",
+      "source": "S14",
+      "era": "2021 yayını · Mart çekimleri",
+      "credit": "Muhterem’le Geziye",
+      "url": "https://blogger.googleusercontent.com/img/a/AVvXsEiNNuguwnr67N2Ve6TRLGQrtO60E13ag1AQR_hnVX8ZpG1aYfpBW6VHFAPaBxknGfSQjniQAONrOq-sZ7EmsPGxaCx5btkf2Y5-PS4lq-MW8VvM6sE-bGrW8kKLjVMvR2vyTfjfrQIQARQD-FJM3pmKnd3ovpiuZ1H9S3jWnYWDmkMwf04oj_OaZA=w640-h390",
+      "note": "Koyu kolonlar, sıcak ışık, bitkiler ve açık oturma düzeni.",
+      "sourcePage": "https://muhteremlegeziye.blogspot.com/2021/12/marmara-forum.html",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F09",
+      "group": "ic",
+      "title": "Yürüyen merdiven ve çift kat görüşü",
+      "source": "S14",
+      "era": "2021 yayını · Mart çekimleri",
+      "credit": "Muhterem’le Geziye",
+      "url": "https://blogger.googleusercontent.com/img/a/AVvXsEj8ghmZ4ZP1aAXU4sSs_wzsvEOFq8S8TRYuquzKkgQMrzRsYiBunIJey82DHgvRsHP76AzJd2h102t07GAXBvFqnrq8C7bhLCaAc-cYKeN0lnaRC_VXJOjk7c3bV90yqrvXnBqX64b-HLN1sLcsDFr1JDspYsB-MB-TIj_XAxDvIUERcz1LKDAc1w=w640-h480",
+      "note": "Geniş geçiş, büyük taşıyıcılar ve katlar arasındaki açık görüş.",
+      "sourcePage": "https://muhteremlegeziye.blogspot.com/2021/12/marmara-forum.html",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F10",
+      "group": "ic",
+      "title": "Mağaza sokağının ışık ritmi",
+      "source": "S14",
+      "era": "2021 yayını · Mart çekimleri",
+      "credit": "Muhterem’le Geziye",
+      "url": "https://blogger.googleusercontent.com/img/a/AVvXsEhdDzj1KQfHRRgFtXuxsvJtiNTFE7Gq-sjwIWW3BRzw09JkDeGX4hzEdhzFfuchcqVWOvSkca9YaEfe4IUbah6_1R6KOGr4-hXbXj9OPPFQSADD9Lv6viO4UdwQSrxlMLizX5Svg0aSwSYSUSPPmtozjt46rf-AOKXje95C25nqTCGb4ropH7m5iw=w640-h480",
+      "note": "Tekrarlayan tavan üçgenleri, uzun aks ve ortadaki oturma adası.",
+      "sourcePage": "https://muhteremlegeziye.blogspot.com/2021/12/marmara-forum.html",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F11",
+      "group": "teras",
+      "title": "Cloud Playground: tamamlanmış yapı",
+      "source": "S07",
+      "era": "2020 proje yayını",
+      "credit": "© Aslı Dayıoğlu / Carve–Playdium / ArchDaily",
+      "url": "https://images.adsttc.com/media/images/5ec3/5a3a/b357/657a/0500/00aa/newsletter/%C2%A9_Carve_Marmara_Forum_photo_playdium-Asli_Dayioglu_(01).jpg?1589860913",
+      "note": "Beyaz küreler, renkli camlar ve yumuşak zemin; teras için ayırt edici öğe.",
+      "sourcePage": "https://www.archdaily.com/939901/marmara-forum-cloud-playground-carve",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "F12",
+      "group": "teras",
+      "title": "Teras yapısının insan ölçeği",
+      "source": "S07",
+      "era": "2020 proje yayını",
+      "credit": "© Aslı Dayıoğlu / Carve–Playdium / ArchDaily",
+      "url": "https://images.adsttc.com/media/images/5ec3/5a49/b357/657a/0500/00ab/newsletter/%C2%A9_Carve_Marmara_Forum_photo_playdium-Asli_Dayioglu_(02).jpg?1589860928",
+      "note": "Bulut kulesi ve çevre peyzajı; bitmiş uygulama fotoğrafı.",
+      "sourcePage": "https://www.archdaily.com/939901/marmara-forum-cloud-playground-carve",
+      "visuallyChecked": true,
+      "downloaded": false
+    },
+    {
+      "id": "P01",
+      "group": "plan",
+      "title": "2017 dolaşım analizi: 1. kat",
+      "source": "S06",
+      "era": "2017 · tarihsel analiz",
+      "credit": "Hicret Aydoğan & Mehmet Emin Şalgamcıoğlu, Şekil 2",
+      "url": "https://figures.academia-assets.com/53944667/figure_003.jpg",
+      "page": "https://www.academia.edu/figures/5193311/figure-2-counting-points-gates-and-convex-spaces-of-marmara",
+      "note": "Bağlı koridor halkaları ve karar noktaları. Ölçeksiz analiz; güncel mağaza planı değil.",
+      "sourcePage": "https://www.academia.edu/figures/5193311/figure-2-counting-points-gates-and-convex-spaces-of-marmara",
+      "visuallyChecked": true,
+      "downloaded": false
+    }
+  ],
+  "audit": {
+    "baseCommit": "48dbd5f",
+    "inspected": "2026-12-11",
+    "unitAssumption": "Kod yorumları ve oyuncu ölçüleri esas alınarak 1 Unity birimi yaklaşık 1 metre kabul edildi.",
+    "exterior": {
+      "length": 150,
+      "depth": 60,
+      "mainFacadeHeight": 14,
+      "mainRoofTop": 12.6,
+      "specialDrumHeight": 24,
+      "footprint": 8227.433388230813,
+      "file": "Assets/Scripts/MarmaraForum/MallGenerator.cs",
+      "lines": [
+        15,
+        16,
+        17,
+        20,
+        853
+      ]
+    },
+    "interior": {
+      "width": 190,
+      "maxDepth": 113,
+      "floorSpacing": 6,
+      "retailLevels": 4,
+      "wallTop": 24.4,
+      "offsetZ": -2500,
+      "file": "Assets/Scripts/MarmaraForum/MallInterior.cs",
+      "lines": [
+        15,
+        16,
+        28,
+        50,
+        140,
+        786
+      ]
+    },
+    "mainCorridors": {
+      "groundTypicalWidth": 5,
+      "upperTypicalWidth": 8,
+      "notAllCorridorsSame": true
+    },
+    "frontageClearance": {
+      "facadeZ": 30,
+      "sidewalkStartZ": 36,
+      "avenueStartZ": 40,
+      "source": "MallGenerator.cs SW0/AV0 constants"
+    },
+    "warning": "Bunlar mevcut oyunun ölçüleri; gerçek binanın doğrulanmış ölçüleri değildir. İç sınır kutusu GLA değildir."
+  }
+}
