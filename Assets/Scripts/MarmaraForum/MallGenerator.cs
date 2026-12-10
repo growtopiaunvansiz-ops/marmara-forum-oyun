@@ -1751,7 +1751,8 @@ namespace MarmaraForum
         const float MX0 = 140f, MX1 = 170f, MW = 3.5f;   // katilma seridi: MX0..MX1 arasi genisler, XA'ya kadar MW genisliginde
         const float XA = 204f, CR = 16f, SL = 4f;         // donus yolu: park kenari XA'da yaricapi CR olan yayla kivrilir, serit genisligi SL
         const float XC0 = XA + CR + SL, XC1 = XC0 + 14f;  // ara sokak (iki yonlu, 2+2 serit)
-        const float CE = 6f, ZN = AV3 + 450f;             // ara sokagin dogusundaki kose yaricapi, sokagin (Fikret Yuzatli Cd.) bittigi yer
+        const float CE = 6f, ZN = AV3 + 450f;
+        const float RS = 45f, RS2 = RS + 6f;   // dogu kose: caddeden Fikret Yuzatli'ya saga donus yolu (kaldirim yayi RS, ada tarafi RS2)             // ara sokagin dogusundaki kose yaricapi, sokagin (Fikret Yuzatli Cd.) bittigi yer
         const float XM = (XC0 + XC1) / 2, CZ0 = AV3 + 60f; // sokagin orta cizgisi kavsakta; CZ0'dan sonra yavasca +x'e (haritada guneye) kivrilir
         const float ZP = AV3 + 185f;                       // park sokak boyunca burada biter
         const float FZ = AV3 + 62f;                        // parkin ortasindaki cesmenin z'si (dogu yolu ve Fikret Yuzatli kapisi bu hizada)
@@ -1804,10 +1805,10 @@ namespace MarmaraForum
             wq.Add(CrossPt(ZN, 7f));
             // sokagin dogu yani (mahalle tarafi), kosede oval, sonra caddenin dogu devami
             ep = new List<Vector2>();
-            for (float z = ZN; z > AV3 + CE + 0.01f; z -= 4f) ep.Add(CrossPt(z, -7f));
-            var ce = new Vector2(XC1 + CE, AV3 + CE);
-            for (float a = 180f; a <= 270.01f; a += 10f) { float r = a * Mathf.Deg2Rad; ep.Add(ce + CE * new Vector2(Mathf.Cos(r), Mathf.Sin(r))); }
-            for (float x = XC1 + CE + 50f; x < 400f; x += 50f) ep.Add(new Vector2(x, AV3));
+            for (float z = ZN; z > AV3 + RS + 0.01f; z -= 4f) ep.Add(CrossPt(z, -7f));
+            var ce = new Vector2(XC1 + RS, AV3 + RS);
+            for (float a = 180f; a <= 270.01f; a += 5f) { float r = a * Mathf.Deg2Rad; ep.Add(ce + RS * new Vector2(Mathf.Cos(r), Mathf.Sin(r))); }
+            for (float x = XC1 + RS + 40f; x < 400f; x += 50f) ep.Add(new Vector2(x, AV3));
             ep.Add(new Vector2(400f, AV3));
             wn = EdgeNormals(wp); wqn = EdgeNormals(wq); en = EdgeNormals(ep);
         }

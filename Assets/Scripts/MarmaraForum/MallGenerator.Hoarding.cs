@@ -7,8 +7,9 @@ namespace MarmaraForum
     {
         /// <summary>
         /// Metro insaati panolari (Fikret Yuzatli Cd., parktan sonraki bati yani, eski agac seridinde):
-        /// 3 m'lik renkli panolar sirayla 6 tasarim (slogan, kaskli isciler, tunel, hat adi, entegrasyon, tesekkur),
-        /// arkada dikmeler, onde kirmizi-beyaz plastik bariyerler. Panolar carpismali (santiyeye girilmez).
+        /// Street View'daki gibi 3x3 m belediye panolari sirayla 6 tasarim (acik mavi "...YENILEYEREK HIZMETE ACTIK", koyu mavi amblemli,
+        /// beyaz "Fen Isleri", havadan park fotografi, "...ACTIK", koyu mavi slogan); aralarinda kahverengi dikmeler. Amblem
+        /// gercek logo degil, sade bir cizim. Panolar carpismali (santiyeye girilmez).
         /// Rastgele sayi kullanmaz: dunyanin geri kalaninin yeri degismesin.
         /// </summary>
         void MetroHoarding(List<Vector2> p, List<Vector2> n)
@@ -20,7 +21,13 @@ namespace MarmaraForum
             var sky = B.Lit(new Color(0.62f, 0.8f, 0.9f), 0.3f);
             var white = B.Lit(new Color(0.95f, 0.95f, 0.93f), 0.3f);
             var pink = B.Lit(new Color(0.9f, 0.25f, 0.4f), 0.3f);
-            var post = B.Lit(new Color(0.25f, 0.26f, 0.28f), 0.4f, 0.5f);
+            var postBrown = B.Lit(new Color(0.5f, 0.28f, 0.14f), 0.3f);
+            var navy2 = B.Lit(new Color(0.08f, 0.2f, 0.55f), 0.3f);
+            var lightBlue = B.Lit(new Color(0.8f, 0.88f, 0.94f), 0.3f);
+            var royal = B.Lit(new Color(0.1f, 0.3f, 0.72f), 0.3f);
+            var aerial = B.Lit(new Color(0.3f, 0.5f, 0.25f), 0.2f);
+            var path = B.Lit(new Color(0.85f, 0.82f, 0.72f), 0.2f);
+            var leaf = B.Lit(new Color(0.18f, 0.35f, 0.15f), 0.2f);
             var barRed = B.Lit(new Color(0.85f, 0.12f, 0.1f), 0.5f);
             var barWhite = B.Lit(new Color(0.95f, 0.95f, 0.95f), 0.5f);
             var orange = B.Lit(new Color(0.98f, 0.5f, 0.1f), 0.4f);
@@ -30,7 +37,7 @@ namespace MarmaraForum
             var grey = B.Lit(new Color(0.55f, 0.57f, 0.6f), 0.3f);
             var dark = B.Lit(new Color(0.18f, 0.18f, 0.2f), 0.2f);
             Color none = new Color(0, 0, 0, 0), wc = Color.white;
-            const float W = 3.0f, H = 2.6f, Y0 = 0.1f;
+            const float W = 3.0f, H = 3.0f, Y0 = 0.1f;
 
             void Worker(Transform g, float x, float s)
             {
@@ -52,53 +59,55 @@ namespace MarmaraForum
                 g.position = new Vector3(c.x, 0, c.y);
                 g.rotation = Quaternion.LookRotation(new Vector3(-nn.x, 0, -nn.y));   // on yuzu (+z) yola bakar
                 int d = i % 6;
-                var bg = d == 0 ? red : d == 1 ? sky : d == 2 ? white : d == 3 ? blue : d == 4 ? pink : white;
+                // Street View (Fikret Yuzatli Cd.): acik mavi / koyu mavi / beyaz belediye panolari, aralarinda kahverengi dikmeler
+                var bg = d == 0 || d == 4 ? lightBlue : d == 1 || d == 5 ? royal : d == 2 ? white : aerial;
                 B.Box(g, new Vector3(0, Y0 + H / 2, 0), new Vector3(W, H, 0.08f), bg, true, null, "HoardingBoard");
-                B.Box(g, new Vector3(0, Y0 + H + 0.04f, 0), new Vector3(W + 0.04f, 0.08f, 0.12f), white, false, null, "HoardingCap", false);
-                B.Box(g, new Vector3(W / 2, Y0 + H / 2, -0.1f), new Vector3(0.1f, H, 0.1f), post, false, null, "HoardingPost", false);
+                B.Box(g, new Vector3(W / 2 + 0.03f, Y0 + H / 2, 0.06f), new Vector3(0.1f, H + 0.1f, 0.1f), postBrown, false, null, "HoardingPost", false);
+                Color navyC = new Color(0.08f, 0.2f, 0.55f);
+                void Emblem(Vector3 at, float s, Material m)   // sade bir belediye amblemi (gercek logo degil): halka + kubbe + minareler
+                {
+                    B.Cyl(g, at, 0.32f * s, 0.01f, m, false, Quaternion.Euler(90, 0, 0), "EmblemRing", false);
+                    B.Cyl(g, at + new Vector3(0, 0, 0.005f), 0.27f * s, 0.01f, bg, false, Quaternion.Euler(90, 0, 0), "EmblemInner", false);
+                    B.Sphere(g, at + new Vector3(0, -0.04f * s, 0.01f), new Vector3(0.26f, 0.2f, 0.01f) * s, m, false, "EmblemDome", false);
+                    foreach (float mx in new[] { -0.17f, 0.17f })
+                        B.Box(g, at + new Vector3(mx * s, 0.02f * s, 0.01f), new Vector3(0.03f, 0.34f, 0.01f) * s, m, false, null, "EmblemMinaret", false);
+                }
                 switch (d)
                 {
                     case 0:
-                        B.Sign(g, "METRODA BÜYÜK ATILIM!", new Vector3(0, Y0 + 2.05f, 0.06f), Vector3.forward, 2.8f, 0.5f, none, wc, true, 60);
-                        B.Sign(g, "Projeler birer birer hayata geçiyor.\nDaha iyi yarınlar için.", new Vector3(0, Y0 + 1.45f, 0.06f), Vector3.forward, 2.6f, 0.5f, none, wc, false, 30);
-                        B.Box(g, new Vector3(0, Y0 + 0.85f, 0.05f), new Vector3(2.7f, 0.5f, 0.01f), white, false, null, "HoardingBand", false);
-                        B.Sign(g, "ÇEKMEKÖY - SANCAKTEPE - SULTANBEYLİ\nMETRO HATTI İNŞAATI", new Vector3(0, Y0 + 0.85f, 0.07f), Vector3.forward, 2.6f, 0.46f, none, new Color(0.84f, 0.1f, 0.2f), true, 30);
+                        B.Sign(g, "TOPKAPI\nDEPREM PARKI'NI\nYENİLEYEREK", new Vector3(0, Y0 + 1.95f, 0.06f), Vector3.forward, 2.8f, 1.6f, none, navyC, true, 60);
+                        B.Box(g, new Vector3(0, Y0 + 0.65f, 0.05f), new Vector3(2.6f, 0.55f, 0.01f), navy2, false, null, "HoardingBand", false);
+                        B.Sign(g, "HİZMETE AÇTIK", new Vector3(0, Y0 + 0.65f, 0.07f), Vector3.forward, 2.5f, 0.5f, none, wc, true, 60);
                         break;
                     case 1:
-                        Worker(g, -0.9f, 1.05f); Worker(g, 0f, 1.15f); Worker(g, 0.9f, 1.0f);
+                        Emblem(new Vector3(0.75f, Y0 + 1.75f, 0.05f), 1.4f, white);
+                        B.Box(g, new Vector3(0.05f, Y0 + 1.5f, 0.05f), new Vector3(0.02f, 1.1f, 0.01f), white, false, null, "Divider", false);
+                        B.Sign(g, "BÜYÜKŞEHİR\nBELEDİYESİ", new Vector3(0.75f, Y0 + 1.0f, 0.06f), Vector3.forward, 1.3f, 0.45f, none, wc, true, 30);
+                        B.Sign(g, "Şehrimiz için\nçalışıyoruz", new Vector3(-0.75f, Y0 + 1.5f, 0.06f), Vector3.forward, 1.3f, 0.7f, none, wc, false, 34);
                         break;
                     case 2:
-                        // tunel: gri halka, koyu ic, raylar
-                        B.Cyl(g, new Vector3(0, Y0 + 1.25f, 0.05f), 1.05f, 0.02f, grey, false, Quaternion.Euler(90, 0, 0), "TunnelRing", false);
-                        B.Cyl(g, new Vector3(0, Y0 + 1.25f, 0.07f), 0.85f, 0.02f, dark, false, Quaternion.Euler(90, 0, 0), "TunnelHole", false);
-                        B.Cyl(g, new Vector3(0, Y0 + 1.25f, 0.085f), 0.35f, 0.01f, B.Unlit(new Color(1f, 0.95f, 0.7f)), false, Quaternion.Euler(90, 0, 0), "TunnelLight", false);
-                        foreach (float rx in new[] { -0.3f, 0.3f })
-                            B.Box(g, new Vector3(rx, Y0 + 0.75f, 0.1f), new Vector3(0.05f, 0.6f, 0.01f), grey, false, Quaternion.Euler(0, 0, rx > 0 ? 25f : -25f), "TunnelRail", false);
-                        Worker(g, 1.15f, 0.8f);
+                        Emblem(new Vector3(-0.6f, Y0 + 2.1f, 0.05f), 1.1f, navy2);
+                        B.Box(g, new Vector3(0, Y0 + 2.0f, 0.05f), new Vector3(0.02f, 0.9f, 0.01f), navy2, false, null, "Divider", false);
+                        B.Sign(g, "FEN\nİŞLERİ\nDAİRESİ\nBAŞKANLIĞI", new Vector3(0.65f, Y0 + 2.0f, 0.06f), Vector3.forward, 1.1f, 1.0f, none, navyC, true, 30);
+                        B.Sign(g, "Bilgi: 153", new Vector3(0, Y0 + 0.5f, 0.06f), Vector3.forward, 2.4f, 0.3f, none, navyC, false, 24);
                         break;
                     case 3:
-                        B.Sign(g, "RAYLI SİSTEM\nÇALIŞMASI", new Vector3(0, Y0 + 1.7f, 0.06f), Vector3.forward, 2.6f, 1.0f, none, wc, true, 60);
-                        B.Box(g, new Vector3(0, Y0 + 0.75f, 0.05f), new Vector3(2.4f, 0.06f, 0.01f), white, false, null, "HoardingLine", false);
-                        B.Sign(g, "Yakında hizmetinizde", new Vector3(0, Y0 + 0.5f, 0.06f), Vector3.forward, 2.4f, 0.35f, none, new Color(1f, 0.85f, 0.3f), false, 30);
+                        // havadan park fotografi: yesil zemin, acik yollar, agac lekeleri
+                        B.Box(g, new Vector3(-0.2f, Y0 + 1.5f, 0.05f), new Vector3(0.12f, H - 0.2f, 0.01f), path, false, Quaternion.Euler(0, 0, 20f), "ParkPath", false);
+                        B.Box(g, new Vector3(0.3f, Y0 + 1.2f, 0.05f), new Vector3(2.6f, 0.1f, 0.01f), path, false, Quaternion.Euler(0, 0, -12f), "ParkPath", false);
+                        for (int k = 0; k < 9; k++)
+                            B.Sphere(g, new Vector3(-1.2f + 0.3f * k, Y0 + 0.5f + 0.27f * ((k * 7) % 9), 0.06f), new Vector3(0.32f, 0.32f, 0.01f), leaf, false, "ParkTree", false);
                         break;
                     case 4:
-                        for (int k = 0; k < 3; k++)
-                        {
-                            float x = -0.9f + k * 0.9f;
-                            B.Cyl(g, new Vector3(x, Y0 + 1.75f, 0.05f), 0.3f, 0.02f, white, false, Quaternion.Euler(90, 0, 0), "StepCircle", false);
-                            B.Sign(g, (k + 1).ToString(), new Vector3(x, Y0 + 1.75f, 0.075f), Vector3.forward, 0.5f, 0.5f, none, new Color(0.9f, 0.25f, 0.4f), true, 50);
-                        }
-                        B.Box(g, new Vector3(0, Y0 + 0.55f, 0.05f), new Vector3(2.7f, 0.5f, 0.01f), white, false, null, "HoardingBand", false);
-                        B.Sign(g, "ENTEGRASYON HATTI", new Vector3(0, Y0 + 0.55f, 0.07f), Vector3.forward, 2.6f, 0.42f, none, new Color(0.9f, 0.25f, 0.4f), true, 40);
+                        B.Sign(g, "TURGUT ÖZAL\nANI MEKÂNI'NI", new Vector3(0, Y0 + 1.95f, 0.06f), Vector3.forward, 2.8f, 1.2f, none, navyC, true, 60);
+                        B.Box(g, new Vector3(0, Y0 + 0.9f, 0.05f), new Vector3(1.4f, 0.5f, 0.01f), navy2, false, null, "HoardingBand", false);
+                        B.Sign(g, "AÇTIK", new Vector3(0, Y0 + 0.9f, 0.07f), Vector3.forward, 1.3f, 0.45f, none, wc, true, 60);
                         break;
                     default:
-                        Worker(g, -1.0f, 0.95f); Worker(g, -0.35f, 1.05f);
-                        B.Sign(g, "Anlayışınız için\nteşekkür ederiz", new Vector3(0.75f, Y0 + 1.5f, 0.06f), Vector3.forward, 1.4f, 0.8f, none, new Color(0.12f, 0.25f, 0.6f), true, 40);
+                        Emblem(new Vector3(0, Y0 + 1.9f, 0.05f), 1.6f, white);
+                        B.Sign(g, "Birlikte yeniliyoruz", new Vector3(0, Y0 + 0.9f, 0.06f), Vector3.forward, 2.6f, 0.4f, none, wc, true, 40);
                         break;
                 }
-                // onde kirmizi-beyaz plastik bariyerler
-                for (int k = 0; k < 3; k++)
-                    B.Box(g, new Vector3(-1f + k, Y0 + 0.4f, 1.3f), new Vector3(0.95f, 0.8f, 0.4f), (i * 3 + k) % 2 == 0 ? barRed : barWhite, true, null, "PlasticBarrier");
                 i++;
             }
         }

@@ -10,6 +10,56 @@ namespace MarmaraForum
         /// park etmis beyaz panelvan / kamyonet / minibusler; arkada kirmizi catili alcak evler, en arkada sira sira yuksek bloklar.
         /// Girisin iki yaninda yaya gecidi levhalari. Rastgele sayi kullanmaz (konum hash'i): dunyanin geri kalani degismesin.
         /// </summary>
+        /// <summary>
+        /// Dogu kose (uydu + Street View): caddeden Fikret Yuzatli Cd.'ye saga donen genis kavisli yol, yolla kavsak arasinda
+        /// sararmis cimli ucgen ada; adanin burnunda sari-siyah yon panosu ve "Zeytinburnu ->" levhasi, ortasinda reklam panosu.
+        /// </summary>
+        void BuildEastSlip(Transform g)
+        {
+            var kerb = B.Lit(new Color(0.72f, 0.72f, 0.70f), 0.2f);
+            var dry = B.Lit(Color.white, 0.05f, 0, Tex.Noise("drygrass", new Color(0.52f, 0.5f, 0.3f), 0.3f, 128, 13));
+            var corner = new Vector2(XC1, AV3);
+            var c = new Vector2(XC1 + RS, AV3 + RS);
+            Vector2 P(float r, float a) { a *= Mathf.Deg2Rad; return c + r * new Vector2(Mathf.Cos(a), Mathf.Sin(a)); }
+            // asfalt: koseden kaldirim yayina kadar
+            for (float a = 180f; a < 269.99f; a += 5f)
+                B.Prism(g, "EastSlipRoad", new List<Vector2> { corner, P(RS, a), P(RS, a + 5f) }, -0.3f, 0.04f, mAsphalt, mAsphalt, 0.1f);
+            // ada: kose, Fikret kenari ve cadde kenari ile RS2 yayi arasinda
+            float dz = Mathf.Sqrt(RS2 * RS2 - RS * RS);
+            float a0 = 180f + Mathf.Atan2(dz, RS) * Mathf.Rad2Deg, a1 = 270f - Mathf.Atan2(dz, RS) * Mathf.Rad2Deg;   // yayin Fikret ve cadde kenarlarini kestigi acilar
+            var k = corner + new Vector2(0.4f, 0.4f);
+            const int Segs = 10;
+            for (int i = 0; i < Segs; i++)
+            {
+                float aa = Mathf.Lerp(a1, a0, i / (float)Segs), ab = Mathf.Lerp(a1, a0, (i + 1) / (float)Segs);
+                B.Prism(g, "EastSlipIsland", new List<Vector2> { k, P(RS2, aa), P(RS2, ab) }, -0.3f, 0.2f, dry, kerb, 0.2f);
+            }
+            // ada burnu (caddeden ayrildigi yer): sari-siyah yon panosu + "Zeytinburnu ->" levhasi
+            {
+                var nose = new Vector3(XC1 + dz - 7f, 0.2f, AV3 + 1.3f);
+                B.Cyl(g, nose + Vector3.up * 1.8f, 0.06f, 3.6f, mMetal, true, null, "SignPost");
+                var yel = B.Lit(new Color(0.98f, 0.82f, 0.08f), 0.3f);
+                B.Box(g, nose + new Vector3(0.07f, 1.1f, 0), new Vector3(0.03f, 1.1f, 0.8f), yel, false, null, "ChevronPanel", false);
+                foreach (float sy in new[] { -0.3f, 0.05f, 0.4f })
+                    B.Box(g, nose + new Vector3(0.09f, 1.1f + sy - 0.05f, 0), new Vector3(0.01f, 0.12f, 0.75f), mDark, false, Quaternion.Euler(35f, 0, 0), "ChevronStripe", false);
+                B.Sign(g, "Zeytinburnu →", nose + new Vector3(0.08f, 3.3f, 0), Vector3.right, 1.6f, 0.4f, Color.white, new Color(0.15f, 0.15f, 0.15f), true, 30);
+                B.Sign(g, "Fikret Yüzatlı Cd.", nose + new Vector3(0.08f, 2.75f, 0), Vector3.right, 1.6f, 0.3f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 24);
+            }
+            // adanin ortasinda reklam panosu (caddeden gelene bakar)
+            {
+                var bp = new Vector3(XC1 + 7f, 0.2f, AV3 + 7f);
+                var frame = B.Lit(new Color(0.3f, 0.32f, 0.34f), 0.4f, 0.4f);
+                B.Box(g, bp + Vector3.up * 1.5f, new Vector3(0.35f, 3f, 0.35f), frame, true, null, "BillboardLeg");
+                var rot = Quaternion.Euler(0, 45f, 0);
+                var holder = new GameObject("Billboard").transform;
+                holder.SetParent(g, false);
+                holder.SetPositionAndRotation(bp + Vector3.up * 4.4f, rot);
+                B.Box(holder, Vector3.zero, new Vector3(4.2f, 2.9f, 0.3f), frame, false, null, "BillboardFrame");
+                B.Box(holder, new Vector3(0, 0, 0.16f), new Vector3(3.9f, 2.6f, 0.02f), B.Lit(Color.white, 0.4f, 0, Tex.Screen(77)), false, null, "BillboardFace", false);
+                B.Box(holder, new Vector3(0, 0, -0.16f), new Vector3(3.9f, 2.6f, 0.02f), B.Lit(Color.white, 0.4f, 0, Tex.Screen(78)), false, null, "BillboardFace", false);
+            }
+        }
+
         void BuildFikretEast()
         {
             var g = new GameObject("FikretEast").transform;
@@ -24,16 +74,18 @@ namespace MarmaraForum
 
             float H(float a, float b) { float v = Mathf.Sin(a * 12.9898f + b * 78.233f) * 43758.5453f; return v - Mathf.Floor(v); }
 
-            // toprak zemin (yoldan uzaklik: 16..85 m)
+            BuildEastSlip(g);
+
+            // toprak zemin (yoldan uzaklik: 20..85 m)
             const float Z0 = AV3 + 16f, Z1 = AV3 + 150f;
             for (float z = Z0; z < Z1 - 0.01f; z += 18f)
             {
                 float zb = Mathf.Min(z + 18f, Z1);
-                B.Prism(g, "DirtLot", new List<Vector2> { CrossPt(z, -16f), CrossPt(zb, -16f), CrossPt(zb, -85f), CrossPt(z, -85f) }, -0.3f, 0.06f, dirt, dirt, 0.15f, false);
+                B.Prism(g, "DirtLot", new List<Vector2> { CrossPt(z, -20f), CrossPt(zb, -20f), CrossPt(zb, -85f), CrossPt(z, -85f) }, -0.3f, 0.06f, dirt, dirt, 0.15f, false);
             }
 
             // yol kenarinda TEK sira park etmis araclar (uydu: yola dik, aralarda bosluk), burunlari yola bakar
-            for (float z = Z0 + 3f; z < AV3 + 120f; z += 2.8f)
+            for (float z = AV3 + RS + 5f; z < AV3 + 130f; z += 2.8f)
             {
                 float h = H(-20f, z);
                 if (h < 0.35f) continue;
@@ -70,7 +122,20 @@ namespace MarmaraForum
 
             // araclarin arkasinda yol boyunca beton duvar
             var wallM = B.Lit(new Color(0.62f, 0.6f, 0.56f), 0.15f);
-            for (float z = Z0; z < Z1 - 0.01f; z += 10f)
+            {
+                // donus yolunun kaldirim yayinin arkasinda (agac seridinden sonra) kavisli duvar, caddenin kenarinda devam eder
+                var wc = new Vector2(XC1 + RS, AV3 + RS);
+                var pts = new List<Vector2>();
+                pts.Add(CrossPt(AV3 + RS + 1f, -25f));
+                for (float a = 180f; a <= 270.01f; a += 6f) { float r = a * Mathf.Deg2Rad; pts.Add(wc + (RS - 8f) * new Vector2(Mathf.Cos(r), Mathf.Sin(r))); }
+                pts.Add(new Vector2(XC1 + 85f, AV3 + 8f));
+                for (int i = 0; i + 1 < pts.Count; i++)
+                {
+                    Vector2 m = (pts[i] + pts[i + 1]) / 2, d = pts[i + 1] - pts[i];
+                    B.Box(g, new Vector3(m.x, 1.3f, m.y), new Vector3(0.3f, 2.6f, d.magnitude + 0.1f), wallM, true, Quaternion.LookRotation(new Vector3(d.x, 0, d.y)), "LotWall");
+                }
+            }
+            for (float z = AV3 + RS + 1f; z < Z1 - 0.01f; z += 10f)
             {
                 float zb = Mathf.Min(z + 10f, Z1);
                 Vector2 a0 = CrossPt(z, -25f), a1 = CrossPt(zb, -25f), mid = (a0 + a1) / 2, d = a1 - a0;
