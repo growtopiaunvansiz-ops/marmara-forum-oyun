@@ -16,5 +16,9 @@
   Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
   Değişiklik: gövde sarıya boyandı, camlar/farlar ayarlandı, parçalar birleştirildi, oyundaki otobüs boyuna ölçeklendi,
   üzerine "93T TAKSİM" tabelaları eklendi.
+- **Ağaç:** "Maple tree" by **atrodler** (https://sketchfab.com/atrodler)
+  (https://sketchfab.com/3d-models/maple-tree-4b27adcf92f644bdabf8ecc6c5bef399) — Sketchfab, lisans: Creative Commons
+  Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
+  Değişiklik: zemin parçaları atıldı, yapraklar saydam kesimli yapıldı, parlaklık kaldırıldı, parçalar birleştirildi, ölçeklendi.
 - **Zombi karakterleri** (Yaku J Ignite, Zombiegirl W Kurniawan, Whiteclown N Hallin) ve **zombi animasyonları**
   (Scary Zombie Pack): Adobe Mixamo (https://www.mixamo.com).

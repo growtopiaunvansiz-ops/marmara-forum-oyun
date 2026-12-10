@@ -1686,7 +1686,10 @@ namespace MarmaraForum
                 {
                     if (q.x < -300f || AtGateP(q) || AtSideStreet(q, 3f)) continue;
                     var c = q + nn * 5.9f + t * Rnd(-1.5f, 1.5f);
-                    Tree(new Vector3(c.x, 0.1f, c.y), Rnd(0.8f, 1.15f));
+                    float sz = Rnd(0.8f, 1.15f);
+                    // Fikret Yuzatli Cd.'nin parktan sonraki kismi (depolar / kuleler arasi): agac yok
+                    if (ReferenceEquals(p, wq) || (ReferenceEquals(p, ep) && c.y > ZP)) continue;
+                    Tree(new Vector3(c.x, 0.1f, c.y), sz);
                 }
             }
             foreach (var (q, nn, t) in Along(wp, wn, 30f, 5f))
@@ -2727,6 +2730,8 @@ namespace MarmaraForum
 
         // =================================================================== nature + lamps
 
+        Transform treeRoot;
+
         void Tree(Vector3 p, float size)
         {
             float tint = Rnd();   // rastgele sira degismesin diye her durumda cekilir
@@ -2736,7 +2741,13 @@ namespace MarmaraForum
             var leaf = B.Lit(Color.Lerp(new Color(0.2f, 0.4f, 0.14f), new Color(0.35f, 0.52f, 0.2f), tint), 0.05f);
             var l1 = B.Sphere(stat, p + Vector3.up * 3.8f * size, new Vector3(3.2f, 2.8f, 3.2f) * size, leaf, false, "Leaves");
             var l2 = B.Sphere(stat, p + new Vector3(0.6f, 4.8f, 0.3f) * size, new Vector3(2.2f, 2f, 2.2f) * size, leaf, false, "Leaves");
-            ResourceNodes.Register(NodeKind.Tree, p, 0.18f * size + 0.25f, 5f * size, trunk, l1, l2);   // kesilebilir agac (Asama 14)
+            // yakindan gercek akcaagac modeli (TreeModel.cs); basit agac uzak gorunum ve carpisma olarak kalir
+            if (!treeRoot) { treeRoot = new GameObject("TreeModels").transform; treeRoot.SetParent(transform, false); }
+            var model = TreeModel.Attach(treeRoot, p, size, trunk, l1, l2);
+            var parts = new GameObject[3 + model.Length];
+            parts[0] = trunk; parts[1] = l1; parts[2] = l2;
+            model.CopyTo(parts, 3);
+            ResourceNodes.Register(NodeKind.Tree, p, 0.18f * size + 0.25f, 5f * size, parts);   // kesilebilir agac (Asama 14)
         }
 
         /// <summary>Hurda arabalar (Asama 14): sadece Hayatta kalma modunda gorunur, vurunca hurda metal verir.
