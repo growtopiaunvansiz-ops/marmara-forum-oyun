@@ -65,6 +65,35 @@ namespace MarmaraForum.EditorTools
         [MenuItem("Marmara Forum/Sahne Onizlemesini Yenile", true)]
         static bool CanRefresh() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
+        [MenuItem("Marmara Forum/Ic Galeriyi Scene'de Goster")]
+        static void OpenGallery()
+        {
+            Open();
+            if (!root) return;
+            var view = SceneView.lastActiveSceneView;
+            view.LookAtDirect(MallGenerator.InteriorSpawn + new Vector3(3f, 6.6f, 13f),
+                Quaternion.Euler(-25f, 0f, 0f), 5f);
+            view.Focus();
+            view.Repaint();
+        }
+
+        [MenuItem("Marmara Forum/Ic Galeriyi Scene'de Goster", true)]
+        static bool CanOpenGallery() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+        [MenuItem("Marmara Forum/AVM Girisini Scene'de Goster")]
+        static void OpenEntrance()
+        {
+            Open();
+            if (!root) return;
+            var view = SceneView.lastActiveSceneView;
+            view.LookAt(new Vector3(-15f, 12f, 15f), Quaternion.Euler(16f, 180f, 0f), 95f);
+            view.Focus();
+            view.Repaint();
+        }
+
+        [MenuItem("Marmara Forum/AVM Girisini Scene'de Goster", true)]
+        static bool CanOpenEntrance() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
         [MenuItem("Marmara Forum/Haritayi Scene'de Goster")]
         static void Open()
         {

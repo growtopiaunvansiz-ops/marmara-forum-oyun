@@ -12,12 +12,12 @@ namespace MarmaraForum
     /// </summary>
     public partial class MallGenerator : MonoBehaviour
     {
-        const float L = 45f;        // half length of the straight part
+        const float L = 65f;        // 190 m overall width; front setback stays unchanged
         const float R = 30f;        // radius of the round ends / half depth
-        const float H = 14f;        // facade height
+        const float H = 4f * FH + 0.4f; // match the four interior levels
         const float SLAB0 = 5.4f;   // underside of 1st floor slab
         const float F1 = 6f;        // 1st floor walking height
-        const float ROOF0 = 12.2f, ROOF1 = 12.6f;
+        const float ROOF0 = 4f * FH - SLAB, ROOF1 = 4f * FH;
         const float VX = 40f, VZ = 8f; // atrium void half sizes
         const float EX = -30f;         // main entrance x. NOTE: seen from the parking lot (+z looking -z), -x is on the viewer's RIGHT
 
@@ -83,7 +83,7 @@ namespace MarmaraForum
             if (runtime) SetupScene();
             BuildGround();
             BuildShell();
-            // the old two-level interior is replaced by the 4-floor interior from the real floor plans (MallInterior.cs);
+            // the old two-level interior is replaced by the reference-inspired 4-floor interior (MallInterior.cs);
             // the shell keeps only its roof and an entrance vestibule whose inner doors lead there
             foreach (var poly in SlabPieces(R - 0.3f)) B.Prism(stat, "Roof", poly, ROOF0, ROOF1, mRoof, mCeiling);
             BuildEntrance();
@@ -254,7 +254,7 @@ namespace MarmaraForum
             B.Box(stat, mid, new Vector3(len + 0.12f, y1 - y0, 0.6f), mInner, true, rot, "Facade");
             bool shiny = style != "orange";
             var skin = B.Lit(Color.white, shiny ? 0.6f : 0.2f, shiny ? 0.1f : 0f, Tex.FacadeStyle(style),
-                new Vector2(len / 12f, (y1 - y0) / H), new Vector2(0, y0 / H));
+                new Vector2(len / 12f, (y1 - y0) / (2f * FH)), new Vector2(0, y0 / (2f * FH)));
             B.Quad(stat, mid + n3 * 0.305f, n3, new Vector2(len + 0.12f, y1 - y0), skin, "FacadeSkin");
 
             if (!hedge) return;
@@ -850,7 +850,7 @@ namespace MarmaraForum
 
         // ---- the tall round drum: a slightly flaring bronze-mesh cylinder rising well above the mall roof,
         //      glass band under it, white soffit, roof disc and a fine railing around the top (street view)
-        const float DR0 = R + 0.35f, DR1 = R + 2.6f, DY0 = 5f, DY1 = 24f;
+        const float DR0 = R + 0.35f, DR1 = R + 2.6f, DY0 = 5f, DY1 = H + 10f;
         void BuildDrumTower(Material rail)
         {
             var c = new Vector2(-L, 0);
@@ -941,7 +941,7 @@ namespace MarmaraForum
         // ---- bronze glass block on the roof with greenery (behind the logo)
         void BuildRoofBlock()
         {
-            float x0 = -40f, x1 = -8f, zBack = 2f, zFront = R - 2.2f, y0 = ROOF1, y1 = 21.5f;
+            float x0 = -40f, x1 = -8f, zBack = 2f, zFront = R - 2.2f, y0 = ROOF1, y1 = H + 7.5f;
             var bronzeBody = B.Lit(new Color(0.25f, 0.2f, 0.15f), 0.6f, 0.2f);
             B.Box(stat, new Vector3((x0 + x1) / 2, (y0 + y1) / 2, (zBack + zFront) / 2), new Vector3(x1 - x0, y1 - y0, zFront - zBack), bronzeBody, true, null, "BronzeBlock");
             var skinF = B.Lit(Color.white, 0.75f, 0.25f, Tex.Bronze(), new Vector2((x1 - x0) / 6f, (y1 - y0) / 6f));
