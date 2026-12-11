@@ -1,0 +1,4658 @@
+{
+  "mall": {
+    "name": "Marmara Forum",
+    "address": {
+      "en": "Osmaniye Mahallesi Çobançeşme Koşuyolu Bulvarı No:3 Bakırköy, İstanbul",
+      "tr": "Osmaniye Mahallesi Çobançeşme Koşuyolu Bulvarı No:3 Bakırköy, İstanbul"
+    }
+  },
+  "stores": [
+    {
+      "name": "1401 Coffee",
+      "locations": [
+        {
+          "s": "K3_store_12A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "ATM Alanı",
+      "locations": [
+        {
+          "s": "K0_store_atm01"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Adidas",
+      "locations": [
+        {
+          "s": "K2_store_S132"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Adl",
+      "locations": [
+        {
+          "s": "K1_store_S115"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Aker",
+      "locations": [
+        {
+          "s": "K2_store_S165"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Alaçatı Muhallebicisi",
+      "locations": [
+        {
+          "s": "K0_store_04q05"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Alix Avien",
+      "locations": [
+        {
+          "s": "K1_store_130"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Altınbaş",
+      "locations": [
+        {
+          "s": "K2_store_S158"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Altınyıldız Classics",
+      "locations": [
+        {
+          "s": "K2_store_S146"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Amasya Et Ürünleri",
+      "locations": [
+        {
+          "s": "K0_store_S026A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Ametist",
+      "locations": [
+        {
+          "s": "K1_store_07"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Aqua Oto Yıkama",
+      "locations": [
+        {
+          "s": "KE1_store_S018"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Arby's",
+      "locations": [
+        {
+          "s": "K3_store_R008"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Arden Fc",
+      "locations": [
+        {
+          "s": "K3_store_R007"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Arden Fc",
+      "locations": [],
+      "floor_numbers": []
+    },
+    {
+      "name": "Ariş Pırlanta",
+      "locations": [
+        {
+          "s": "K1_store_S069"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Armalife",
+      "locations": [
+        {
+          "s": "K2_store_S142"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Armağan",
+      "locations": [
+        {
+          "s": "K2_store_S174"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Arçelik",
+      "locations": [
+        {
+          "s": "K0_store_MS001"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Atasay",
+      "locations": [
+        {
+          "s": "K1_store_S091"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Atasun Optik",
+      "locations": [
+        {
+          "s": "K2_store_S144"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Avva",
+      "locations": [
+        {
+          "s": "K1_store_S100"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Aziz Döviz",
+      "locations": [
+        {
+          "s": "K0_store_S028"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "BALKON CAFE&RESTAURANT",
+      "locations": [
+        {
+          "s": "K1_store_200B"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Bargello",
+      "locations": [
+        {
+          "s": "K1_store_11"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Bauhaus",
+      "locations": [
+        {
+          "s": "KE1_store_BAUHAUSgarden"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Baydöner",
+      "locations": [
+        {
+          "s": "K3_store_R006"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Benetton",
+      "locations": [
+        {
+          "s": "K1_store_S079"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Bershka",
+      "locations": [
+        {
+          "s": "K2_store_S184"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Big Chef's",
+      "locations": [
+        {
+          "s": "K2_store_S191"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Bjk Kartal Yuvası",
+      "locations": [
+        {
+          "s": "K2_store_S163"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Blak Coffee Co.",
+      "locations": [
+        {
+          "s": "K0_store_17"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Bosch",
+      "locations": [
+        {
+          "s": "K0_store_S046"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Boston Donuts",
+      "locations": [
+        {
+          "s": "K1_store_06"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Boyner",
+      "locations": [
+        {
+          "s": "K1_store_MS005B"
+        },
+        {
+          "s": "K2_store_MS011"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        },
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Brooks Brothers",
+      "locations": [
+        {
+          "s": "K1_store_S061"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Burger King",
+      "locations": [
+        {
+          "s": "K3_store_F023"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Burger Yiyelim",
+      "locations": [
+        {
+          "s": "K3_store_F032A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Bursa Kebap Evi",
+      "locations": [
+        {
+          "s": "K3_store_R006A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Cacharel",
+      "locations": [
+        {
+          "s": "K1_store_S112"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Cajun Corner",
+      "locations": [
+        {
+          "s": "K3_store_F018A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Calvin Klein",
+      "locations": [
+        {
+          "s": "K1_store_16"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "CandyZoo",
+      "locations": [
+        {
+          "s": "K0_store_S033"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Carl's Jr",
+      "locations": [
+        {
+          "s": "K3_store_F028"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Carrefour",
+      "locations": [
+        {
+          "s": "K0_store_MS003"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Cella",
+      "locations": [
+        {
+          "s": "K0_store_S058"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Ceppoll",
+      "locations": [
+        {
+          "s": "K0_store_13"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Choc'nette",
+      "locations": [
+        {
+          "s": "K0_store_S059"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Coffee Qlub",
+      "locations": [
+        {
+          "s": "K3_store_09"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Colin's",
+      "locations": [
+        {
+          "s": "K2_store_S160"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Columbia",
+      "locations": [
+        {
+          "s": "K1_store_S101"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "D&P Perfumum",
+      "locations": [
+        {
+          "s": "K2_store_S205"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "D&R",
+      "locations": [
+        {
+          "s": "K3_store_MS016"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Dagi",
+      "locations": [
+        {
+          "s": "K2_store_S155"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Damat Tween",
+      "locations": [
+        {
+          "s": "K1_store_S105"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "David Walker",
+      "locations": [
+        {
+          "s": "K2_store_S187"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Decathlon",
+      "locations": [
+        {
+          "s": "K1_store_07Agarden"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Defacto",
+      "locations": [
+        {
+          "s": "K2_store_MS011A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Derimod",
+      "locations": [
+        {
+          "s": "K1_store_S109"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Divarese",
+      "locations": [
+        {
+          "s": "K1_store_S108"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Doyuyo",
+      "locations": [],
+      "floor_numbers": []
+    },
+    {
+      "name": "Doyuyo",
+      "locations": [
+        {
+          "s": "K3_store_F008"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Dry Center",
+      "locations": [
+        {
+          "s": "KE1_store_S014"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Dufy",
+      "locations": [
+        {
+          "s": "K1_store_S088"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Dyson",
+      "locations": [
+        {
+          "s": "K1_store_S087"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Dürümle",
+      "locations": [
+        {
+          "s": "K3_store_F029"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "E-Bebek",
+      "locations": [
+        {
+          "s": "K2_store_S193"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Ecco",
+      "locations": [
+        {
+          "s": "K2_store_S151"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Eczane",
+      "locations": [
+        {
+          "s": "K0_store_S025B"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Efor",
+      "locations": [
+        {
+          "s": "K2_store_S149"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Elle",
+      "locations": [
+        {
+          "s": "K2_store_S143"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Emo Optik",
+      "locations": [
+        {
+          "s": "K1_store_S102"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "English Home",
+      "locations": [
+        {
+          "s": "K0_store_F001"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Enplus",
+      "locations": [
+        {
+          "s": "K0_store_S029"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Enterprise",
+      "locations": [
+        {
+          "s": "KE1_store_S003"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Enza Home & Yataş",
+      "locations": [
+        {
+          "s": "K0_store_S054qS055"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Eta Bakery",
+      "locations": [
+        {
+          "s": "K0_store_15"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Ets Tur",
+      "locations": [
+        {
+          "s": "KE1_store_10"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Europcar",
+      "locations": [
+        {
+          "s": "KE1_store_S002"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Faik Sönmez",
+      "locations": [
+        {
+          "s": "K1_store_S075A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Fakir",
+      "locations": [
+        {
+          "s": "K0_store_S040"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "FashFed",
+      "locations": [
+        {
+          "s": "K1_store_S068"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Fit City",
+      "locations": [
+        {
+          "s": "K3_store_MS016A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Flo",
+      "locations": [
+        {
+          "s": "K0_store_MS004"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Flormar",
+      "locations": [
+        {
+          "s": "K1_store_S105A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Flying Tiger Copenhagen",
+      "locations": [
+        {
+          "s": "K0_store_S021"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Fresh Scarfs",
+      "locations": [
+        {
+          "s": "K2_store_S180"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "GS Store",
+      "locations": [
+        {
+          "s": "K2_store_S163a"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Galata Muhallebicisi",
+      "locations": [
+        {
+          "s": "K3_store_F035"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Gant",
+      "locations": [
+        {
+          "s": "K1_store_S097"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Gap",
+      "locations": [
+        {
+          "s": "K1_store_MS010"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Gloria Jeans",
+      "locations": [
+        {
+          "s": "K1_store_S126"
+        },
+        {
+          "s": "K3_store_F033"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        },
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Gloria Jeans",
+      "locations": [],
+      "floor_numbers": []
+    },
+    {
+      "name": "Golden Rose",
+      "locations": [
+        {
+          "s": "K2_store_S187A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Gratis",
+      "locations": [
+        {
+          "s": "K0_store_S045q45B"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Green Salads",
+      "locations": [
+        {
+          "s": "K3_store_F027"
+        },
+        {
+          "s": "K3_store_F011"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Greyder",
+      "locations": [
+        {
+          "s": "K2_store_S162"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Guess",
+      "locations": [
+        {
+          "s": "K1_store_S067"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Gurme Burger",
+      "locations": [
+        {
+          "s": "K3_store_02"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Göz Grup",
+      "locations": [
+        {
+          "s": "K2_store_S153"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Günaydın",
+      "locations": [
+        {
+          "s": "K3_store_F030"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Gürgençler",
+      "locations": [
+        {
+          "s": "K1_store_S081"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "H&M",
+      "locations": [
+        {
+          "s": "K1_store_MS009"
+        },
+        {
+          "s": "K2_store_S201"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        },
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "HD İskender",
+      "locations": [
+        {
+          "s": "K3_store_R005"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "HUPALUPA STORE",
+      "locations": [
+        {
+          "s": "K2_store_S172"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Happy Moons",
+      "locations": [
+        {
+          "s": "K3_store_F034C"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Haribo",
+      "locations": [
+        {
+          "s": "K1_store_S128"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Hotiç",
+      "locations": [
+        {
+          "s": "K1_store_S106"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Huawei",
+      "locations": [
+        {
+          "s": "K1_store_S068A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "In Street",
+      "locations": [
+        {
+          "s": "K2_store_S141"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Jack Jones",
+      "locations": [
+        {
+          "s": "K2_store_MS012"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Jeans Lab",
+      "locations": [
+        {
+          "s": "K1_store_S107"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Jepublic",
+      "locations": [
+        {
+          "s": "K1_store_13"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Jolly Tur",
+      "locations": [
+        {
+          "s": "KE1_store_S015"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Jumbo",
+      "locations": [
+        {
+          "s": "K0_store_S035"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Ka.la.mari",
+      "locations": [],
+      "floor_numbers": []
+    },
+    {
+      "name": "Kahve Dünyası",
+      "locations": [
+        {
+          "s": "K0_store_F003"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Kallavi",
+      "locations": [
+        {
+          "s": "K1_store_S122"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Kanat Evi",
+      "locations": [
+        {
+          "s": "K3_store_03"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Kelebek Mobilya",
+      "locations": [
+        {
+          "s": "K0_store_MS005"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Kenbey",
+      "locations": [
+        {
+          "s": "K2_store_S210"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Kiit Gamer",
+      "locations": [
+        {
+          "s": "K0_store_S024A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Kip",
+      "locations": [
+        {
+          "s": "K1_store_S083"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Kiğılı",
+      "locations": [
+        {
+          "s": "K2_store_S147"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Konyalı Saat",
+      "locations": [
+        {
+          "s": "K1_store_S104B"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Korkmaz",
+      "locations": [
+        {
+          "s": "K0_store_S023"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Koton",
+      "locations": [
+        {
+          "s": "K1_store_S059"
+        },
+        {
+          "s": "K2_store_S128"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        },
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Koçak Diamond",
+      "locations": [
+        {
+          "s": "K1_store_S070"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Kumpir Fast",
+      "locations": [
+        {
+          "s": "K3_store_F016B"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "LC Waikiki",
+      "locations": [
+        {
+          "s": "K1_store_MS008"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "LG",
+      "locations": [
+        {
+          "s": "KE1_store_S005q5A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "LTB",
+      "locations": [
+        {
+          "s": "K2_store_S138"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Lacoste",
+      "locations": [
+        {
+          "s": "K1_store_S096"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Lee & Wrangler",
+      "locations": [
+        {
+          "s": "K1_store_S063"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Lescon",
+      "locations": [
+        {
+          "s": "K2_store_S173"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Levi's",
+      "locations": [
+        {
+          "s": "K1_store_S075"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Liu Jo",
+      "locations": [
+        {
+          "s": "K1_store_S116"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Lizay",
+      "locations": [
+        {
+          "s": "K1_store_S0100"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Love My Body",
+      "locations": [
+        {
+          "s": "K1_store_S115A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Lufian",
+      "locations": [
+        {
+          "s": "K1_store_S074A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "MR.DIY",
+      "locations": [
+        {
+          "s": "K0_store_MS006"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Mad Parfumeur",
+      "locations": [
+        {
+          "s": "K1_store_09"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Magic Play",
+      "locations": [
+        {
+          "s": "K2_store_195q199"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Mango",
+      "locations": [
+        {
+          "s": "K1_store_MS006"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Manuka",
+      "locations": [
+        {
+          "s": "K2_store_S212"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Marks & Spencer",
+      "locations": [
+        {
+          "s": "K1_store_S071"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Massimo Dutti",
+      "locations": [
+        {
+          "s": "K1_store_S092"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Mavi",
+      "locations": [
+        {
+          "s": "K1_store_MS009A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Mc Donald's",
+      "locations": [
+        {
+          "s": "K3_store_F017"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Media Markt",
+      "locations": [
+        {
+          "s": "K0_store_03garden"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Mehmet Tatlı Kuaför",
+      "locations": [
+        {
+          "s": "KE1_store_S019"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Merrs Optik",
+      "locations": [
+        {
+          "s": "K2_store_S182"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Mi Store",
+      "locations": [
+        {
+          "s": "K0_store_S024"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Midpoint",
+      "locations": [
+        {
+          "s": "K3_store_R008A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Miniso",
+      "locations": [
+        {
+          "s": "K2_store_S186"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Moc Cafe",
+      "locations": [
+        {
+          "s": "K1_store_200A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Muzip Toys",
+      "locations": [
+        {
+          "s": "K2_store_S203"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "My Choice Beauty Center",
+      "locations": [
+        {
+          "s": "KE1_store_S011"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "NetWork",
+      "locations": [
+        {
+          "s": "K1_store_S111"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Nike",
+      "locations": [
+        {
+          "s": "K2_store_MS008A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Opmar Optik",
+      "locations": [
+        {
+          "s": "K1_store_S103"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Opticity",
+      "locations": [
+        {
+          "s": "K2_store_S165A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Oxxo",
+      "locations": [
+        {
+          "s": "K2_store_S134"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Oysho",
+      "locations": [
+        {
+          "s": "K1_store_S062"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "POKE BOWLS&SUSHI",
+      "locations": [
+        {
+          "s": "K0_store_S059A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Pandora",
+      "locations": [
+        {
+          "s": "K1_store_S089"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Panço",
+      "locations": [
+        {
+          "s": "K2_store_S177"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Paşa Fırını",
+      "locations": [
+        {
+          "s": "K1_store_S118"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Paşabahçe",
+      "locations": [
+        {
+          "s": "K1_store_S117"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Penti",
+      "locations": [
+        {
+          "s": "K1_store_S073q073A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Petbox",
+      "locations": [
+        {
+          "s": "KE1_store_S013"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Pidem",
+      "locations": [
+        {
+          "s": "K3_store_F020q20B"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Pierre Cardin",
+      "locations": [
+        {
+          "s": "K1_store_S098"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Play Bowling",
+      "locations": [
+        {
+          "s": "K3_store_MS015"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Popeyes",
+      "locations": [
+        {
+          "s": "K3_store_F022"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Pull&Bear",
+      "locations": [
+        {
+          "s": "K2_store_S159"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Puma",
+      "locations": [
+        {
+          "s": "K1_store_S093"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "QUUM",
+      "locations": [
+        {
+          "s": "K1_store_14"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Ramsey",
+      "locations": [
+        {
+          "s": "K1_store_S074"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Rossmann",
+      "locations": [
+        {
+          "s": "K0_store_S050"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Saat&Saat",
+      "locations": [
+        {
+          "s": "K1_store_S085"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Saloon Burger",
+      "locations": [
+        {
+          "s": "K3_store_F018"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Samsung",
+      "locations": [
+        {
+          "s": "K0_store_S037"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Sarar",
+      "locations": [
+        {
+          "s": "K2_store_S170"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Sbarro",
+      "locations": [
+        {
+          "s": "K3_store_F021"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Schafer",
+      "locations": [
+        {
+          "s": "K0_store_S022"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Selin Beauty",
+      "locations": [
+        {
+          "s": "K0_store_06"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Sephora",
+      "locations": [
+        {
+          "s": "K1_store_S065"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Seçkin Lostra",
+      "locations": [
+        {
+          "s": "KE1_store_S007C"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Shark Ninja",
+      "locations": [
+        {
+          "s": "K0_store_S020"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Siemens",
+      "locations": [
+        {
+          "s": "K0_store_S036"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Sina Pırlanta",
+      "locations": [
+        {
+          "s": "K1_store_S069A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Skechers",
+      "locations": [
+        {
+          "s": "K1_store_S093A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Skechers Kids",
+      "locations": [
+        {
+          "s": "K2_store_S171"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Sneaksup",
+      "locations": [
+        {
+          "s": "K2_store_S185"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "So Chic",
+      "locations": [
+        {
+          "s": "K1_store_S078"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Starbucks",
+      "locations": [
+        {
+          "s": "K1_store_S120"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Stradivarius",
+      "locations": [
+        {
+          "s": "K2_store_S135"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Stylish Terzi",
+      "locations": [
+        {
+          "s": "KE1_store_S007B"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Sunglass Hut",
+      "locations": [
+        {
+          "s": "K2_store_S166"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "SuperStep",
+      "locations": [
+        {
+          "s": "K2_store_S141A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Sushi & Spice",
+      "locations": [
+        {
+          "s": "K3_store_13"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Suwen",
+      "locations": [
+        {
+          "s": "K1_store_S090"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Swarovski",
+      "locations": [
+        {
+          "s": "K1_store_15"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Swatch",
+      "locations": [
+        {
+          "s": "K1_store_S060"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Süvari",
+      "locations": [
+        {
+          "s": "K2_store_S150"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Tarihi Sarıyer Börek Cafe",
+      "locations": [
+        {
+          "s": "K0_store_16"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Tatilbudur",
+      "locations": [
+        {
+          "s": "KE1_store_S012"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "-1"
+        }
+      ]
+    },
+    {
+      "name": "Tavuk Dünyası",
+      "locations": [
+        {
+          "s": "K3_store_F016"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Tefal",
+      "locations": [
+        {
+          "s": "K0_store_S042"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Teknosa",
+      "locations": [
+        {
+          "s": "K0_store_MS004C"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Tergan",
+      "locations": [
+        {
+          "s": "K1_store_S082"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Terra Pizza",
+      "locations": [
+        {
+          "s": "K3_store_F010"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "The Fidget Fried Chicken",
+      "locations": [
+        {
+          "s": "K3_store_06"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "The Mobile",
+      "locations": [
+        {
+          "s": "K0_store_S044"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "The North Face",
+      "locations": [
+        {
+          "s": "K1_store_S100A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Tobacco Shop",
+      "locations": [
+        {
+          "s": "K0_store_S038"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Togo",
+      "locations": [
+        {
+          "s": "K2_store_S168"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "ToysRus",
+      "locations": [
+        {
+          "s": "K3_store_MS015A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Toyzz Shop",
+      "locations": [
+        {
+          "s": "K3_store_MS013"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Turkcell Extra",
+      "locations": [
+        {
+          "s": "K0_store_S043"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Türk Telekom",
+      "locations": [
+        {
+          "s": "K0_store_S041"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "US Polo",
+      "locations": [
+        {
+          "s": "K1_store_S099"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Usta Dönerci",
+      "locations": [
+        {
+          "s": "K3_store_F009"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Uzak Işıklar",
+      "locations": [
+        {
+          "s": "K0_store_S025A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Venito",
+      "locations": [
+        {
+          "s": "K1_store_10"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Vestel Ekspres",
+      "locations": [
+        {
+          "s": "K0_store_S031Aq032"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Vicco",
+      "locations": [
+        {
+          "s": "K0_store_S027"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Vodafone",
+      "locations": [
+        {
+          "s": "K0_store_S047A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "W Collection",
+      "locations": [
+        {
+          "s": "K1_store_S114"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "WaffleStop",
+      "locations": [
+        {
+          "s": "K3_store_08"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Watsons",
+      "locations": [
+        {
+          "s": "K0_store_S046A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "World Cinezone",
+      "locations": [
+        {
+          "s": "K3_store_S207"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Xenon Smart",
+      "locations": [
+        {
+          "s": "K0_store_100"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Yatsan",
+      "locations": [
+        {
+          "s": "K0_store_MS361"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Yves Rocher",
+      "locations": [
+        {
+          "s": "K1_store_S124"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Zara",
+      "locations": [
+        {
+          "s": "K1_store_S064"
+        },
+        {
+          "s": "K2_store_S136B"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        },
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "Zen Pırlanta",
+      "locations": [
+        {
+          "s": "K1_store_S076"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Ziyafe Kayseri Mutfağı",
+      "locations": [
+        {
+          "s": "K3_store_F019A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "3"
+        }
+      ]
+    },
+    {
+      "name": "Zsa Zsa Zsu",
+      "locations": [
+        {
+          "s": "K0_store_MS002"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Çeşme Kahve",
+      "locations": [
+        {
+          "s": "K0_store_S037A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Çift Geyik Karaca",
+      "locations": [
+        {
+          "s": "K1_store_S092A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Çilek Konsept",
+      "locations": [
+        {
+          "s": "K1_store_S094"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    },
+    {
+      "name": "Çilek Odası",
+      "locations": [
+        {
+          "s": "K0_store_S025"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Çiğköftem",
+      "locations": [
+        {
+          "s": "K0_store_08"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "Özdilek",
+      "locations": [
+        {
+          "s": "K0_store_MS001A"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "0"
+        }
+      ]
+    },
+    {
+      "name": "İdilbaby Mamino",
+      "locations": [
+        {
+          "s": "K2_store_S130"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "2"
+        }
+      ]
+    },
+    {
+      "name": "İpekyol",
+      "locations": [
+        {
+          "s": "K1_store_S080"
+        }
+      ],
+      "floor_numbers": [
+        {
+          "s": "1"
+        }
+      ]
+    }
+  ],
+  "levels": [
+    {
+      "no": -1,
+      "name": "Kat -1",
+      "map": {
+        "width": 3586,
+        "height": 1753
+      },
+      "locations": [
+        {
+          "id": "KE1_store_S018",
+          "type": "store",
+          "title": "Aqua Oto Yıkama"
+        },
+        {
+          "id": "KE1_store_BAUHAUSgarden",
+          "type": "store",
+          "title": "Bauhaus"
+        },
+        {
+          "id": "KE1_store_S014",
+          "type": "store",
+          "title": "Dry Center"
+        },
+        {
+          "id": "KE1_store_S003",
+          "type": "store",
+          "title": "Enterprise"
+        },
+        {
+          "id": "KE1_store_10",
+          "type": "store",
+          "title": "Ets Tur"
+        },
+        {
+          "id": "KE1_store_S002",
+          "type": "store",
+          "title": "Europcar"
+        },
+        {
+          "id": "KE1_store_S015",
+          "type": "store",
+          "title": "Jolly Tur"
+        },
+        {
+          "id": "KE1_store_S005q5A",
+          "type": "store",
+          "title": "LG"
+        },
+        {
+          "id": "KE1_store_S019",
+          "type": "store",
+          "title": "Mehmet Tatlı Kuaför"
+        },
+        {
+          "id": "KE1_store_S011",
+          "type": "store",
+          "title": "My Choice Beauty Center"
+        },
+        {
+          "id": "KE1_store_S013",
+          "type": "store",
+          "title": "Petbox"
+        },
+        {
+          "id": "KE1_store_S007C",
+          "type": "store",
+          "title": "Seçkin Lostra"
+        },
+        {
+          "id": "KE1_store_S007B",
+          "type": "store",
+          "title": "Stylish Terzi"
+        },
+        {
+          "id": "KE1_store_S012",
+          "type": "store",
+          "title": "Tatilbudur"
+        },
+        {
+          "id": "KE1_mosque_01",
+          "type": "service",
+          "title": "Mescid"
+        }
+      ]
+    },
+    {
+      "no": 0,
+      "name": "Zemin Kat",
+      "map": {
+        "width": 3586,
+        "height": 1753
+      },
+      "locations": [
+        {
+          "id": "K0_store_atm01",
+          "type": "store",
+          "title": "ATM Alanı"
+        },
+        {
+          "id": "K0_store_04q05",
+          "type": "store",
+          "title": "Alaçatı Muhallebicisi"
+        },
+        {
+          "id": "K0_store_S026A",
+          "type": "store",
+          "title": "Amasya Et Ürünleri"
+        },
+        {
+          "id": "K0_store_MS001",
+          "type": "store",
+          "title": "Arçelik"
+        },
+        {
+          "id": "K0_store_S028",
+          "type": "store",
+          "title": "Aziz Döviz"
+        },
+        {
+          "id": "K0_store_17",
+          "type": "store",
+          "title": "Blak Coffee Co."
+        },
+        {
+          "id": "K0_store_S046",
+          "type": "store",
+          "title": "Bosch"
+        },
+        {
+          "id": "K0_store_S033",
+          "type": "store",
+          "title": "CandyZoo"
+        },
+        {
+          "id": "K0_store_MS003",
+          "type": "store",
+          "title": "Carrefour"
+        },
+        {
+          "id": "K0_store_S058",
+          "type": "store",
+          "title": "Cella"
+        },
+        {
+          "id": "K0_store_13",
+          "type": "store",
+          "title": "Ceppoll"
+        },
+        {
+          "id": "K0_store_S059",
+          "type": "store",
+          "title": "Choc'nette"
+        },
+        {
+          "id": "K0_store_S025B",
+          "type": "store",
+          "title": "Eczane"
+        },
+        {
+          "id": "K0_store_F001",
+          "type": "store",
+          "title": "English Home"
+        },
+        {
+          "id": "K0_store_S029",
+          "type": "store",
+          "title": "Enplus"
+        },
+        {
+          "id": "K0_store_S054qS055",
+          "type": "store",
+          "title": "Enza Home & Yataş"
+        },
+        {
+          "id": "K0_store_15",
+          "type": "store",
+          "title": "Eta Bakery"
+        },
+        {
+          "id": "K0_store_S040",
+          "type": "store",
+          "title": "Fakir"
+        },
+        {
+          "id": "K0_store_MS004",
+          "type": "store",
+          "title": "Flo"
+        },
+        {
+          "id": "K0_store_S021",
+          "type": "store",
+          "title": "Flying Tiger Copenhagen"
+        },
+        {
+          "id": "K0_store_S045q45B",
+          "type": "store",
+          "title": "Gratis"
+        },
+        {
+          "id": "K0_store_S035",
+          "type": "store",
+          "title": "Jumbo"
+        },
+        {
+          "id": "K0_store_F003",
+          "type": "store",
+          "title": "Kahve Dünyası"
+        },
+        {
+          "id": "K0_store_MS005",
+          "type": "store",
+          "title": "Kelebek Mobilya"
+        },
+        {
+          "id": "K0_store_S024A",
+          "type": "store",
+          "title": "Kiit Gamer"
+        },
+        {
+          "id": "K0_store_S023",
+          "type": "store",
+          "title": "Korkmaz"
+        },
+        {
+          "id": "K0_store_MS006",
+          "type": "store",
+          "title": "MR.DIY"
+        },
+        {
+          "id": "K0_store_03garden",
+          "type": "store",
+          "title": "Media Markt"
+        },
+        {
+          "id": "K0_store_S024",
+          "type": "store",
+          "title": "Mi Store"
+        },
+        {
+          "id": "K0_store_S059A",
+          "type": "store",
+          "title": "POKE BOWLS&SUSHI"
+        },
+        {
+          "id": "K0_store_S050",
+          "type": "store",
+          "title": "Rossmann"
+        },
+        {
+          "id": "K0_store_S037",
+          "type": "store",
+          "title": "Samsung"
+        },
+        {
+          "id": "K0_store_S022",
+          "type": "store",
+          "title": "Schafer"
+        },
+        {
+          "id": "K0_store_06",
+          "type": "store",
+          "title": "Selin Beauty"
+        },
+        {
+          "id": "K0_store_S020",
+          "type": "store",
+          "title": "Shark Ninja"
+        },
+        {
+          "id": "K0_store_S036",
+          "type": "store",
+          "title": "Siemens"
+        },
+        {
+          "id": "K0_store_16",
+          "type": "store",
+          "title": "Tarihi Sarıyer Börek Cafe"
+        },
+        {
+          "id": "K0_store_S042",
+          "type": "store",
+          "title": "Tefal"
+        },
+        {
+          "id": "K0_store_MS004C",
+          "type": "store",
+          "title": "Teknosa"
+        },
+        {
+          "id": "K0_store_S044",
+          "type": "store",
+          "title": "The Mobile"
+        },
+        {
+          "id": "K0_store_S038",
+          "type": "store",
+          "title": "Tobacco Shop"
+        },
+        {
+          "id": "K0_store_S043",
+          "type": "store",
+          "title": "Turkcell Extra"
+        },
+        {
+          "id": "K0_store_S041",
+          "type": "store",
+          "title": "Türk Telekom"
+        },
+        {
+          "id": "K0_store_S025A",
+          "type": "store",
+          "title": "Uzak Işıklar"
+        },
+        {
+          "id": "K0_store_S031Aq032",
+          "type": "store",
+          "title": "Vestel Ekspres"
+        },
+        {
+          "id": "K0_store_S027",
+          "type": "store",
+          "title": "Vicco"
+        },
+        {
+          "id": "K0_store_S047A",
+          "type": "store",
+          "title": "Vodafone"
+        },
+        {
+          "id": "K0_store_S046A",
+          "type": "store",
+          "title": "Watsons"
+        },
+        {
+          "id": "K0_store_100",
+          "type": "store",
+          "title": "Xenon Smart"
+        },
+        {
+          "id": "K0_store_MS361",
+          "type": "store",
+          "title": "Yatsan"
+        },
+        {
+          "id": "K0_store_MS002",
+          "type": "store",
+          "title": "Zsa Zsa Zsu"
+        },
+        {
+          "id": "K0_store_S037A",
+          "type": "store",
+          "title": "Çeşme Kahve"
+        },
+        {
+          "id": "K0_store_S025",
+          "type": "store",
+          "title": "Çilek Odası"
+        },
+        {
+          "id": "K0_store_08",
+          "type": "store",
+          "title": "Çiğköftem"
+        },
+        {
+          "id": "K0_store_MS001A",
+          "type": "store",
+          "title": "Özdilek"
+        },
+        {
+          "id": "K0_disabledwc_01",
+          "type": "service",
+          "title": "Engelli WC"
+        },
+        {
+          "id": "K0_wc_01",
+          "type": "service",
+          "title": "WC"
+        },
+        {
+          "id": "K0_park_01",
+          "type": "service",
+          "title": "Ücretsiz Otopark"
+        }
+      ]
+    },
+    {
+      "no": 1,
+      "name": "Kat 1",
+      "map": {
+        "width": 3586,
+        "height": 1753
+      },
+      "locations": [
+        {
+          "id": "K1_store_S115",
+          "type": "store",
+          "title": "Adl"
+        },
+        {
+          "id": "K1_store_130",
+          "type": "store",
+          "title": "Alix Avien"
+        },
+        {
+          "id": "K1_store_07",
+          "type": "store",
+          "title": "Ametist"
+        },
+        {
+          "id": "K1_store_S069",
+          "type": "store",
+          "title": "Ariş Pırlanta"
+        },
+        {
+          "id": "K1_store_S091",
+          "type": "store",
+          "title": "Atasay"
+        },
+        {
+          "id": "K1_store_S100",
+          "type": "store",
+          "title": "Avva"
+        },
+        {
+          "id": "K1_store_200B",
+          "type": "store",
+          "title": "BALKON CAFE&RESTAURANT"
+        },
+        {
+          "id": "K1_store_11",
+          "type": "store",
+          "title": "Bargello"
+        },
+        {
+          "id": "K1_store_S079",
+          "type": "store",
+          "title": "Benetton"
+        },
+        {
+          "id": "K1_store_06",
+          "type": "store",
+          "title": "Boston Donuts"
+        },
+        {
+          "id": "K1_store_MS005B",
+          "type": "store",
+          "title": "Boyner"
+        },
+        {
+          "id": "K1_store_S061",
+          "type": "store",
+          "title": "Brooks Brothers"
+        },
+        {
+          "id": "K1_store_S112",
+          "type": "store",
+          "title": "Cacharel"
+        },
+        {
+          "id": "K1_store_16",
+          "type": "store",
+          "title": "Calvin Klein"
+        },
+        {
+          "id": "K1_store_S101",
+          "type": "store",
+          "title": "Columbia"
+        },
+        {
+          "id": "K1_store_S105",
+          "type": "store",
+          "title": "Damat Tween"
+        },
+        {
+          "id": "K1_store_07Agarden",
+          "type": "store",
+          "title": "Decathlon"
+        },
+        {
+          "id": "K1_store_S109",
+          "type": "store",
+          "title": "Derimod"
+        },
+        {
+          "id": "K1_store_S108",
+          "type": "store",
+          "title": "Divarese"
+        },
+        {
+          "id": "K1_store_S088",
+          "type": "store",
+          "title": "Dufy"
+        },
+        {
+          "id": "K1_store_S087",
+          "type": "store",
+          "title": "Dyson"
+        },
+        {
+          "id": "K1_store_S102",
+          "type": "store",
+          "title": "Emo Optik"
+        },
+        {
+          "id": "K1_store_S075A",
+          "type": "store",
+          "title": "Faik Sönmez"
+        },
+        {
+          "id": "K1_store_S068",
+          "type": "store",
+          "title": "FashFed"
+        },
+        {
+          "id": "K1_store_S105A",
+          "type": "store",
+          "title": "Flormar"
+        },
+        {
+          "id": "K1_store_S097",
+          "type": "store",
+          "title": "Gant"
+        },
+        {
+          "id": "K1_store_MS010",
+          "type": "store",
+          "title": "Gap"
+        },
+        {
+          "id": "K1_store_S126",
+          "type": "store",
+          "title": "Gloria Jeans"
+        },
+        {
+          "id": "K1_store_S067",
+          "type": "store",
+          "title": "Guess"
+        },
+        {
+          "id": "K1_store_S081",
+          "type": "store",
+          "title": "Gürgençler"
+        },
+        {
+          "id": "K1_store_MS009",
+          "type": "store",
+          "title": "H&M"
+        },
+        {
+          "id": "K1_store_S128",
+          "type": "store",
+          "title": "Haribo"
+        },
+        {
+          "id": "K1_store_S106",
+          "type": "store",
+          "title": "Hotiç"
+        },
+        {
+          "id": "K1_store_S068A",
+          "type": "store",
+          "title": "Huawei"
+        },
+        {
+          "id": "K1_store_S107",
+          "type": "store",
+          "title": "Jeans Lab"
+        },
+        {
+          "id": "K1_store_13",
+          "type": "store",
+          "title": "Jepublic"
+        },
+        {
+          "id": "K1_store_S122",
+          "type": "store",
+          "title": "Kallavi"
+        },
+        {
+          "id": "K1_store_S083",
+          "type": "store",
+          "title": "Kip"
+        },
+        {
+          "id": "K1_store_S104B",
+          "type": "store",
+          "title": "Konyalı Saat"
+        },
+        {
+          "id": "K1_store_S059",
+          "type": "store",
+          "title": "Koton"
+        },
+        {
+          "id": "K1_store_S070",
+          "type": "store",
+          "title": "Koçak Diamond"
+        },
+        {
+          "id": "K1_store_MS008",
+          "type": "store",
+          "title": "LC Waikiki"
+        },
+        {
+          "id": "K1_store_S096",
+          "type": "store",
+          "title": "Lacoste"
+        },
+        {
+          "id": "K1_store_S063",
+          "type": "store",
+          "title": "Lee & Wrangler"
+        },
+        {
+          "id": "K1_store_S075",
+          "type": "store",
+          "title": "Levi's"
+        },
+        {
+          "id": "K1_store_S116",
+          "type": "store",
+          "title": "Liu Jo"
+        },
+        {
+          "id": "K1_store_S0100",
+          "type": "store",
+          "title": "Lizay"
+        },
+        {
+          "id": "K1_store_S115A",
+          "type": "store",
+          "title": "Love My Body"
+        },
+        {
+          "id": "K1_store_S074A",
+          "type": "store",
+          "title": "Lufian"
+        },
+        {
+          "id": "K1_store_09",
+          "type": "store",
+          "title": "Mad Parfumeur"
+        },
+        {
+          "id": "K1_store_MS006",
+          "type": "store",
+          "title": "Mango"
+        },
+        {
+          "id": "K1_store_S071",
+          "type": "store",
+          "title": "Marks & Spencer"
+        },
+        {
+          "id": "K1_store_S092",
+          "type": "store",
+          "title": "Massimo Dutti"
+        },
+        {
+          "id": "K1_store_MS009A",
+          "type": "store",
+          "title": "Mavi"
+        },
+        {
+          "id": "K1_store_200A",
+          "type": "store",
+          "title": "Moc Cafe"
+        },
+        {
+          "id": "K1_store_S111",
+          "type": "store",
+          "title": "NetWork"
+        },
+        {
+          "id": "K1_store_S103",
+          "type": "store",
+          "title": "Opmar Optik"
+        },
+        {
+          "id": "K1_store_S062",
+          "type": "store",
+          "title": "Oysho"
+        },
+        {
+          "id": "K1_store_S089",
+          "type": "store",
+          "title": "Pandora"
+        },
+        {
+          "id": "K1_store_S118",
+          "type": "store",
+          "title": "Paşa Fırını"
+        },
+        {
+          "id": "K1_store_S117",
+          "type": "store",
+          "title": "Paşabahçe"
+        },
+        {
+          "id": "K1_store_S073q073A",
+          "type": "store",
+          "title": "Penti"
+        },
+        {
+          "id": "K1_store_S098",
+          "type": "store",
+          "title": "Pierre Cardin"
+        },
+        {
+          "id": "K1_store_S093",
+          "type": "store",
+          "title": "Puma"
+        },
+        {
+          "id": "K1_store_14",
+          "type": "store",
+          "title": "QUUM"
+        },
+        {
+          "id": "K1_store_S074",
+          "type": "store",
+          "title": "Ramsey"
+        },
+        {
+          "id": "K1_store_S085",
+          "type": "store",
+          "title": "Saat&Saat"
+        },
+        {
+          "id": "K1_store_S065",
+          "type": "store",
+          "title": "Sephora"
+        },
+        {
+          "id": "K1_store_S069A",
+          "type": "store",
+          "title": "Sina Pırlanta"
+        },
+        {
+          "id": "K1_store_S093A",
+          "type": "store",
+          "title": "Skechers"
+        },
+        {
+          "id": "K1_store_S078",
+          "type": "store",
+          "title": "So Chic"
+        },
+        {
+          "id": "K1_store_S120",
+          "type": "store",
+          "title": "Starbucks"
+        },
+        {
+          "id": "K1_store_S090",
+          "type": "store",
+          "title": "Suwen"
+        },
+        {
+          "id": "K1_store_15",
+          "type": "store",
+          "title": "Swarovski"
+        },
+        {
+          "id": "K1_store_S060",
+          "type": "store",
+          "title": "Swatch"
+        },
+        {
+          "id": "K1_store_S082",
+          "type": "store",
+          "title": "Tergan"
+        },
+        {
+          "id": "K1_store_S100A",
+          "type": "store",
+          "title": "The North Face"
+        },
+        {
+          "id": "K1_store_S099",
+          "type": "store",
+          "title": "US Polo"
+        },
+        {
+          "id": "K1_store_10",
+          "type": "store",
+          "title": "Venito"
+        },
+        {
+          "id": "K1_store_S114",
+          "type": "store",
+          "title": "W Collection"
+        },
+        {
+          "id": "K1_store_S124",
+          "type": "store",
+          "title": "Yves Rocher"
+        },
+        {
+          "id": "K1_store_S064",
+          "type": "store",
+          "title": "Zara"
+        },
+        {
+          "id": "K1_store_S076",
+          "type": "store",
+          "title": "Zen Pırlanta"
+        },
+        {
+          "id": "K1_store_S092A",
+          "type": "store",
+          "title": "Çift Geyik Karaca"
+        },
+        {
+          "id": "K1_store_S094",
+          "type": "store",
+          "title": "Çilek Konsept"
+        },
+        {
+          "id": "K1_store_S080",
+          "type": "store",
+          "title": "İpekyol"
+        },
+        {
+          "id": "K1_babycare_02",
+          "type": "service",
+          "title": "Bebek Bakımı"
+        },
+        {
+          "id": "K1_babycare_01",
+          "type": "service",
+          "title": "Bebek Bakımı"
+        },
+        {
+          "id": "K1_info_01",
+          "type": "service",
+          "title": "Danışma"
+        },
+        {
+          "id": "K1_disabledwc_02",
+          "type": "service",
+          "title": "Engelli WC"
+        },
+        {
+          "id": "K1_disabledwc_01",
+          "type": "service",
+          "title": "Engelli WC"
+        },
+        {
+          "id": "K1_wc_02",
+          "type": "service",
+          "title": "WC"
+        },
+        {
+          "id": "K1_wc_01",
+          "type": "service",
+          "title": "WC"
+        },
+        {
+          "id": "K1_park_01",
+          "type": "service",
+          "title": "Ücretsiz Otopark"
+        }
+      ]
+    },
+    {
+      "no": 2,
+      "name": "Kat 2",
+      "map": {
+        "width": 3586,
+        "height": 1753
+      },
+      "locations": [
+        {
+          "id": "K2_store_S132",
+          "type": "store",
+          "title": "Adidas"
+        },
+        {
+          "id": "K2_store_S165",
+          "type": "store",
+          "title": "Aker"
+        },
+        {
+          "id": "K2_store_S158",
+          "type": "store",
+          "title": "Altınbaş"
+        },
+        {
+          "id": "K2_store_S146",
+          "type": "store",
+          "title": "Altınyıldız Classics"
+        },
+        {
+          "id": "K2_store_S142",
+          "type": "store",
+          "title": "Armalife"
+        },
+        {
+          "id": "K2_store_S174",
+          "type": "store",
+          "title": "Armağan"
+        },
+        {
+          "id": "K2_store_S144",
+          "type": "store",
+          "title": "Atasun Optik"
+        },
+        {
+          "id": "K2_store_S184",
+          "type": "store",
+          "title": "Bershka"
+        },
+        {
+          "id": "K2_store_S191",
+          "type": "store",
+          "title": "Big Chef's"
+        },
+        {
+          "id": "K2_store_S163",
+          "type": "store",
+          "title": "Bjk Kartal Yuvası"
+        },
+        {
+          "id": "K2_store_MS011",
+          "type": "store",
+          "title": "Boyner"
+        },
+        {
+          "id": "K2_store_S160",
+          "type": "store",
+          "title": "Colin's"
+        },
+        {
+          "id": "K2_store_S205",
+          "type": "store",
+          "title": "D&P Perfumum"
+        },
+        {
+          "id": "K2_store_S155",
+          "type": "store",
+          "title": "Dagi"
+        },
+        {
+          "id": "K2_store_S187",
+          "type": "store",
+          "title": "David Walker"
+        },
+        {
+          "id": "K2_store_MS011A",
+          "type": "store",
+          "title": "Defacto"
+        },
+        {
+          "id": "K2_store_S193",
+          "type": "store",
+          "title": "E-Bebek"
+        },
+        {
+          "id": "K2_store_S151",
+          "type": "store",
+          "title": "Ecco"
+        },
+        {
+          "id": "K2_store_S149",
+          "type": "store",
+          "title": "Efor"
+        },
+        {
+          "id": "K2_store_S143",
+          "type": "store",
+          "title": "Elle"
+        },
+        {
+          "id": "K2_store_S180",
+          "type": "store",
+          "title": "Fresh Scarfs"
+        },
+        {
+          "id": "K2_store_S163a",
+          "type": "store",
+          "title": "GS Store"
+        },
+        {
+          "id": "K2_store_S187A",
+          "type": "store",
+          "title": "Golden Rose"
+        },
+        {
+          "id": "K2_store_S162",
+          "type": "store",
+          "title": "Greyder"
+        },
+        {
+          "id": "K2_store_S153",
+          "type": "store",
+          "title": "Göz Grup"
+        },
+        {
+          "id": "K2_store_S201",
+          "type": "store",
+          "title": "H&M"
+        },
+        {
+          "id": "K2_store_S172",
+          "type": "store",
+          "title": "HUPALUPA STORE"
+        },
+        {
+          "id": "K2_store_S141",
+          "type": "store",
+          "title": "In Street"
+        },
+        {
+          "id": "K2_store_MS012",
+          "type": "store",
+          "title": "Jack Jones"
+        },
+        {
+          "id": "K2_store_S210",
+          "type": "store",
+          "title": "Kenbey"
+        },
+        {
+          "id": "K2_store_S147",
+          "type": "store",
+          "title": "Kiğılı"
+        },
+        {
+          "id": "K2_store_S128",
+          "type": "store",
+          "title": "Koton"
+        },
+        {
+          "id": "K2_store_S138",
+          "type": "store",
+          "title": "LTB"
+        },
+        {
+          "id": "K2_store_S173",
+          "type": "store",
+          "title": "Lescon"
+        },
+        {
+          "id": "K2_store_195q199",
+          "type": "store",
+          "title": "Magic Play"
+        },
+        {
+          "id": "K2_store_S212",
+          "type": "store",
+          "title": "Manuka"
+        },
+        {
+          "id": "K2_store_S182",
+          "type": "store",
+          "title": "Merrs Optik"
+        },
+        {
+          "id": "K2_store_S186",
+          "type": "store",
+          "title": "Miniso"
+        },
+        {
+          "id": "K2_store_S203",
+          "type": "store",
+          "title": "Muzip Toys"
+        },
+        {
+          "id": "K2_store_MS008A",
+          "type": "store",
+          "title": "Nike"
+        },
+        {
+          "id": "K2_store_S165A",
+          "type": "store",
+          "title": "Opticity"
+        },
+        {
+          "id": "K2_store_S134",
+          "type": "store",
+          "title": "Oxxo"
+        },
+        {
+          "id": "K2_store_S177",
+          "type": "store",
+          "title": "Panço"
+        },
+        {
+          "id": "K2_store_S159",
+          "type": "store",
+          "title": "Pull&Bear"
+        },
+        {
+          "id": "K2_store_S170",
+          "type": "store",
+          "title": "Sarar"
+        },
+        {
+          "id": "K2_store_S171",
+          "type": "store",
+          "title": "Skechers Kids"
+        },
+        {
+          "id": "K2_store_S185",
+          "type": "store",
+          "title": "Sneaksup"
+        },
+        {
+          "id": "K2_store_S135",
+          "type": "store",
+          "title": "Stradivarius"
+        },
+        {
+          "id": "K2_store_S166",
+          "type": "store",
+          "title": "Sunglass Hut"
+        },
+        {
+          "id": "K2_store_S141A",
+          "type": "store",
+          "title": "SuperStep"
+        },
+        {
+          "id": "K2_store_S150",
+          "type": "store",
+          "title": "Süvari"
+        },
+        {
+          "id": "K2_store_S168",
+          "type": "store",
+          "title": "Togo"
+        },
+        {
+          "id": "K2_store_S136B",
+          "type": "store",
+          "title": "Zara"
+        },
+        {
+          "id": "K2_store_S130",
+          "type": "store",
+          "title": "İdilbaby Mamino"
+        },
+        {
+          "id": "K2_babycare_02",
+          "type": "service",
+          "title": "Bebek Bakımı"
+        },
+        {
+          "id": "K2_babycare_01",
+          "type": "service",
+          "title": "Bebek Bakımı"
+        },
+        {
+          "id": "K2_disabledwc_02",
+          "type": "service",
+          "title": "Engelli WC"
+        },
+        {
+          "id": "K2_disabledwc_01",
+          "type": "service",
+          "title": "Engelli WC"
+        },
+        {
+          "id": "K2_wc_02",
+          "type": "service",
+          "title": "WC"
+        },
+        {
+          "id": "K2_wc_01",
+          "type": "service",
+          "title": "WC"
+        }
+      ]
+    },
+    {
+      "no": 3,
+      "name": "Kat 3",
+      "map": {
+        "width": 3586,
+        "height": 1753
+      },
+      "locations": [
+        {
+          "id": "K3_store_12A",
+          "type": "store",
+          "title": "1401 Coffee"
+        },
+        {
+          "id": "K3_store_R008",
+          "type": "store",
+          "title": "Arby's"
+        },
+        {
+          "id": "K3_store_R007",
+          "type": "store",
+          "title": "Arden Fc"
+        },
+        {
+          "id": "K3_store_R006",
+          "type": "store",
+          "title": "Baydöner"
+        },
+        {
+          "id": "K3_store_F023",
+          "type": "store",
+          "title": "Burger King"
+        },
+        {
+          "id": "K3_store_F032A",
+          "type": "store",
+          "title": "Burger Yiyelim"
+        },
+        {
+          "id": "K3_store_R006A",
+          "type": "store",
+          "title": "Bursa Kebap Evi"
+        },
+        {
+          "id": "K3_store_F018A",
+          "type": "store",
+          "title": "Cajun Corner"
+        },
+        {
+          "id": "K3_store_F028",
+          "type": "store",
+          "title": "Carl's Jr"
+        },
+        {
+          "id": "K3_store_09",
+          "type": "store",
+          "title": "Coffee Qlub"
+        },
+        {
+          "id": "K3_store_MS016",
+          "type": "store",
+          "title": "D&R"
+        },
+        {
+          "id": "K3_store_F008",
+          "type": "store",
+          "title": "Doyuyo"
+        },
+        {
+          "id": "K3_store_F029",
+          "type": "store",
+          "title": "Dürümle"
+        },
+        {
+          "id": "K3_store_MS016A",
+          "type": "store",
+          "title": "Fit City"
+        },
+        {
+          "id": "K3_store_F035",
+          "type": "store",
+          "title": "Galata Muhallebicisi"
+        },
+        {
+          "id": "K3_store_F033",
+          "type": "store",
+          "title": "Gloria Jeans"
+        },
+        {
+          "id": "K3_store_F027",
+          "type": "store",
+          "title": "Green Salads"
+        },
+        {
+          "id": "K3_store_F011",
+          "type": "store",
+          "title": "Green Salads"
+        },
+        {
+          "id": "K3_store_02",
+          "type": "store",
+          "title": "Gurme Burger"
+        },
+        {
+          "id": "K3_store_F030",
+          "type": "store",
+          "title": "Günaydın"
+        },
+        {
+          "id": "K3_store_R005",
+          "type": "store",
+          "title": "HD İskender"
+        },
+        {
+          "id": "K3_store_F034C",
+          "type": "store",
+          "title": "Happy Moons"
+        },
+        {
+          "id": "K3_store_03",
+          "type": "store",
+          "title": "Kanat Evi"
+        },
+        {
+          "id": "K3_store_F016B",
+          "type": "store",
+          "title": "Kumpir Fast"
+        },
+        {
+          "id": "K3_store_F017",
+          "type": "store",
+          "title": "Mc Donald's"
+        },
+        {
+          "id": "K3_store_R008A",
+          "type": "store",
+          "title": "Midpoint"
+        },
+        {
+          "id": "K3_store_F020q20B",
+          "type": "store",
+          "title": "Pidem"
+        },
+        {
+          "id": "K3_store_MS015",
+          "type": "store",
+          "title": "Play Bowling"
+        },
+        {
+          "id": "K3_store_F022",
+          "type": "store",
+          "title": "Popeyes"
+        },
+        {
+          "id": "K3_store_F018",
+          "type": "store",
+          "title": "Saloon Burger"
+        },
+        {
+          "id": "K3_store_F021",
+          "type": "store",
+          "title": "Sbarro"
+        },
+        {
+          "id": "K3_store_13",
+          "type": "store",
+          "title": "Sushi & Spice"
+        },
+        {
+          "id": "K3_store_F016",
+          "type": "store",
+          "title": "Tavuk Dünyası"
+        },
+        {
+          "id": "K3_store_F010",
+          "type": "store",
+          "title": "Terra Pizza"
+        },
+        {
+          "id": "K3_store_06",
+          "type": "store",
+          "title": "The Fidget Fried Chicken"
+        },
+        {
+          "id": "K3_store_MS015A",
+          "type": "store",
+          "title": "ToysRus"
+        },
+        {
+          "id": "K3_store_MS013",
+          "type": "store",
+          "title": "Toyzz Shop"
+        },
+        {
+          "id": "K3_store_F009",
+          "type": "store",
+          "title": "Usta Dönerci"
+        },
+        {
+          "id": "K3_store_08",
+          "type": "store",
+          "title": "WaffleStop"
+        },
+        {
+          "id": "K3_store_S207",
+          "type": "store",
+          "title": "World Cinezone"
+        },
+        {
+          "id": "K3_store_F019A",
+          "type": "store",
+          "title": "Ziyafe Kayseri Mutfağı"
+        },
+        {
+          "id": "K3_babycare_01",
+          "type": "service",
+          "title": "Bebek Bakımı"
+        },
+        {
+          "id": "K3_babycare_02",
+          "type": "service",
+          "title": "Bebek Bakımı"
+        },
+        {
+          "id": "K3_disabledwc_01",
+          "type": "service",
+          "title": "Engelli WC"
+        },
+        {
+          "id": "K3_disabledwc_02",
+          "type": "service",
+          "title": "Engelli WC"
+        },
+        {
+          "id": "K3_wc_01",
+          "type": "service",
+          "title": "WC"
+        },
+        {
+          "id": "K3_wc_02",
+          "type": "service",
+          "title": "WC"
+        }
+      ]
+    }
+  ]
+}

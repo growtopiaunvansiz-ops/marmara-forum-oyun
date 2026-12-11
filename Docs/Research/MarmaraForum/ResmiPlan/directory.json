@@ -1,0 +1,1520 @@
+[
+  {
+    "name": "Adidas",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/adidas/"
+  },
+  {
+    "name": "Adl",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/adl/"
+  },
+  {
+    "name": "Ahtapot Eğlence Merkezi",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ahtapot-eglence-merkezi/"
+  },
+  {
+    "name": "Akbank ATM",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/akbank-atm/"
+  },
+  {
+    "name": "Aker",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/aker/"
+  },
+  {
+    "name": "Alix  Avien",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/alix-avien/"
+  },
+  {
+    "name": "Altınbaş",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/altinbas/"
+  },
+  {
+    "name": "Altınyıldız Classics",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/altinyildiz-classics/"
+  },
+  {
+    "name": "Ametist İstanbul",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ametist-istanbul/"
+  },
+  {
+    "name": "Aqua Oto Yıkama",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/aqua-oto-yikama/"
+  },
+  {
+    "name": "Arçelik",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/arcelik/"
+  },
+  {
+    "name": "Ariş",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/aris/"
+  },
+  {
+    "name": "Armağan Oyuncak",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/armagan-oyuncak/"
+  },
+  {
+    "name": "Armalife",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/armalife/"
+  },
+  {
+    "name": "Atasay",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/atasay/"
+  },
+  {
+    "name": "Atasun Optik",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/atasun-optik/"
+  },
+  {
+    "name": "Avva",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/avva/"
+  },
+  {
+    "name": "Aziz Döviz",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/aziz-doviz/"
+  },
+  {
+    "name": "Bauhaus",
+    "floor": "B Blok",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/bauhaus/"
+  },
+  {
+    "name": "Benetton",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/benetton/"
+  },
+  {
+    "name": "Bershka",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/bershka/"
+  },
+  {
+    "name": "BEŞİKTAŞ JK",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/besiktas-jk/"
+  },
+  {
+    "name": "Bosch",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/bosch/"
+  },
+  {
+    "name": "Boyner",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/boyner/"
+  },
+  {
+    "name": "Brooks Brothers",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/brooks-brothers/"
+  },
+  {
+    "name": "Cacharel",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/cacharel/"
+  },
+  {
+    "name": "Calvin Klein",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/calvin-klein/"
+  },
+  {
+    "name": "Carrefoursa",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/carrefoursa/"
+  },
+  {
+    "name": "Cella",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/cella/"
+  },
+  {
+    "name": "Ceppoll",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ceppoll/"
+  },
+  {
+    "name": "Colin's",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/colins/"
+  },
+  {
+    "name": "Columbia",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/columbia/"
+  },
+  {
+    "name": "Çift Geyik Karaca",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/cift-geyik-karaca/"
+  },
+  {
+    "name": "Çilek Konsept",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/cilek-konsept/"
+  },
+  {
+    "name": "Çilek Odası",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/cilek-odasi/"
+  },
+  {
+    "name": "D&P",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/dvep/"
+  },
+  {
+    "name": "D&R",
+    "floor": "3.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/dver/"
+  },
+  {
+    "name": "Dagi",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/dagi/"
+  },
+  {
+    "name": "Damat Tween",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/damat-tween/"
+  },
+  {
+    "name": "David Walker",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/david-walker/"
+  },
+  {
+    "name": "Decathlon",
+    "floor": "B Blok",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/decathlon/"
+  },
+  {
+    "name": "Defacto",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/defacto/"
+  },
+  {
+    "name": "Denizbank ATM",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/denizbank-atm/"
+  },
+  {
+    "name": "Derimod",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/derimod/"
+  },
+  {
+    "name": "Dıvarese",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/divarese/"
+  },
+  {
+    "name": "Dry Center",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/dry-center/"
+  },
+  {
+    "name": "Dufy",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/dufy/"
+  },
+  {
+    "name": "Dyson",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/dyson/"
+  },
+  {
+    "name": "Ebebek",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ebebek/"
+  },
+  {
+    "name": "Ecco",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ecco/"
+  },
+  {
+    "name": "Eczane",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/eczane/"
+  },
+  {
+    "name": "Efor",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/efor/"
+  },
+  {
+    "name": "Electrolux -Miele - Siemens- Mitsubishi",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/electrolux-miele-siemens-mitsubishi/"
+  },
+  {
+    "name": "Elle",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/elle/"
+  },
+  {
+    "name": "Emo Optik",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/emo-optik/"
+  },
+  {
+    "name": "English Home",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/english-home/"
+  },
+  {
+    "name": "Enplus",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/enplus/"
+  },
+  {
+    "name": "Enterprise",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/enterprise/"
+  },
+  {
+    "name": "Enza Home & Yataş",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/enza-home-ve-yatas/"
+  },
+  {
+    "name": "Ets Tur",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ets-tur/"
+  },
+  {
+    "name": "Europcar",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/europcar/"
+  },
+  {
+    "name": "Faik Sönmez",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/faik-sonmez/"
+  },
+  {
+    "name": "Fakir",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/fakir/"
+  },
+  {
+    "name": "FashFed",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/fashfed/"
+  },
+  {
+    "name": "Finansbank ATM",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/finansbank-atm/"
+  },
+  {
+    "name": "Fitcity",
+    "floor": "3.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/fitcity/"
+  },
+  {
+    "name": "Flo",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/flo/"
+  },
+  {
+    "name": "Flormar",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/flormar/"
+  },
+  {
+    "name": "Flying Tiger Copenhagen",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/flying-tiger-copenhagen/"
+  },
+  {
+    "name": "Fresh Scarfs",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/fresh-scarfs/"
+  },
+  {
+    "name": "Gant",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/gant/"
+  },
+  {
+    "name": "Gap",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/gap/"
+  },
+  {
+    "name": "Garanti BBVA ATM",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/garanti-bbva-atm/"
+  },
+  {
+    "name": "Golden Rose",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/golden-rose/"
+  },
+  {
+    "name": "Gözgrup",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/gozgrup/"
+  },
+  {
+    "name": "Gratis",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/gratis/"
+  },
+  {
+    "name": "Greyder",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/greyder/"
+  },
+  {
+    "name": "GS Store",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/gs-store/"
+  },
+  {
+    "name": "Guess",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/guess/"
+  },
+  {
+    "name": "Gürgençler",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/gurgencler/"
+  },
+  {
+    "name": "H&M",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/hvem/"
+  },
+  {
+    "name": "Halk Bankası ATM",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/halk-bankasi-atm/"
+  },
+  {
+    "name": "Hotiç",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/hotic/"
+  },
+  {
+    "name": "HUAWEI",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/huawei/"
+  },
+  {
+    "name": "HUPALUPA STORE",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/hupalupa-store/"
+  },
+  {
+    "name": "In Street",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/in-street/"
+  },
+  {
+    "name": "İdil Baby Mamino",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/idil-baby-mamino/"
+  },
+  {
+    "name": "İpekyol",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ipekyol/"
+  },
+  {
+    "name": "İş Bankası ATM",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/is-bankasi-atm/"
+  },
+  {
+    "name": "Jack & Jones",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/jack-ve-jones/"
+  },
+  {
+    "name": "Jeanslab",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/jeanslab/"
+  },
+  {
+    "name": "Jepublic",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/jepublic/"
+  },
+  {
+    "name": "Jolly Tur",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/jolly-tur/"
+  },
+  {
+    "name": "Jumbo",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/jumbo/"
+  },
+  {
+    "name": "Karaca Container",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/karaca-container/"
+  },
+  {
+    "name": "Kelebek",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/kelebek/"
+  },
+  {
+    "name": "KENBEY",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/kenbey/"
+  },
+  {
+    "name": "Kiğılı",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/kigili/"
+  },
+  {
+    "name": "Kiit Gamer",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/kiit-gamer/"
+  },
+  {
+    "name": "Kip",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/kip/"
+  },
+  {
+    "name": "Koçak Diamond",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/kocak-diamond/"
+  },
+  {
+    "name": "Konyalı Saat",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/konyali-saat/"
+  },
+  {
+    "name": "Korkmaz",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/korkmaz/"
+  },
+  {
+    "name": "Koton",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/koton/"
+  },
+  {
+    "name": "Lacoste",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/lacoste/"
+  },
+  {
+    "name": "Lc Waikiki",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/lc-waikiki/"
+  },
+  {
+    "name": "Lee Wrangler",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/lee-wrangler/"
+  },
+  {
+    "name": "Lescon",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/lescon/"
+  },
+  {
+    "name": "Levis",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/levis/"
+  },
+  {
+    "name": "LG",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/lg/"
+  },
+  {
+    "name": "Liu Jo",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/liu-jo/"
+  },
+  {
+    "name": "Lizay Pırlanta",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/lizay-pirlanta/"
+  },
+  {
+    "name": "Love My Body",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/love-my-body/"
+  },
+  {
+    "name": "Ltb",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ltb/"
+  },
+  {
+    "name": "Lufian",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/lufian/"
+  },
+  {
+    "name": "M Cover",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/m-cover/"
+  },
+  {
+    "name": "Mad Parfumeur",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/mad-parfumeur/"
+  },
+  {
+    "name": "Magic Play",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/magic-play/"
+  },
+  {
+    "name": "Mango",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/mango/"
+  },
+  {
+    "name": "Manuka",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/manuka/"
+  },
+  {
+    "name": "Marks & Spencer",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/marks-ve-spencer/"
+  },
+  {
+    "name": "Massimo Dutti",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/massimo-dutti/"
+  },
+  {
+    "name": "Mavi Jeans",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/mavi-jeans/"
+  },
+  {
+    "name": "Media Markt",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/media-markt/"
+  },
+  {
+    "name": "Mehmet Tatlı Kuaför",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/mehmet-tatli-kuafor/"
+  },
+  {
+    "name": "Merrs Optik",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/merrs-optik/"
+  },
+  {
+    "name": "Mi Store",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/mi-store/"
+  },
+  {
+    "name": "Miniso",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/miniso/"
+  },
+  {
+    "name": "Mr.D.I.Y.",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/mr-d-i-y/"
+  },
+  {
+    "name": "Muzip Toys",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/muzip-toys/"
+  },
+  {
+    "name": "My Choice Beauty Center",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/my-choice-beauty-center/"
+  },
+  {
+    "name": "Network",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/network/"
+  },
+  {
+    "name": "Nike",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/nike/"
+  },
+  {
+    "name": "Opmar Optik",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/opmar-optik/"
+  },
+  {
+    "name": "Opticity Optik",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/opticity-optik/"
+  },
+  {
+    "name": "Oxxo",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/oxxo/"
+  },
+  {
+    "name": "Oysho",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/oysho/"
+  },
+  {
+    "name": "Özdilek",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ozdilek/"
+  },
+  {
+    "name": "Panço",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/panco/"
+  },
+  {
+    "name": "Pandora",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/pandora/"
+  },
+  {
+    "name": "Paşabahçe Mağazaları",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/pasabahce-magazalari/"
+  },
+  {
+    "name": "Penti",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/penti/"
+  },
+  {
+    "name": "Petbox",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/petbox/"
+  },
+  {
+    "name": "Pierre Cardin",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/pierre-cardin/"
+  },
+  {
+    "name": "Play Bowling",
+    "floor": "3.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/play-bowling/"
+  },
+  {
+    "name": "Pull & Bear",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/pull-ve-bear/"
+  },
+  {
+    "name": "Puma",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/puma/"
+  },
+  {
+    "name": "QUUM",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/quum/"
+  },
+  {
+    "name": "Ramsey",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/ramsey/"
+  },
+  {
+    "name": "Rossmann",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/rossmann/"
+  },
+  {
+    "name": "Saat & Saat",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/saat-ve-saat/"
+  },
+  {
+    "name": "Samsung",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/samsung/"
+  },
+  {
+    "name": "Sarar",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/sarar/"
+  },
+  {
+    "name": "Schafer",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/schafer/"
+  },
+  {
+    "name": "Seçkin Lostra",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/seckin-lostra/"
+  },
+  {
+    "name": "Selin Beauty",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/selin-beauty/"
+  },
+  {
+    "name": "Sephora",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/sephora/"
+  },
+  {
+    "name": "Shark Ninja",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/shark-ninja/"
+  },
+  {
+    "name": "Sina Pırlanta",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/sina-pirlanta/"
+  },
+  {
+    "name": "Skechers",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/skechers/"
+  },
+  {
+    "name": "Skechers Kids",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/skechers-kids/"
+  },
+  {
+    "name": "Sneaks Up",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/sneaks-up/"
+  },
+  {
+    "name": "So Chic",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/so-chic/"
+  },
+  {
+    "name": "Stradivarius",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/stradivarius/"
+  },
+  {
+    "name": "Stylish Terzi",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/stylish-terzi/"
+  },
+  {
+    "name": "Sunglass Hut",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/sunglass-hut/"
+  },
+  {
+    "name": "Superstep",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/superstep/"
+  },
+  {
+    "name": "Suwen",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/suwen/"
+  },
+  {
+    "name": "Süvari",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/suvari/"
+  },
+  {
+    "name": "Swarovski",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/swarovski/"
+  },
+  {
+    "name": "Swatch",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/swatch/"
+  },
+  {
+    "name": "TatilBudur",
+    "floor": "-1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/tatilbudur/"
+  },
+  {
+    "name": "Teb ATM",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/teb-atm/"
+  },
+  {
+    "name": "Tefal",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/tefal/"
+  },
+  {
+    "name": "Teknosa",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/teknosa/"
+  },
+  {
+    "name": "Tergan",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/tergan/"
+  },
+  {
+    "name": "The Mobile",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/the-mobile/"
+  },
+  {
+    "name": "The North Face",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/the-north-face/"
+  },
+  {
+    "name": "Tobacco",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/tobacco/"
+  },
+  {
+    "name": "Togo",
+    "floor": "2.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/togo/"
+  },
+  {
+    "name": "ToysRus",
+    "floor": "3.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/toysrus/"
+  },
+  {
+    "name": "Toyzz Shop",
+    "floor": "3.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/toyzz-shop/"
+  },
+  {
+    "name": "Turkcell Extra",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/turkcell-extra/"
+  },
+  {
+    "name": "Türk Telekom",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/turk-telekom/"
+  },
+  {
+    "name": "U.S. Polo Assn.",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/u-s-polo-assn/"
+  },
+  {
+    "name": "Uzak Işıklar",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/uzak-isiklar/"
+  },
+  {
+    "name": "Vakıfbank ATM",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/vakifbank-atm/"
+  },
+  {
+    "name": "Venito",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/venito/"
+  },
+  {
+    "name": "Vestel Ekspres",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/vestel-ekspres/"
+  },
+  {
+    "name": "Vicco",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/vicco/"
+  },
+  {
+    "name": "Vodafone",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/vodafone/"
+  },
+  {
+    "name": "W Collection",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/w-collection/"
+  },
+  {
+    "name": "Watsons",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/watsons/"
+  },
+  {
+    "name": "World Cinezone",
+    "floor": "3.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/world-cinezone/"
+  },
+  {
+    "name": "Xenon Smart",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/xenon-smart/"
+  },
+  {
+    "name": "Yapı Kredi ATM",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/yapi-kredi-atm/"
+  },
+  {
+    "name": "Yatsan",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/yatsan/"
+  },
+  {
+    "name": "Yves Rocher",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/yves-rocher/"
+  },
+  {
+    "name": "Zara",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/zara/"
+  },
+  {
+    "name": "Zen Diamond",
+    "floor": "1.Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/zen-diamond/"
+  },
+  {
+    "name": "Zsa Zsa Zsu",
+    "floor": "Zemin Kat",
+    "kind": "alisveris",
+    "url": "https://www.marmaraforum.com.tr/alisveris/zsa-zsa-zsu/"
+  },
+  {
+    "name": "1401 Cafe",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/1401-cafe/"
+  },
+  {
+    "name": "Alaçatı Muhallebicisi",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/alacati-muhallebicisi/"
+  },
+  {
+    "name": "Amasya Et Ürünleri",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/amasya-et-urunleri/"
+  },
+  {
+    "name": "Arby's",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/arbys/"
+  },
+  {
+    "name": "Arden FC",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/arden-fc/"
+  },
+  {
+    "name": "Balkon Cafe & restaurant",
+    "floor": "1.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/balkon-cafe-ve-restaurant/"
+  },
+  {
+    "name": "Baydöner",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/baydoner/"
+  },
+  {
+    "name": "Big Chefs",
+    "floor": "2.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/big-chefs/"
+  },
+  {
+    "name": "Blak Coffee Co.",
+    "floor": "B Blok",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/blak-coffee-co/"
+  },
+  {
+    "name": "Boston Donuts",
+    "floor": "1.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/boston-donuts/"
+  },
+  {
+    "name": "Burger King",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/burger-king/"
+  },
+  {
+    "name": "Burger Yiyelim",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/burger-yiyelim/"
+  },
+  {
+    "name": "Bursa Kebap Evi",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/bursa-kebap-evi/"
+  },
+  {
+    "name": "Cajun Corner",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/cajun-corner/"
+  },
+  {
+    "name": "CandyZoo",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/candyzoo/"
+  },
+  {
+    "name": "Carl's Jr",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/carls-jr/"
+  },
+  {
+    "name": "Choc'nette",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/chocnette/"
+  },
+  {
+    "name": "Çeşme Kahve",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/cesme-kahve/"
+  },
+  {
+    "name": "Çiğköftem",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/cigkoftem/"
+  },
+  {
+    "name": "Doyuyo!",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/doyuyo/"
+  },
+  {
+    "name": "Dürümle",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/durumle/"
+  },
+  {
+    "name": "Eta Bakery",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/eta-bakery/"
+  },
+  {
+    "name": "Galata Muhallebicisi",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/galata-muhallebicisi/"
+  },
+  {
+    "name": "Glorıa Jean's",
+    "floor": "1.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/gloria-jeans/"
+  },
+  {
+    "name": "Green Salads",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/green-salads/"
+  },
+  {
+    "name": "Gurme Burger Kasap",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/gurme-burger-kasap/"
+  },
+  {
+    "name": "Günaydın",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/gunaydin/"
+  },
+  {
+    "name": "Happy Moon's",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/happy-moons/"
+  },
+  {
+    "name": "Haribo",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/haribo/"
+  },
+  {
+    "name": "Hd İskender",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/hd-iskender/"
+  },
+  {
+    "name": "Kahve Dünyası",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/kahve-dunyasi/"
+  },
+  {
+    "name": "Kallavi",
+    "floor": "1.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/kallavi/"
+  },
+  {
+    "name": "Kanat Evi",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/kanat-evi/"
+  },
+  {
+    "name": "Kumpir Fast",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/kumpir-fast/"
+  },
+  {
+    "name": "Mc Donalds",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/mc-donalds/"
+  },
+  {
+    "name": "Midpoint",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/midpoint/"
+  },
+  {
+    "name": "Moc Coffee Roastery",
+    "floor": "1.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/moc-coffee-roastery/"
+  },
+  {
+    "name": "Paşafırını",
+    "floor": "1.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/pasafirini/"
+  },
+  {
+    "name": "Pidem",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/pidem/"
+  },
+  {
+    "name": "Poke Bowls & Sushı",
+    "floor": "Zemin Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/poke-bowls-ve-sushi/"
+  },
+  {
+    "name": "Popeyes",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/popeyes/"
+  },
+  {
+    "name": "Saloon Burger",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/saloon-burger/"
+  },
+  {
+    "name": "Sbarro",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/sbarro/"
+  },
+  {
+    "name": "Starbucks",
+    "floor": "1.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/starbucks/"
+  },
+  {
+    "name": "Sushi & Spıce",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/sushi-ve-spice/"
+  },
+  {
+    "name": "Tarih'i Sarıyer Börek Cafe",
+    "floor": "B Blok",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/tarihi-sariyer-borek-cafe/"
+  },
+  {
+    "name": "Tavuk Dünyası",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/tavuk-dunyasi/"
+  },
+  {
+    "name": "Terra Pizza",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/terra-pizza/"
+  },
+  {
+    "name": "The Fidget Fried Chicken",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/the-fidget-fried-chicken/"
+  },
+  {
+    "name": "Usta Dönerci",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/usta-donerci/"
+  },
+  {
+    "name": "Waffle Stop",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/waffle-stop/"
+  },
+  {
+    "name": "Ziyafe Kayseri Mutfağı",
+    "floor": "3.Kat",
+    "kind": "yeme-icme",
+    "url": "https://www.marmaraforum.com.tr/yeme-icme/ziyafe-kayseri-mutfagi/"
+  }
+]

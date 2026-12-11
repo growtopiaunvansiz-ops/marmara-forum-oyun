@@ -1,0 +1,195 @@
+{
+  "directoryCount": 253,
+  "shopping": 201,
+  "dining": 52,
+  "mapStoreCount": 248,
+  "mappedStoreCount": 244,
+  "mapOnly": [
+    {
+      "name": "ATM Alanı",
+      "locations": [
+        "K0_store_atm01"
+      ],
+      "floors": [
+        0
+      ],
+      "directoryMatch": false
+    },
+    {
+      "name": "Bargello",
+      "locations": [
+        "K1_store_11"
+      ],
+      "floors": [
+        1
+      ],
+      "directoryMatch": false
+    },
+    {
+      "name": "Coffee Qlub",
+      "locations": [
+        "K3_store_09"
+      ],
+      "floors": [
+        3
+      ],
+      "directoryMatch": false
+    },
+    {
+      "name": "Ka.la.mari",
+      "locations": [],
+      "floors": [],
+      "directoryMatch": false
+    },
+    {
+      "name": "Siemens",
+      "locations": [
+        "K0_store_S036"
+      ],
+      "floors": [
+        0
+      ],
+      "directoryMatch": false
+    }
+  ],
+  "directoryOnly": [
+    {
+      "name": "Ahtapot Eğlence Merkezi",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/ahtapot-eglence-merkezi/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Akbank ATM",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/akbank-atm/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Denizbank ATM",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/denizbank-atm/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Electrolux -Miele - Siemens- Mitsubishi",
+      "floor": "-1.Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/electrolux-miele-siemens-mitsubishi/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Finansbank ATM",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/finansbank-atm/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Garanti BBVA ATM",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/garanti-bbva-atm/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Halk Bankası ATM",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/halk-bankasi-atm/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "İş Bankası ATM",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/is-bankasi-atm/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Karaca Container",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/karaca-container/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "M Cover",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/m-cover/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Teb ATM",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/teb-atm/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Vakıfbank ATM",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/vakifbank-atm/",
+      "mapLocations": [],
+      "mapFloors": []
+    },
+    {
+      "name": "Yapı Kredi ATM",
+      "floor": "Zemin Kat",
+      "kind": "alisveris",
+      "url": "https://www.marmaraforum.com.tr/alisveris/yapi-kredi-atm/",
+      "mapLocations": [],
+      "mapFloors": []
+    }
+  ],
+  "missingGeometry": [],
+  "worstDeviation": 8.016096591787702e-15,
+  "floors": [
+    {
+      "floor": -1,
+      "units": 23,
+      "assigned": 14,
+      "triangleCount": 232
+    },
+    {
+      "floor": 0,
+      "units": 82,
+      "assigned": 55,
+      "triangleCount": 432
+    },
+    {
+      "floor": 1,
+      "units": 98,
+      "assigned": 86,
+      "triangleCount": 493
+    },
+    {
+      "floor": 2,
+      "units": 69,
+      "assigned": 54,
+      "triangleCount": 583
+    },
+    {
+      "floor": 3,
+      "units": 51,
+      "assigned": 41,
+      "triangleCount": 575
+    }
+  ]
+}
