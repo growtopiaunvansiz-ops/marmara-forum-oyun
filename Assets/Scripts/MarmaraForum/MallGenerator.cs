@@ -850,11 +850,13 @@ namespace MarmaraForum
 
         // ---- the tall round drum: a slightly flaring bronze-mesh cylinder rising well above the mall roof,
         //      glass band under it, white soffit, roof disc and a fine railing around the top (street view)
-        const float DR0 = R + 0.35f, DR1 = R + 2.6f, DY0 = 5f, DY1 = H + 10f;
+        // fotograftaki gibi: genis ve yuksek (ust kenari AVM'nin cok uzerinde), disa dogru acilan govde
+        const float DR0 = R + 0.35f, DR1 = R + 4.6f, DY0 = 5f, DY1 = H + 15f;
         void BuildDrumTower(Material rail)
         {
             var c = new Vector2(-L, 0);
-            var mesh = B.DoubleSided(B.Lit(Color.white, 0.45f, 0.35f, Tex.BronzeMesh()));
+            // koyu kiremit-kahve kaplama (fotograf: aksamustu koyu kirmizimsi), uzerinde turuncu isik seritleri ve yildizlar
+            var mesh = B.DoubleSided(B.Lit(Color.white, 0.35f, 0.15f, Tex.Noise("drumred", new Color(0.34f, 0.15f, 0.11f), 0.12f, 128, 11)));
             float Rad(float y) => Mathf.Lerp(DR0, DR1, (y - DY0) / (DY1 - DY0));
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
             const int segs = 120; float circ = 2 * Mathf.PI * DR1;
@@ -907,6 +909,78 @@ namespace MarmaraForum
             }
             // a mast on the roof
             B.Cyl(stat, new Vector3(c.x + 4f, DY1 + 3f, c.y), 0.08f, 6f, mMetal, false, null, "RoofMast", false);
+            DrumLights(c, Rad);
+        }
+
+        /// <summary>Silindirin dis yuzu (fotograftaki gibi): yatay turuncu isik cizgileri (kesik kesik), parlak sari-turuncu
+        /// yildiz susleri ve en ustte cam halka (ince dikmelerle). Rastgele sayi kullanmaz (dunyanin geri kalani degismesin).</summary>
+        void DrumLights(Vector2 c, System.Func<float, float> rad)
+        {
+            var led = B.Unlit(new Color(1f, 0.5f, 0.15f));
+            var star = B.Unlit(new Color(1f, 0.78f, 0.35f));
+            var glass = B.Glass(new Color(0.55f, 0.68f, 0.78f), 0.55f);
+            var frame = B.Lit(new Color(0.2f, 0.2f, 0.22f), 0.4f, 0.5f);
+            float Hash(float a, float b) { float h = Mathf.Sin(a * 12.9898f + b * 78.233f) * 43758.547f; return h - Mathf.Floor(h); }
+            bool Outside(float ang) { var d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)); return (c + d * DR1).x <= -L + 0.5f; }
+            // isik cizgileri: her satirda acisi kayan kesik cizgiler
+            int row = 0;
+            for (float y = DY0 + 3f; y < DY1 - 5f; y += 3.1f, row++)
+            {
+                float r = rad(y) + 0.08f;
+                float step = 4.4f / r;   // ~4.4 m'de bir yuva
+                for (float a = 0f; a < Mathf.PI * 2f; a += step)
+                {
+                    float am = a + row * 0.37f;
+                    bool above = y > ROOF1 + 0.5f;
+                    if (!above && !Outside(am)) continue;
+                    if (Hash(row, a * 10f) < 0.45f) continue;
+                    float len = 1.4f + 1.8f * Hash(a * 3f, row + 7f);
+                    var dir = new Vector3(Mathf.Cos(am), 0, Mathf.Sin(am));
+                    B.Box(stat, new Vector3(c.x, y, c.y) + dir * r, new Vector3(len, 0.22f, 0.06f), led, false, Quaternion.LookRotation(dir), "DrumLed", false);
+                }
+            }
+            // yildizlar: sekiz kollu (dort ince cubuk), disa bakan yuzde dagilmis
+            var spots = new[] { new Vector2(128f, 0.55f), new Vector2(150f, 0.3f), new Vector2(172f, 0.7f), new Vector2(195f, 0.42f), new Vector2(218f, 0.62f), new Vector2(240f, 0.35f), new Vector2(262f, 0.58f), new Vector2(108f, 0.4f) };
+            foreach (var s in spots)
+            {
+                float am = s.x * Mathf.Deg2Rad, y = Mathf.Lerp(DY0 + 5f, DY1 - 7f, s.y);
+                var dir = new Vector3(Mathf.Cos(am), 0, Mathf.Sin(am));
+                var p = new Vector3(c.x, y, c.y) + dir * (rad(y) + 0.14f);
+                var face = Quaternion.LookRotation(dir);
+                for (int k = 0; k < 4; k++)
+                    B.Box(stat, p, new Vector3(k % 2 == 0 ? 3.2f : 2.2f, 0.26f, 0.05f), star, false, face * Quaternion.Euler(0, 0, k * 45f), "DrumStar", false);
+                B.Box(stat, p, new Vector3(0.7f, 0.7f, 0.07f), star, false, face * Quaternion.Euler(0, 0, 45f), "DrumStarCore", false);
+            }
+            // en ustte cam halka: govdenin ust 3.5 m'si cam + koyu dikmeler
+            const int segs = 96;
+            float y0 = DY1 - 3.6f, y1 = DY1 - 0.4f, rg = DR1 + 0.06f;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            for (int i = 0; i <= segs; i++)
+            {
+                float a = i / (float)segs * Mathf.PI * 2f;
+                var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                v.Add(new Vector3(c.x, y0, c.y) + d * rg); v.Add(new Vector3(c.x, y1, c.y) + d * rg);
+                uv.Add(new Vector2(i, 0)); uv.Add(new Vector2(i, 1));
+                if (i < segs) { int k = i * 2; tri.AddRange(new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 }); }
+            }
+            var gm = new Mesh { name = "DrumGlassRing" };
+            gm.SetVertices(v); gm.SetUVs(0, uv); gm.SetTriangles(tri, 0); gm.RecalculateNormals(); gm.RecalculateBounds();
+            var go = new GameObject("DrumGlassRing"); go.transform.SetParent(stat, false);
+            go.AddComponent<MeshFilter>().sharedMesh = gm;
+            go.AddComponent<MeshRenderer>().sharedMaterial = B.DoubleSided(glass);
+            for (int i = 0; i < segs; i += 2)
+            {
+                float a = i / (float)segs * Mathf.PI * 2f;
+                var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                B.Box(stat, new Vector3(c.x, (y0 + y1) / 2f, c.y) + d * (rg + 0.05f), new Vector3(0.12f, y1 - y0, 0.12f), frame, false, Quaternion.LookRotation(d), "DrumMullion", false);
+            }
+            foreach (float yy in new[] { y0, y1 })
+                for (int i = 0; i < segs; i++)
+                {
+                    float a = (i + 0.5f) / segs * Mathf.PI * 2f;
+                    var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                    B.Box(stat, new Vector3(c.x, yy, c.y) + d * (rg + 0.05f), new Vector3(rg * Mathf.PI * 2f / segs + 0.05f, 0.18f, 0.14f), frame, false, Quaternion.LookRotation(d), "DrumBand", false);
+                }
         }
 
         // ---- flat glass + steel canopy over the entrance, reaching out over the sidewalk (as in street view)
