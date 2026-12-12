@@ -25,7 +25,9 @@ namespace MarmaraForum
             || p.x > EWX0 - 3f && p.x < EWX1 + 3f && p.z > EWZ0 - 3f && p.z < EWZ1 + 1f;
 
         // AVM'nin arkasinda yan yola kadar uzanan devami (Ismail Erez Blv. street view) ve yokustaki otopark girisi
-        const float EWX0 = -44f, EWX1 = 93f, EWZ0 = -142f, EWZ1 = -34f, EntZ = -92f;
+        const float EWX0 = -44f, EWX1 = 93f, EWZ0 = -74f, EWZ1 = -34f;   // kisa kirmizi cephe
+        const float DrvZ = -8f;                 // otopark giris yolunun kaldirimi gectigi yer (yan yol)
+        const float GX0 = 83f, GZ = -46f;        // binanin kuzey-dogu kosesindeki otopark agzi (x GX0..EWX1, z GZ..EWZ1); giris yolu buraya girer
 
         // katli otoparkin guneye (bina arkasina) dogru buyutulmus kismi: ayni katlar, on otoparkla birlesik (gri cizim + uydu)
         const float LotX0 = -232f, LotX1 = -79f, LotZ0 = -152f, LotZ1 = FrontDeckZ0;
@@ -332,9 +334,9 @@ namespace MarmaraForum
         }
 
         /// <summary>
-        /// AVM'nin arkasinda yan yola (Ismail Erez Blv.) kadar uzanan devami (street view): kiremit kirmizisi cephe, beyaz yatay
-        /// bantlar, yol tarafinda cali seridi; yokusun ortasinda otopark girisi (karanlik agiz, kirmizi-beyaz bariyerler,
-        /// kollu bariyer, bilet makinesi, ustte yesil "OTOPARK GIRISI" tabelasi).
+        /// AVM'nin arkasindaki kisa devami (Ismail Erez Blv. street view): kiremit kirmizisi, beyaz bantli cephe, catida yesillik.
+        /// Kuzey-dogu kosesinde otopark agzi; yan yolun sag seridinden saga ayrilip kaldirimi gecen ve yokusu izleyerek bu agza
+        /// giren tek giris yolu (kullanicinin cizimi).
         /// </summary>
         void BuildEastWing()
         {
@@ -343,55 +345,41 @@ namespace MarmaraForum
             var band = B.Lit(new Color(0.9f, 0.9f, 0.88f), 0.4f);
             var roof = B.Lit(new Color(0.55f, 0.56f, 0.57f), 0.1f);
             var dark = B.Lit(new Color(0.05f, 0.05f, 0.06f), 0.05f);
-            var red = B.Lit(new Color(0.85f, 0.12f, 0.1f), 0.4f);
-            var white = B.Lit(new Color(0.93f, 0.93f, 0.92f), 0.4f);
-            float ez0 = EntZ - 5f, ez1 = EntZ + 5f, gy = Hill(L, EntZ);   // giris: yokustaki zemin yuksekligi
-            // govde: giris agzinin iki yaninda iki parca + agzin ustunde kopru parcasi
-            B.Box(stat, new Vector3((x0 + x1) / 2, top / 2, (ez1 + z1) / 2), new Vector3(x1 - x0, top, z1 - ez1), brick, true, null, "EastWing");
-            B.Box(stat, new Vector3((x0 + x1) / 2, top / 2, (z0 + ez0) / 2), new Vector3(x1 - x0, top, ez0 - z0), brick, true, null, "EastWing");
-            float my = gy + 4.6f;
-            B.Box(stat, new Vector3((x0 + x1) / 2, (my + top) / 2, EntZ), new Vector3(x1 - x0, top - my, ez1 - ez0), brick, true, null, "EastWing");
-            B.Box(stat, new Vector3((x0 + x1) / 2 - 6f, my / 2, EntZ), new Vector3(x1 - x0 - 12f, my, ez1 - ez0), brick, true, null, "EastWing");
-            // giris agzi: 12 m derin karanlik tunel (zemin + tavan + ic duvar)
-            B.Box(stat, new Vector3(x1 - 6f, gy - 0.1f, EntZ), new Vector3(12f, 0.2f, ez1 - ez0), mAsphalt, true, null, "GarageFloor");
-            B.Box(stat, new Vector3(x1 - 12.05f, my / 2, EntZ), new Vector3(0.1f, my, ez1 - ez0), dark, false, null, "GarageMouth", false);
-            B.Box(stat, new Vector3(x1 - 6f, my - 0.05f, EntZ), new Vector3(12f, 0.1f, ez1 - ez0), dark, false, null, "GarageCeiling", false);
-            // dis cephe: beyaz bantlar (yol tarafi ve arka)
-            foreach (float by in new[] { top - 1.2f, top - 7.5f, 4f + Hill(L, z0) })
+            float fy = Hill(L, z1), oy = fy + 4.6f;   // agzin zemini ve ust kenari
+
+            // govde: agiz (GX0..x1, z1..GZ) disarida birakilarak uc parca
+            B.Box(stat, new Vector3((x0 + GX0) / 2, top / 2, (z0 + z1) / 2), new Vector3(GX0 - x0, top, z1 - z0), brick, true, null, "EastWing");
+            B.Box(stat, new Vector3((GX0 + x1) / 2, top / 2, (z0 + GZ) / 2), new Vector3(x1 - GX0, top, GZ - z0), brick, true, null, "EastWing");
+            B.Box(stat, new Vector3((GX0 + x1) / 2, (oy + top) / 2, (GZ + z1) / 2), new Vector3(x1 - GX0, top - oy, z1 - GZ), brick, true, null, "EastWing");
+            // agzin ici: karanlik arka duvar, yan duvar, tavan, asfalt zemin
+            B.Box(stat, new Vector3((GX0 + x1) / 2, oy / 2, GZ + 0.05f), new Vector3(x1 - GX0, oy, 0.1f), dark, false, null, "GarageBack", false);
+            B.Box(stat, new Vector3(GX0 + 0.05f, oy / 2, (GZ + z1) / 2), new Vector3(0.1f, oy, z1 - GZ), dark, false, null, "GarageSide", false);
+            B.Box(stat, new Vector3((GX0 + x1) / 2, oy - 0.05f, (GZ + z1) / 2), new Vector3(x1 - GX0, 0.1f, z1 - GZ), dark, false, null, "GarageCeiling", false);
+            B.Box(stat, new Vector3((GX0 + x1) / 2, fy - 0.1f, (GZ + z1) / 2), new Vector3(x1 - GX0, 0.4f, z1 - GZ), mAsphalt, true, null, "GarageFloor");
+
+            foreach (float by in new[] { top - 1.2f, top - 7.5f, HTOP + 4f })
             {
                 B.Box(stat, new Vector3(x1 + 0.08f, by, (z0 + z1) / 2), new Vector3(0.2f, 0.9f, z1 - z0), band, false, null, "WingBand", false);
                 B.Box(stat, new Vector3((x0 + x1) / 2, by, z0 - 0.08f), new Vector3(x1 - x0, 0.9f, 0.2f), band, false, null, "WingBand", false);
             }
             B.Box(stat, new Vector3((x0 + x1) / 2, top + 0.6f, (z0 + z1) / 2), new Vector3(x1 - x0 - 0.4f, 1.2f, z1 - z0 - 0.4f), roof, false, null, "WingRoof", false);
             for (float x = x0 + 12f; x < x1 - 10f; x += 22f)
-                for (float z = z0 + 14f; z < z1 - 10f; z += 26f)
-                    B.Box(stat, new Vector3(x, top + 2f, z), new Vector3(5f, 1.6f, 3f), B.Lit(new Color(0.75f, 0.76f, 0.77f), 0.3f, 0.3f), false, null, "RoofHVAC");
-            // yol tarafinda cali seridi (duvarin dibi, yokusu izler)
+                B.Box(stat, new Vector3(x, top + 2f, (z0 + z1) / 2), new Vector3(5f, 1.6f, 3f), B.Lit(new Color(0.75f, 0.76f, 0.77f), 0.3f, 0.3f), false, null, "RoofHVAC");
             for (float z = z1 - 4f; z > z0 + 2f; z -= 3.2f)
-            {
-                if (z > ez0 - 6f && z < ez1 + 6f) continue;
                 B.Sphere(stat, new Vector3(x1 + 1.6f, Hill(L, z) + 0.75f, z), new Vector3(2.6f, 1.5f, 3.4f), mHedge, false, "WingHedge");
+            for (float z = z1 - 2f; z > z0 + 1f; z -= 2.6f)
+                B.Sphere(stat, new Vector3(x1 - 1.8f, top + 1.6f + Hash2(z, 5f) * 0.8f, z), new Vector3(3f, 3.2f + Hash2(z, 9f) * 1.5f, 3f), mHedge, false, "RoofGreen");
+
+            // giris yolu: sag seritten saga ayrilir, kaldirimi gecer, yokusu izleyerek agza girer (yolun yuksekligi Hill(z))
+            var pts = new[] { new Vector3(SX1 + 3.5f, 0, DrvZ + 6f), new Vector3(SX1 - 1f, 0, DrvZ - 4f), new Vector3(SX1 - 6f, 0, DrvZ - 14f),
+                              new Vector3((GX0 + x1) / 2 + 1.5f, 0, z1 + 4f), new Vector3((GX0 + x1) / 2, 0, z1 - 1f) };
+            for (int i = 0; i < pts.Length - 1; i++)
+            {
+                Vector3 p = pts[i], q = pts[i + 1];
+                p.y = Hill(L, p.z) + 0.19f; q.y = Hill(L, q.z) + 0.19f;
+                Vector3 d = q - p;
+                B.Box(stat, (p + q) / 2, new Vector3(x1 - GX0 - 1f, 0.12f, d.magnitude + 1.2f), mAsphalt, true, Quaternion.LookRotation(d), "GarageDrive");
             }
-            // giris yolu (kaldirimi gecer) + kirmizi-beyaz bariyerler + kollu bariyer + bilet makinesi
-            float dx0 = x1, dx1 = SX1 + 0.3f;
-            B.Box(stat, new Vector3((dx0 + dx1) / 2, gy + 0.17f, EntZ), new Vector3(dx1 - dx0, 0.1f, ez1 - ez0 - 1f), mAsphalt, true, null, "GarageDrive", false);
-            for (int i = 0; i < 6; i++)
-                foreach (float s in new[] { -1f, 1f })
-                {
-                    float bx = dx0 + 1.2f + i * 1.9f, bz = EntZ + s * (ez1 - ez0) / 2;
-                    B.Box(stat, new Vector3(bx, gy + 0.55f, bz), new Vector3(1.8f, 0.8f, 0.45f), i % 2 == 0 ? red : white, true, null, "JerseyBarrier");
-                }
-            B.Box(stat, new Vector3(x1 + 3f, gy + 0.6f, EntZ - 2.8f), new Vector3(0.6f, 1.2f, 0.6f), B.Lit(new Color(0.5f, 0.52f, 0.55f), 0.4f, 0.5f), true, null, "TicketMachine");
-            B.Box(stat, new Vector3(x1 + 3f, gy + 0.9f, EntZ - 2.8f + 0.32f), new Vector3(0.3f, 0.25f, 0.05f), dark, false, null, "TicketSlot", false);
-            for (int i = 0; i < 8; i++)
-                B.Box(stat, new Vector3(x1 + 3f, gy + 1.05f, EntZ - 2.2f + i * 0.6f), new Vector3(0.1f, 0.1f, 0.6f), i % 2 == 0 ? red : white, false, null, "BarrierArm", false);
-            // ustte yesil cerceveli giris tabelasi (iki direk)
-            var green = B.Lit(new Color(0.1f, 0.45f, 0.25f), 0.4f);
-            foreach (float s in new[] { -1f, 1f })
-                B.Box(stat, new Vector3(x1 + 6f, gy + 2.4f, EntZ + s * 4.2f), new Vector3(0.18f, 4.8f, 0.18f), B.Lit(new Color(0.6f, 0.62f, 0.64f), 0.5f, 0.6f), true, null, "EntrySignPost");
-            B.Box(stat, new Vector3(x1 + 6f, gy + 4.6f, EntZ), new Vector3(0.15f, 0.7f, 8.6f), green, false, null, "EntrySign");
-            B.Sign(stat, "OTOPARK GİRİŞİ", new Vector3(x1 + 6.1f, gy + 4.6f, EntZ), Vector3.right, 7.6f, 0.6f, new Color(0, 0, 0, 0), Color.white, true, 0);
-            B.Sign(stat, "OTOPARK GİRİŞİ", new Vector3(x1 + 5.9f, gy + 4.6f, EntZ), Vector3.left, 7.6f, 0.6f, new Color(0, 0, 0, 0), Color.white, true, 0);
         }
 
         /// <summary>Rastgele sayi cekmeyen agac (Tree() ile ayni: uzak gorunum + gercek model + kesilebilir).</summary>

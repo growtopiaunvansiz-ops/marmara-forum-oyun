@@ -1718,7 +1718,8 @@ namespace MarmaraForum
                 B.Sphere(stat, bp, new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
             }
             for (float z = -2f; z > -150f; z -= 3f)
-                B.Sphere(stat, new Vector3(SideRoadEdgeX(z) - 0.45f, Hill(SX1, z) + 0.32f, z), new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
+                if (z > DrvZ + 2f || z < DrvZ - 12f)   // otopark giris yolunun agzinda baba yok
+                    B.Sphere(stat, new Vector3(SideRoadEdgeX(z) - 0.45f, Hill(SX1, z) + 0.32f, z), new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
             // lamps + posters along the climb
             for (float z = 20f; z > -140f; z -= 24f)
             {
