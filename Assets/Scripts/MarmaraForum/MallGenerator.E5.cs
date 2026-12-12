@@ -19,7 +19,7 @@ namespace MarmaraForum
 
         /// <summary>Rastgele agac bu alana dusmesin (ek bina). Tree() rastgele sayiyi yine ceker.</summary>
         static bool InAnnexClear(Vector3 p) => p.x > -86f && p.x < -45f && p.z > -132f && p.z < -36f
-            || p.x > FrontDeckX0 - 16f && p.x < FrontDeckX1 && p.z > FrontDeckZ0 - 4f && p.z < 36f;
+            || p.x > FrontDeckX0 - 16f && p.x < -L - 20f && p.z > FrontDeckZ0 - 4f && p.z < 36f;
 
         // yuvarlak binanin batisinda, caddenin kenarindaki buyuk katli otopark (kullanicinin cizimi: binanin iki yanindan kaldirim boyunca batiya)
         const float FrontDeckX0 = -232f, FrontDeckX1 = -106f, FrontDeckZ0 = -34f, FrontDeckZ1 = 31f;
@@ -36,6 +36,7 @@ namespace MarmaraForum
             finally { stat = keep; }
             // caddenin kenarindaki buyuk otopark: kaldirimla arasinda cimen serit, cali ve agaclar (fotograftaki gibi)
             BuildParkingDeck(FrontDeckX0, FrontDeckX1, FrontDeckZ0, FrontDeckZ1);
+            DeckToDrum();
             for (float x = FrontDeckX0 + 3f; x < FrontDeckX1 - 3f; x += 7f)
             {
                 B.Sphere(stat, new Vector3(x + R01() * 2f, 0.7f, FrontDeckZ1 + 2.6f), new Vector3(3.2f, 1.5f, 1.8f), mHedge, false, "DeckHedge");
@@ -51,6 +52,37 @@ namespace MarmaraForum
             // ana yuzun onunde cali sirasi
             for (float x = PkX0 + 2f; x < PkX1 - 2f; x += 4f)
                 B.Sphere(holder, new Vector3(x + R01(), 0.6f, PkZ1 + 3.5f), new Vector3(2.6f, 1.3f, 1.6f), mHedge, false, "AnnexShrub");
+        }
+
+        /// <summary>Otoparkin dogu ucu ile yuvarlak bina arasindaki bosluk: katlar binanin duvarina kadar uzar (2 m'lik seritler).</summary>
+        void DeckToDrum()
+        {
+            var conc = B.Lit(Color.white, 0.1f, 0, Tex.Noise("concrete", new Color(0.66f, 0.66f, 0.64f), 0.07f, 64, 13));
+            const float rr = R + 0.6f, step = 2f;
+            for (float z = FrontDeckZ0; z < FrontDeckZ1 - 0.01f; z += step)
+            {
+                float z1 = Mathf.Min(z + step, FrontDeckZ1), zn = Mathf.Min(Mathf.Abs(z), Mathf.Abs(z1));
+                if (z < 0f && z1 > 0f) zn = 0f;
+                if (zn >= rr) continue;
+                float xe = -L - Mathf.Sqrt(rr * rr - zn * zn);   // binanin dis yuzu (bu seritte en batidaki nokta)
+                float len = xe - FrontDeckX1;
+                if (len < 0.2f) continue;
+                float cx = FrontDeckX1 + len / 2, cz = (z + z1) / 2;
+                for (int lv = 1; lv <= 3; lv++)
+                {
+                    float y = lv * PkLv;
+                    B.Box(stat, new Vector3(cx, y - 0.2f, cz), new Vector3(len + 0.05f, 0.4f, z1 - z), conc, true, null, "DeckLink");
+                }
+                // dis kenarlarda (cadde ve arka taraf) bant
+                if (z <= FrontDeckZ0 + 0.01f || z1 >= FrontDeckZ1 - 0.01f)
+                    for (int lv = 0; lv <= 3; lv++)
+                        B.Box(stat, new Vector3(cx, lv * PkLv + 0.55f, z1 >= FrontDeckZ1 - 0.01f ? FrontDeckZ1 - 0.15f : FrontDeckZ0 + 0.15f), new Vector3(len, 1.1f, 0.3f), conc, true, null, "DeckBand");
+            }
+            // baglanti kisminda kolonlar
+            for (float x = FrontDeckX1 + 8f; x < -L - 22f; x += 8f)
+                foreach (float z in new[] { FrontDeckZ0 + 0.4f, FrontDeckZ1 - 0.7f })
+                    if (Mathf.Abs(z) < rr && x < -L - Mathf.Sqrt(rr * rr - z * z) - 0.5f)
+                        B.Box(stat, new Vector3(x, PkLv * 1.5f, z), new Vector3(0.6f, PkLv * 3f, 0.6f), conc, true, null, "DeckColumn");
         }
 
         /// <summary>Rastgele sayi cekmeyen agac (Tree() ile ayni: uzak gorunum + gercek model + kesilebilir).</summary>
