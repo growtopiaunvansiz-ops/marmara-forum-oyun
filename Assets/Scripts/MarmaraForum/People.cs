@@ -1,0 +1,316 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace MarmaraForum
+{
+    /// <summary>
+    /// Gercek yaya modeli (Mixamo, Resources/People) + animasyonlar (Resources/PeopleAnim). Zombi modeliyle ayni yontem:
+    /// Animator Controller yok, klipler Playables ile karistirilir. Eksik klip varsa yakin bir klip kullanilir
+    /// (yurume yoksa zombi yuruyusu vb.); Mixamo'dan indirilip PeopleAnim'e konunca kendiliginden gecer.
+    /// PeopleAnim dosya adlari: idle, walk, run, fight_idle, punch, hit, knockout.
+    /// </summary>
+    public class PersonModel : MonoBehaviour
+    {
+        static GameObject[] models;
+        static AnimationClip[] src;
+        static bool loaded;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { loaded = false; models = null; }
+
+        public const int Idle = 0, Walk = 1, Run = 2, FightIdle = 3, Punch = 4, Hit = 5, Down = 6;
+
+        static AnimationClip Clip(string folder, string n)
+        {
+            foreach (var c in Resources.LoadAll<AnimationClip>(folder + "/" + n))
+                if (!c.name.StartsWith("__preview__")) return c;
+            return null;
+        }
+
+        static AnimationClip First(params AnimationClip[] cs) { foreach (var c in cs) if (c) return c; return null; }
+
+        static void Load()
+        {
+            if (loaded) return;
+            loaded = true;
+            models = Resources.LoadAll<GameObject>("People");
+            var fightIdle = Clip("PeopleAnim", "fight_idle");
+            var walk = First(Clip("PeopleAnim", "walk"), Clip("ZombieAnim", "walk2"), Clip("ZombieAnim", "walk"));
+            var idle = First(Clip("PeopleAnim", "idle"), fightIdle, Clip("ZombieAnim", "idle"));
+            src = new[]
+            {
+                idle,
+                walk,
+                First(Clip("PeopleAnim", "run"), Clip("ZombieAnim", "run"), walk),
+                First(fightIdle, idle),
+                First(Clip("PeopleAnim", "punch"), fightIdle, idle),
+                Clip("PeopleAnim", "hit"),   // yoksa darbe tepkisi koddan (govde geri savrulur)
+                First(Clip("PeopleAnim", "knockout"), Clip("ZombieAnim", "death"), idle),
+            };
+            if (models.Length == 0 || !idle || !walk) models = new GameObject[0];
+        }
+
+        public static bool Available { get { Load(); return models.Length > 0; } }
+
+        Animator anim;
+        PlayableGraph graph;
+        AnimationMixerPlayable mixer;
+        AnimationClipPlayable[] clips;
+        float[] w;
+        float punchT = 99f, hitT = 99f, downT = -1f;
+        Transform spine;
+
+        public static PersonModel Create(Transform parent, int seed)
+        {
+            Load();
+            var r = new System.Random(seed * 31 + 7);
+            var go = Instantiate(models[r.Next(models.Length)], parent, false);
+            go.name = "PersonModel";
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            var pm = go.AddComponent<PersonModel>();
+            pm.Setup(r);
+            return pm;
+        }
+
+        void Setup(System.Random r)
+        {
+            anim = GetComponent<Animator>();
+            if (!anim) anim = gameObject.AddComponent<Animator>();
+            anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            if (anim.avatar && anim.avatar.isHuman) spine = anim.GetBoneTransform(HumanBodyBones.Spine);
+            foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = false;
+
+            graph = PlayableGraph.Create("Person");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            mixer = AnimationMixerPlayable.Create(graph, src.Length);
+            clips = new AnimationClipPlayable[src.Length];
+            w = new float[src.Length];
+            for (int i = 0; i < src.Length; i++)
+            {
+                if (!src[i]) continue;
+                clips[i] = AnimationClipPlayable.Create(graph, src[i]);
+                clips[i].SetTime(r.NextDouble() * src[i].length);
+                graph.Connect(clips[i], 0, mixer, i);
+            }
+            w[Idle] = 1f; mixer.SetInputWeight(Idle, 1f);
+            var output = AnimationPlayableOutput.Create(graph, "Person", anim);
+            output.SetSourcePlayable(mixer);
+            graph.Play();
+        }
+
+        void OnDestroy() { if (graph.IsValid()) graph.Destroy(); }
+
+        static float Len(int i) => src[i] ? src[i].length : 1f;
+
+        /// <summary>Yumruk at (klip bastan oynar).</summary>
+        public void DoPunch() { punchT = 0f; if (src[Punch]) clips[Punch].SetTime(0); }
+        /// <summary>Darbe aldi.</summary>
+        public void DoHit() { hitT = 0f; if (src[Hit]) clips[Hit].SetTime(0); }
+        /// <summary>Yere yigildi / kalkti.</summary>
+        public void SetDown(bool down)
+        {
+            if (down && downT < 0f) { downT = 0f; if (src[Down]) { clips[Down].SetTime(0); clips[Down].SetSpeed(1); } }
+            if (!down) downT = -1f;
+        }
+
+        /// <summary>Her kare: hiz (m/s) ve kavga durusunda mi.</summary>
+        public void Tick(float speed, bool fighting, float dt)
+        {
+            if (!graph.IsValid()) return;
+            int target;
+            punchT += dt; hitT += dt;
+            if (downT >= 0f)
+            {
+                downT += dt;
+                float dl = Len(Down);
+                if (clips[Down].IsValid() && clips[Down].GetTime() >= dl - 0.02f) { clips[Down].SetTime(dl - 0.02f); clips[Down].SetSpeed(0); }
+                target = Down;
+            }
+            else if (src[Hit] && hitT < Len(Hit) * 0.8f) target = Hit;
+            else if (punchT < Len(Punch) * 0.95f) target = Punch;
+            else if (speed > 2.6f) target = Run;
+            else if (speed > 0.25f) target = Walk;
+            else target = fighting ? FightIdle : Idle;
+            if (clips[Walk].IsValid()) clips[Walk].SetSpeed(Mathf.Clamp(speed / 1.3f, 0.6f, 1.8f));
+            if (clips[Run].IsValid()) clips[Run].SetSpeed(Mathf.Clamp(speed / 4.5f, 0.7f, 1.4f));
+            float fade = dt / (target == Down ? 0.12f : target == Punch || target == Hit ? 0.08f : 0.22f);
+            for (int i = 0; i < w.Length; i++)
+            {
+                w[i] = Mathf.MoveTowards(w[i], i == target && src[i] ? 1f : 0f, fade);
+                mixer.SetInputWeight(i, w[i]);
+            }
+        }
+
+        void LateUpdate()
+        {
+            // darbe klibi yoksa: govde kisa sure geri savrulur
+            if (!src[Hit] && spine && hitT < 0.35f)
+            {
+                float k = Mathf.Sin(hitT / 0.35f * Mathf.PI);
+                spine.localRotation = Quaternion.Euler(-22f * k, 0f, 6f * k) * spine.localRotation;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Yaya kavgasi: oyuncu yumruk/sopa ile vurunca yaya ya karsilik verir (kavga durusu, yumruk atar) ya da kacar.
+    /// Cani biterse yere yigilir, bir sure sonra kalkip yoluna devam eder. Bu bilgisayarda yerel calisir
+    /// (yayalar zaten her bilgisayarda yerel yurur); karsilik yumrugu oyuncuya sunucu uzerinden hasar verir.
+    /// </summary>
+    public partial class NPCWalker
+    {
+        public static readonly List<NPCWalker> All = new List<NPCWalker>();
+        enum Mood { Calm, Fight, Flee, Down, Return }
+        const int MaxHp = 60;
+
+        PersonModel model;
+        Mood mood = Mood.Calm;
+        int hp = MaxHp, hits;
+        Transform foe;
+        float lastHit, nextPunch, punchLand = -1f, moodUntil;
+        Vector3 fleeDir, lastPos;
+        float moveSpeed;
+
+        void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+        void OnDisable() => All.Remove(this);
+
+        void SetupModel()
+        {
+            if (!PersonModel.Available) return;
+            for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);   // eski kutu govde
+            legL = legR = armL = armR = null;
+            model = PersonModel.Create(transform, seed);
+        }
+
+        /// <summary>Yerel oyuncu yakin dovus yapti: onundeki en yakin yayaya vurur. Vurduysa true.</summary>
+        public static bool PlayerSwing(Transform player, Vector3 fwd, int dmg, float range)
+        {
+            Vector3 me = player.position;
+            fwd.y = 0; if (fwd.sqrMagnitude < 1e-4f) fwd = player.forward; fwd.Normalize();
+            NPCWalker best = null; float bd = float.MaxValue;
+            foreach (var n in All)
+            {
+                if (!n || !n.isActiveAndEnabled || n.mood == Mood.Down) continue;
+                Vector3 to = n.transform.position - me;
+                if (Mathf.Abs(to.y) > 1.6f) continue;
+                to.y = 0;
+                float d = to.magnitude;
+                if (d > range + 0.3f || (d > 0.4f && Vector3.Angle(fwd, to) > 55f)) continue;
+                if (d < bd) { bd = d; best = n; }
+            }
+            if (!best) return false;
+            best.TakeHit(dmg, player);
+            return true;
+        }
+
+        void TakeHit(int dmg, Transform from)
+        {
+            hp -= dmg; hits++;
+            lastHit = Time.time;
+            Sfx.At(SfxBank.Punch, transform.position + Vector3.up * 1.5f, 0.9f, Random.Range(0.9f, 1.1f), 25f);
+            Vector3 away = transform.position - from.position; away.y = 0;
+            if (away.sqrMagnitude > 1e-4f) transform.position += away.normalized * 0.25f;   // darbeyle geri itilir
+            if (model) model.DoHit();
+            punchLand = -1f;
+            foe = from;
+            if (hp <= 0)
+            {
+                mood = Mood.Down; moodUntil = Time.time + 25f;
+                if (model) model.SetDown(true);
+                Sfx.At(SfxBank.Hurt, transform.position + Vector3.up, 0.8f, 0.8f, 25f);
+                return;
+            }
+            var rr = new System.Random(seed * 13 + hits);
+            if (mood == Mood.Calm || mood == Mood.Return)
+            {
+                mood = rr.NextDouble() < 0.45 ? Mood.Fight : Mood.Flee;   // bazen karsilik verir, bazen kacar
+                nextPunch = Time.time + 0.6f;
+            }
+            else if (mood == Mood.Flee && rr.NextDouble() < 0.3) { mood = Mood.Fight; nextPunch = Time.time + 0.4f; }   // kistirildi
+            if (mood == Mood.Flee) { moodUntil = Time.time + Random.Range(6f, 9f); fleeDir = away.sqrMagnitude > 1e-4f ? away.normalized : -transform.forward; }
+        }
+
+        /// <summary>Kavga/kacma/yerde: normal yurumenin yerine gecer. true donerse Update yuruyusu yapmaz.</summary>
+        bool Brain(Vector3 calmPos, float dt)
+        {
+            if (mood == Mood.Calm) return false;
+            float now = Time.time;
+            Vector3 p = transform.position;
+            switch (mood)
+            {
+                case Mood.Down:
+                    if (now >= moodUntil) { hp = MaxHp; hits = 0; mood = Mood.Return; if (model) model.SetDown(false); }
+                    break;
+                case Mood.Fight:
+                {
+                    var np = foe ? foe.GetComponentInParent<NetPlayer>() : null;
+                    if (!foe || (np && np.IsDead) || now - lastHit > 14f || (foe.position - p).sqrMagnitude > 18f * 18f) { mood = Mood.Return; break; }
+                    Vector3 to = foe.position - p; to.y = 0;
+                    float d = to.magnitude;
+                    if (d > 1e-3f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to / d), dt * 8f);
+                    if (d > 1.15f && punchLand < 0f) Step(to / d, d > 3f ? 4.2f : 1.6f, dt);
+                    if (d < 1.6f && now >= nextPunch && punchLand < 0f)
+                    {
+                        if (model) model.DoPunch(); else if (armR) armR.localRotation = Quaternion.Euler(-80f, 0, 0);
+                        punchLand = now + 0.38f;
+                        nextPunch = now + Random.Range(1.1f, 2.0f);
+                    }
+                    if (punchLand > 0f && now >= punchLand)
+                    {
+                        punchLand = -1f;
+                        if (d < 1.8f && np && np == NetPlayer.Local && !np.IsDead)
+                        {
+                            Sfx.At(SfxBank.Punch, foe.position + Vector3.up * 1.5f, 1f, Random.Range(0.85f, 1f), 20f);
+                            np.NpcHit(Random.Range(5, 10));
+                        }
+                    }
+                    break;
+                }
+                case Mood.Flee:
+                {
+                    if (now >= moodUntil) { mood = Mood.Return; break; }
+                    if (foe) { Vector3 a = p - foe.position; a.y = 0; if (a.sqrMagnitude > 1e-3f) fleeDir = Vector3.Slerp(fleeDir, a.normalized, dt * 2f).normalized; }
+                    // onu duvar/bina ise yana don
+                    if (Physics.Raycast(p + Vector3.up * 0.9f, fleeDir, 1.6f, ~0, QueryTriggerInteraction.Ignore))
+                        fleeDir = Quaternion.Euler(0, (seed & 1) == 0 ? 70f : -70f, 0) * fleeDir;
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(fleeDir), dt * 8f);
+                    Step(fleeDir, 5f, dt);
+                    break;
+                }
+                case Mood.Return:
+                {
+                    Vector3 to = calmPos - p; to.y = 0;
+                    float d = to.magnitude;
+                    if (d < 0.4f) { mood = Mood.Calm; foe = null; return false; }
+                    if (d > 40f) { transform.position = calmPos; mood = Mood.Calm; foe = null; return false; }   // cok uzakta: yerine gec
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to / d), dt * 6f);
+                    Step(to / d, 2.4f, dt);
+                    break;
+                }
+            }
+            return true;
+        }
+
+        void Step(Vector3 dir, float v, float dt)
+        {
+            var p = transform.position + dir * v * dt;
+            p.y = y;
+            transform.position = p;
+        }
+
+        /// <summary>Animasyon: modelde klip karisimi, kutu govdede bacak sallama.</summary>
+        void Animate(float dt)
+        {
+            Vector3 dp = transform.position - lastPos; dp.y = 0;
+            lastPos = transform.position;
+            if (dt > 1e-4f) moveSpeed = Mathf.Lerp(moveSpeed, dp.magnitude / dt, Mathf.Clamp01(dt * 10f));
+            if (model) { model.Tick(moveSpeed, mood == Mood.Fight, dt); return; }
+            if (mood == Mood.Down) { transform.rotation = Quaternion.Euler(-85f, transform.eulerAngles.y, 0); return; }
+            Swing(moveSpeed > 0.2f ? Mathf.Sin(Time.time * (4f + moveSpeed * 1.5f)) * Mathf.Min(40f, 20f + moveSpeed * 5f) : 0f);
+        }
+    }
+}

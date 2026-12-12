@@ -13,11 +13,13 @@ namespace MarmaraForum.EditorTools
     public class ZombieTextures : AssetPostprocessor
     {
         const string Root = "Assets/Resources/ZombieModels/Textures";
+        const string PeopleRoot = "Assets/Resources/People/Textures";
+        static bool IsModelPath(string p) { p = p.Replace('\\', '/'); return p.Contains("/Resources/ZombieModels/") || p.Contains("/Resources/People/"); }
 
         /// <summary>Cikarilan dokular: normal haritasi tipi, en fazla 1024 piksel (oyun boyutu sismesin).</summary>
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(Root)) return;
+            if (!assetPath.StartsWith(Root) && !assetPath.StartsWith(PeopleRoot)) return;
             var ti = (TextureImporter)assetImporter;
             ti.maxTextureSize = 1024;
             if (assetPath.ToLowerInvariant().Contains("_normal")) ti.textureType = TextureImporterType.NormalMap;
@@ -26,17 +28,25 @@ namespace MarmaraForum.EditorTools
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
         {
             foreach (var p in imported)
-                if (p.Replace('\\', '/').Contains("/Resources/ZombieModels/") && p.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase))
+                if (IsModelPath(p) && p.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase))
                 {
                     var path = p;
                     EditorApplication.delayCall += () => Extract(path, false);
                 }
         }
 
+        /// <summary>Editor acilinca: dokusu henuz cikarilmamis model varsa (kod modelden sonra derlendiyse) simdi cikar.</summary>
+        [InitializeOnLoadMethod]
+        static void OnLoad() => EditorApplication.delayCall += () =>
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets/Resources/ZombieModels", "Assets/Resources/People" }))
+                Extract(AssetDatabase.GUIDToAssetPath(guid), false);
+        };
+
         [MenuItem("Marmara Forum/Zombi Dokularini Cikar")]
         static void ExtractAll()
         {
-            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets/Resources/ZombieModels" }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets/Resources/ZombieModels", "Assets/Resources/People" }))
                 Extract(AssetDatabase.GUIDToAssetPath(guid), true);
         }
 
@@ -46,8 +56,9 @@ namespace MarmaraForum.EditorTools
             if (!mi) return;
             string key = "MF_zt_" + path;
             if (!force && EditorPrefs.GetBool(key)) return;   // bu modelin dokulari zaten cikarildi
-            Directory.CreateDirectory(Root);
-            mi.ExtractTextures(Root);   // var olan dosyalar atlanir
+            string root = path.Replace('\\', '/').Contains("/Resources/People/") ? PeopleRoot : Root;
+            Directory.CreateDirectory(root);
+            mi.ExtractTextures(root);   // var olan dosyalar atlanir
             EditorPrefs.SetBool(key, true);
             AssetDatabase.Refresh();
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);   // malzemeler dokulari bulsun

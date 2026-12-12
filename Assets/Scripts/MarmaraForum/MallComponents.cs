@@ -445,7 +445,7 @@ namespace MarmaraForum
 
     // ------------------------------------------------------------------ shoppers
 
-    public class NPCWalker : MonoBehaviour
+    public partial class NPCWalker : MonoBehaviour
     {
         public Rect area;      // x,z area to wander in
         public float y;
@@ -469,6 +469,8 @@ namespace MarmaraForum
         {
             home = transform.position;
             Restart();
+            SetupModel();   // gercek yaya modeli varsa kutu govdenin yerine (People.cs)
+            lastPos = transform.position;
         }
 
         /// <summary>Rotayi saat 0'dan bastan kurar (oyuna katilinca saat geri gidebilir).</summary>
@@ -498,13 +500,17 @@ namespace MarmaraForum
             for (int guard = 0; now >= segEnd && guard < 200000; guard++) NextSegment();
 
             double into = now - segStart;
-            if (into >= moveDur) { transform.position = to; Swing(0); return; }   // hedefte bekliyor
+            bool waiting = into >= moveDur;   // hedefte bekliyor
+            Vector3 calm = waiting ? to : Vector3.Lerp(from, to, (float)(into / moveDur));
+            float dt = Time.deltaTime;
+            if (Brain(calm, dt)) { Animate(dt); return; }   // kavga / kacma / yerde (People.cs)
 
-            transform.position = Vector3.Lerp(from, to, (float)(into / moveDur));
+            transform.position = calm;
             Vector3 d = to - from; d.y = 0;
-            if (d.sqrMagnitude > 1e-4f)
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d.normalized), Time.deltaTime * 6);
-            Swing(Mathf.Sin((float)(into * speed * 5.5)) * 28f);
+            if (!waiting && d.sqrMagnitude > 1e-4f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d.normalized), dt * 6);
+            if (model) Animate(dt);
+            else Swing(waiting ? 0f : Mathf.Sin((float)(into * speed * 5.5)) * 28f);
         }
 
         void Swing(float a)
@@ -630,6 +636,36 @@ namespace MarmaraForum
             if (!GetComponent<VehicleAudio>()) gameObject.AddComponent<VehicleAudio>();   // motor sesi, korna (Sfx.cs)
         }
         protected virtual void OnDisable() { All.Remove(this); }
+
+        /// <summary>Ortak benzetimin disinda kalan arac (calinti/park edilmis araba, kacirilmis tir): trafik
+        /// onun icinden gecmesin diye onunde durur.</summary>
+        protected virtual bool IsBlocker => false;
+        static readonly List<RoadVehicle> blockers = new List<RoadVehicle>();
+        static int blockFrame = -1;
+
+        /// <summary>p noktasindan d yonunde look metre icindeki en yakin engele mesafe (yoksa cok buyuk sayi).
+        /// clear: yan aciklik (gelen aracin yarim genisligi).</summary>
+        public static float BlockGap(Vector3 p, Vector3 d, float look, float clear, RoadVehicle self)
+        {
+            if (blockFrame != Time.frameCount)
+            {
+                blockFrame = Time.frameCount;
+                blockers.Clear();
+                foreach (var v in All) if (v && v.IsBlocker) blockers.Add(v);
+            }
+            float best = float.MaxValue;
+            if (blockers.Count == 0) return best;
+            float reach = look + 12f;
+            foreach (var b in blockers)
+            {
+                if (ReferenceEquals(b, self)) continue;
+                Vector3 bp = b.transform.position;
+                if ((bp - p).sqrMagnitude > reach * reach || Mathf.Abs(bp.y + 0.8f - p.y) > 3f) continue;
+                for (float g = 0f; g <= look && g < best; g += 1f)
+                    if (b.Hits(p + d * g, clear)) { best = g; break; }
+            }
+            return best;
+        }
 
         protected void FindWheels()
         {
@@ -777,6 +813,8 @@ namespace MarmaraForum
 
         void ResetState() { simX = x0; speed = maxSpeed; }
 
+        protected override bool IsBlocker => Stolen;
+
         void Update()
         {
             if (!ready || tickedFrame == Time.frameCount) return;
@@ -813,6 +851,9 @@ namespace MarmaraForum
                 float gap = (o.simX - simX) * dir - halfLen - o.halfLen;
                 if (gap > -1f && gap < 40f) target = Mathf.Min(target, Mathf.Max(0f, (gap - 2.5f) * 0.9f));
             }
+            // calinti araba / kacirilmis tir yolda duruyorsa icinden gecme, arkasinda dur
+            float bg = BlockGap(new Vector3(front, transform.position.y + 0.8f, z), new Vector3(dir, 0, 0), 40f, halfWid + 0.2f, this);
+            if (bg < 40f) target = Mathf.Min(target, Mathf.Max(0f, (bg - 2.5f) * 0.9f));
             if (cs != 0)
                 foreach (float cx in dir > 0 ? StopsEast : StopsWest)
                 {

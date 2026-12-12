@@ -133,6 +133,7 @@ namespace MarmaraForum
         /// <summary>Sabit adimli surus (tum bilgisayarlarda ayni sonuc). t: bu adimin ortak saati.</summary>
         /// <summary>Bir oyuncu bu tiri surdu (ya da suruyor): hattan cikti, birakildigi yerde kalir.</summary>
         public bool Hijacked { get; private set; }
+        protected override bool IsBlocker => Hijacked;   // oyuncunun kacirdigi tir: trafik icinden gecmez
         bool localDriver;
 
         /// <summary>Bu bilgisayardaki oyuncu biniyor (true) / iniyor (false).</summary>
@@ -215,6 +216,10 @@ namespace MarmaraForum
                 float gap = b.s - bs;
                 if (gap > 0f && gap < 50f) target = Mathf.Min(target, Mathf.Max(0f, (gap - halfLen - 6f - 4f) * 0.6f));
             }
+
+            // calinti araba / kacirilmis tir onumuzde: icinden gecme
+            float bg = BlockGap(pos + hd * halfLen + Vector3.up * 0.8f, hd, 45f, halfWid + 0.2f, this);
+            if (bg < 45f) target = Mathf.Min(target, Mathf.Max(0f, (bg - 4f) * 0.6f));
 
             speed = Mathf.MoveTowards(speed, target, dt * (target < speed ? 5f : 1.6f));
             s += speed * dt;

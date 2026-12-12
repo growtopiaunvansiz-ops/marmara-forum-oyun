@@ -137,7 +137,16 @@ namespace MarmaraForum
             Sfx.Local(SfxBank.Swing, 0.45f);
             swings.Value++;
             SwingRpc(fwd);
+            // sokaktaki yayalar (sadece Gezinti modunda var): bu bilgisayarda yerel kavga (People.cs)
+            var tool = MeleeTool;
+            NPCWalker.PlayerSwing(transform, fwd, Mathf.RoundToInt((tool != null ? tool.damage : FistDamage) * MeleeMultiplier), MeleeRange);
         }
+
+        /// <summary>(Sahip) Bir yaya bize yumruk atti: hasari sunucu verir.</summary>
+        public void NpcHit(int dmg) { if (IsOwner) NpcHitRpc(Mathf.Clamp(dmg, 1, 15)); }
+
+        [Rpc(SendTo.Server)]
+        void NpcHitRpc(int dmg) => ServerDamage(Mathf.Clamp(dmg, 1, 15));
 
         /// <summary>Son olum bir araba carpmasiyla mi oldu? (olum ekraninda neden yazilir)</summary>
         public bool KilledByCar { get; private set; }

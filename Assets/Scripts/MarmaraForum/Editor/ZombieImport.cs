@@ -10,8 +10,9 @@ namespace MarmaraForum.EditorTools
     /// </summary>
     public class ZombieImport : AssetPostprocessor
     {
-        static bool IsModel(string p) => p.Replace('\\', '/').Contains("/Resources/ZombieModels/");
-        static bool IsAnim(string p) => p.Replace('\\', '/').Contains("/Resources/ZombieAnim/");
+        // Resources/People (yaya karakterleri) ve Resources/PeopleAnim (yaya animasyonlari) de ayni kurallarla
+        static bool IsModel(string p) { p = p.Replace('\\', '/'); return p.Contains("/Resources/ZombieModels/") || p.Contains("/Resources/People/"); }
+        static bool IsAnim(string p) { p = p.Replace('\\', '/'); return p.Contains("/Resources/ZombieAnim/") || p.Contains("/Resources/PeopleAnim/"); }
 
         void OnPreprocessModel()
         {
@@ -39,7 +40,7 @@ namespace MarmaraForum.EditorTools
             if (!IsAnim(assetPath)) return;
             var mi = (ModelImporter)assetImporter;
             string n = System.IO.Path.GetFileNameWithoutExtension(assetPath).ToLowerInvariant();
-            bool loop = n.StartsWith("walk") || n.StartsWith("run") || n.StartsWith("idle");
+            bool loop = n.StartsWith("walk") || n.StartsWith("run") || n.StartsWith("idle") || n.StartsWith("fight_idle");
             var clips = mi.clipAnimations;
             if (clips == null || clips.Length == 0) clips = mi.defaultClipAnimations;
             foreach (var c in clips)

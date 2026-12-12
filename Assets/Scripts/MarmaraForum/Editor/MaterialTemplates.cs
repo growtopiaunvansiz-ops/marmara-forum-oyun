@@ -48,9 +48,10 @@ namespace MarmaraForum.EditorTools
             });
             Make("MF_LitDoubleSided", lit, m => { m.SetFloat("_Cull", 0f); m.doubleSidedGI = true; });
             Make("MF_Unlit", unlit, m => { });
-            // duman parcaciklari (TireSmoke.cs): isiktan etkilenen, parcacik rengini (saydamlik) kullanan URP parcacik shader'i
-            var ps = Shader.Find("Universal Render Pipeline/Particles/Simple Lit");
-            if (ps) Make("MF_ParticleSmoke", ps, m =>
+            // duman parcaciklari (TireSmoke.cs): isiksiz parcacik shader'i (isikli olani gokyuzu isigini alip maviye donuyordu);
+            // gunduz/gece parlakligi koddan verilir
+            var ps = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (ps) Make("MF_ParticleSmokeUnlit", ps, m =>
             {
                 m.SetFloat("_Surface", 1f);
                 m.SetFloat("_Blend", 0f);

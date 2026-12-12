@@ -89,8 +89,8 @@ namespace MarmaraForum
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
             r.minParticleSize = 0f; r.maxParticleSize = 5f;
-            var tmpl = Resources.Load<Material>("MarmaraForum/MF_ParticleSmoke");
-            var sh2 = Shader.Find("Universal Render Pipeline/Particles/Simple Lit");
+            var tmpl = Resources.Load<Material>("MarmaraForum/MF_ParticleSmokeUnlit");
+            var sh2 = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             var m = tmpl ? new Material(tmpl) : sh2 ? new Material(sh2) : B.Glass(Color.white, 0.5f, 0f);
             var tex = PuffTexture();
             m.SetTexture("_BaseMap", tex); m.mainTexture = tex;
@@ -107,7 +107,10 @@ namespace MarmaraForum
         {
             var s = Get();
             if (!s.ps.isPlaying) s.ps.Play();
-            float grey = dark ? Random.Range(0.18f, 0.3f) : Random.Range(0.8f, 0.95f);
+            float grey = dark ? Random.Range(0.18f, 0.3f) : Random.Range(0.72f, 0.85f);
+            // isiksiz shader: gunes ne kadar parlaksa duman o kadar acik (gece koyu)
+            var sun = RenderSettings.sun;
+            grey *= sun ? Mathf.Lerp(0.25f, 1f, Mathf.Clamp01(sun.intensity * Mathf.Clamp01(-sun.transform.forward.y * 3f + 0.2f))) : 1f;
             var ep = new ParticleSystem.EmitParams
             {
                 position = pos + Random.insideUnitSphere * 0.15f,
