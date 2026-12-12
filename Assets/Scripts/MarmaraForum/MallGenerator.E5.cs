@@ -20,7 +20,11 @@ namespace MarmaraForum
         /// <summary>Rastgele agac bu alana dusmesin (ek bina). Tree() rastgele sayiyi yine ceker.</summary>
         static bool InAnnexClear(Vector3 p) => p.x > -86f && p.x < -45f && p.z > -132f && p.z < -36f
             || p.x > FrontDeckX0 - 16f && p.x < -L - 20f && p.z > FrontDeckZ0 - 4f && p.z < 36f
-            || Mathf.Abs(p.x - BridgeX2) < 12f && p.z > SW0 - 40f && p.z < AV3 + 42f;
+            || Mathf.Abs(p.x - BridgeX2) < 12f && p.z > SW0 - 40f && p.z < AV3 + 42f
+            || p.x > LotX0 - 2f && p.x < LotX1 + 2f && p.z > LotZ0 - 2f && p.z < LotZ1;
+
+        // katli otoparkin guneye (bina arkasina) dogru buyutulmus kismi: ayni katlar, on otoparkla birlesik (gri cizim + uydu)
+        const float LotX0 = -232f, LotX1 = -79f, LotZ0 = -152f, LotZ1 = FrontDeckZ0;
 
         // yuvarlak binanin batisinda, caddenin kenarindaki buyuk katli otopark (kullanicinin cizimi: binanin iki yanindan kaldirim boyunca batiya)
         const float FrontDeckX0 = -232f, FrontDeckX1 = -106f, FrontDeckZ0 = -34f, FrontDeckZ1 = 31f;
@@ -38,7 +42,8 @@ namespace MarmaraForum
             try { BuildBackBlocks(); BuildParkingDeck(PkX0, PkX1, PkZ0, PkZ1); }
             finally { stat = keep; }
             // caddenin kenarindaki buyuk otopark: kaldirimla arasinda cimen serit, cali ve agaclar (fotograftaki gibi)
-            BuildParkingDeck(FrontDeckX0, FrontDeckX1, FrontDeckZ0, FrontDeckZ1);
+            BuildParkingDeck(FrontDeckX0, FrontDeckX1, FrontDeckZ0, FrontDeckZ1, openZ0: true);
+            BuildParkingDeck(LotX0, LotX1, LotZ0, LotZ1, openZ1: true);   // guney uzantisi: katlar aradaki duvar olmadan birlesir
             DeckToDrum();
             BuildWestEnd(r);
             for (float x = FrontDeckX0 + 3f; x < FrontDeckX1 - 3f; x += 7f)
@@ -313,7 +318,7 @@ namespace MarmaraForum
         }
 
         // ---- gri beton cok katli otopark: acik katlar, yatay beton bantlar, iceride koyu tavan ve isiklar, catida korkuluk
-        void BuildParkingDeck(float PX0, float PX1, float PZ0, float PZ1)
+        void BuildParkingDeck(float PX0, float PX1, float PZ0, float PZ1, bool openZ0 = false, bool openZ1 = false)
         {
             var conc = B.Lit(Color.white, 0.1f, 0, Tex.Noise("concrete", new Color(0.66f, 0.66f, 0.64f), 0.07f, 64, 13));
             var inner = B.Lit(new Color(0.2f, 0.21f, 0.22f), 0.1f);
@@ -327,8 +332,8 @@ namespace MarmaraForum
                 B.Box(stat, new Vector3(cx, y - 0.2f, cz), new Vector3(w, 0.4f, d), conc, true, null, "DeckSlab");
                 B.Box(stat, new Vector3(cx, y - 0.41f, cz), new Vector3(w - 0.4f, 0.02f, d - 0.4f), inner, false, null, "DeckCeiling", false);
                 // dis bant (fotograf: her katta kalin yatay beton serit)
-                B.Box(stat, new Vector3(cx, y + 0.55f, PZ0 + 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
-                B.Box(stat, new Vector3(cx, y + 0.55f, PZ1 - 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
+                if (!openZ0) B.Box(stat, new Vector3(cx, y + 0.55f, PZ0 + 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
+                if (!openZ1) B.Box(stat, new Vector3(cx, y + 0.55f, PZ1 - 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
                 foreach (float ex in new[] { PX0, PX1 })
                     B.Box(stat, new Vector3(ex, y + 0.55f, cz), new Vector3(0.3f, 1.1f, d), conc, true, null, "DeckBand");
                 // tavan isiklari
@@ -337,7 +342,7 @@ namespace MarmaraForum
                         B.Box(stat, new Vector3(x, y - 0.44f, z), new Vector3(1.2f, 0.05f, 0.25f), light, false, null, "DeckLight", false);
             }
             // zemin kat bandi ve kolonlar
-            B.Box(stat, new Vector3(cx, 0.55f, PZ0 + 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
+            if (!openZ0) B.Box(stat, new Vector3(cx, 0.55f, PZ0 + 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
             for (float x = PX0; x <= PX1 + 0.01f; x += w / 13f)
                 foreach (float z in new[] { PZ0 + 0.4f, cz, PZ1 - 0.7f })
                     B.Box(stat, new Vector3(x, PkLv * 1.5f, z), new Vector3(0.6f, PkLv * 3f, 0.6f), conc, true, null, "DeckColumn");
@@ -345,6 +350,7 @@ namespace MarmaraForum
             float yt = PkLv * 3f;
             foreach (float rz in new[] { PZ0 + 0.1f, PZ1 - 0.1f })
             {
+                if (openZ0 && rz < cz || openZ1 && rz > cz) continue;
                 B.Box(stat, new Vector3(cx, yt + 1.0f, rz), new Vector3(w, 0.06f, 0.06f), mRail, false, null, "DeckRail", false);
                 for (float x = PX0; x < PX1; x += 2f)
                     B.Box(stat, new Vector3(x, yt + 0.5f, rz), new Vector3(0.05f, 1f, 0.05f), mRail, false, null, "DeckRailPost", false);
