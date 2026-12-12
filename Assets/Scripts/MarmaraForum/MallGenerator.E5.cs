@@ -27,7 +27,7 @@ namespace MarmaraForum
         // AVM'nin arkasinda yan yola kadar uzanan devami (Ismail Erez Blv. street view) ve yokustaki otopark girisi
         const float EWX0 = -44f, EWX1 = 93f, EWZ0 = -74f, EWZ1 = -34f;   // kisa kirmizi cephe
         const float DrvZ = -8f;                 // otopark giris yolunun kaldirimi gectigi yer (yan yol)
-        const float GX0 = 83f, GZ = -46f;        // binanin kuzey-dogu kosesindeki otopark agzi (x GX0..EWX1, z GZ..EWZ1); giris yolu buraya girer
+        const float GX0 = 85f;        // binanin kuzey-dogu kosesindeki otopark agzi (x GX0..EWX1, z GZ..EWZ1); giris yolu buraya girer
 
         // katli otoparkin guneye (bina arkasina) dogru buyutulmus kismi: ayni katlar, on otoparkla birlesik (gri cizim + uydu)
         const float LotX0 = -232f, LotX1 = -79f, LotZ0 = -152f, LotZ1 = FrontDeckZ0;
@@ -345,17 +345,41 @@ namespace MarmaraForum
             var band = B.Lit(new Color(0.9f, 0.9f, 0.88f), 0.4f);
             var roof = B.Lit(new Color(0.55f, 0.56f, 0.57f), 0.1f);
             var dark = B.Lit(new Color(0.05f, 0.05f, 0.06f), 0.05f);
-            float fy = Hill(L, z1), oy = fy + 4.6f;   // agzin zemini ve ust kenari
+            const float MZ0 = -33f, MZ1 = -24f;   // yola bakan yuzdeki otopark agzi (x GX0..x1)
+            float fy = Hill(L, (MZ0 + MZ1) / 2), oy = fy + 4.6f;   // agzin zemini ve ust kenari
 
-            // govde: agiz (GX0..x1, z1..GZ) disarida birakilarak uc parca
-            B.Box(stat, new Vector3((x0 + GX0) / 2, top / 2, (z0 + z1) / 2), new Vector3(GX0 - x0, top, z1 - z0), brick, true, null, "EastWing");
-            B.Box(stat, new Vector3((GX0 + x1) / 2, top / 2, (z0 + GZ) / 2), new Vector3(x1 - GX0, top, GZ - z0), brick, true, null, "EastWing");
-            B.Box(stat, new Vector3((GX0 + x1) / 2, (oy + top) / 2, (GZ + z1) / 2), new Vector3(x1 - GX0, top - oy, z1 - GZ), brick, true, null, "EastWing");
-            // agzin ici: karanlik arka duvar, yan duvar, tavan, asfalt zemin
-            B.Box(stat, new Vector3((GX0 + x1) / 2, oy / 2, GZ + 0.05f), new Vector3(x1 - GX0, oy, 0.1f), dark, false, null, "GarageBack", false);
-            B.Box(stat, new Vector3(GX0 + 0.05f, oy / 2, (GZ + z1) / 2), new Vector3(0.1f, oy, z1 - GZ), dark, false, null, "GarageSide", false);
-            B.Box(stat, new Vector3((GX0 + x1) / 2, oy - 0.05f, (GZ + z1) / 2), new Vector3(x1 - GX0, 0.1f, z1 - GZ), dark, false, null, "GarageCeiling", false);
-            B.Box(stat, new Vector3((GX0 + x1) / 2, fy - 0.1f, (GZ + z1) / 2), new Vector3(x1 - GX0, 0.4f, z1 - GZ), mAsphalt, true, null, "GarageFloor");
+            // govde + AVM'nin yuvarlak ucuna kadar dolgu (aradaki bosluk yok, tek bina gibi): 2 m'lik seritler
+            B.Box(stat, new Vector3((x0 + x1) / 2, top / 2, (z0 + z1) / 2), new Vector3(x1 - x0, top, z1 - z0), brick, true, null, "EastWing");
+            const float rr = R + 0.5f;
+            for (float a = x0; a < x1 - 0.01f; a += 2f)
+            {
+                float b = Mathf.Min(a + 2f, x1);
+                float dx = a >= L ? a - L : (b <= L ? 0f : 0f);
+                float zt = dx >= rr ? z1 : -Mathf.Sqrt(rr * rr - dx * dx) + 0.3f;   // AVM duvarinin biraz icine kadar
+                if (a < L) zt = -R + 0.3f;
+                if (zt <= z1) continue;
+                void Fill(float za, float zb, float ya)
+                {
+                    if (zb - za < 0.05f) return;
+                    B.Box(stat, new Vector3((a + b) / 2, (ya + top) / 2, (za + zb) / 2), new Vector3(b - a, top - ya, zb - za), brick, true, null, "WingFill");
+                }
+                if (b > GX0 + 0.01f)
+                {
+                    Fill(z1, MZ0, 0f);
+                    Fill(MZ0, Mathf.Min(MZ1, zt), oy);
+                    if (zt > MZ1) Fill(MZ1, zt, 0f);
+                }
+                else Fill(z1, zt, 0f);
+            }
+            // dolgunun yola bakan yuzunde de bantlar
+            foreach (float by in new[] { top - 1.2f, top - 7.5f })
+                B.Box(stat, new Vector3(x1 + 0.08f, by, (z1 - Mathf.Sqrt(rr * rr - (x1 - L) * (x1 - L))) / 2), new Vector3(0.2f, 0.9f, -Mathf.Sqrt(rr * rr - (x1 - L) * (x1 - L)) - z1), band, false, null, "WingBand", false);
+            // agzin ici: karanlik arka duvar, yan duvarlar, tavan, asfalt zemin
+            B.Box(stat, new Vector3(GX0 + 0.05f, oy / 2, (MZ0 + MZ1) / 2), new Vector3(0.1f, oy, MZ1 - MZ0), dark, false, null, "GarageBack", false);
+            B.Box(stat, new Vector3((GX0 + x1) / 2, oy - 0.05f, (MZ0 + MZ1) / 2), new Vector3(x1 - GX0, 0.1f, MZ1 - MZ0), dark, false, null, "GarageCeiling", false);
+            foreach (float sz in new[] { MZ0 + 0.05f, MZ1 - 0.05f })
+                B.Box(stat, new Vector3((GX0 + x1) / 2, oy / 2, sz), new Vector3(x1 - GX0, oy, 0.1f), dark, false, null, "GarageSide", false);
+            B.Box(stat, new Vector3((GX0 + x1) / 2, fy - 0.1f, (MZ0 + MZ1) / 2), new Vector3(x1 - GX0, 0.4f, MZ1 - MZ0), mAsphalt, true, null, "GarageFloor");
 
             foreach (float by in new[] { top - 1.2f, top - 7.5f, HTOP + 4f })
             {
@@ -371,14 +395,14 @@ namespace MarmaraForum
                 B.Sphere(stat, new Vector3(x1 - 1.8f, top + 1.6f + Hash2(z, 5f) * 0.8f, z), new Vector3(3f, 3.2f + Hash2(z, 9f) * 1.5f, 3f), mHedge, false, "RoofGreen");
 
             // giris yolu: sag seritten saga ayrilir, kaldirimi gecer, yokusu izleyerek agza girer (yolun yuksekligi Hill(z))
-            var pts = new[] { new Vector3(SX1 + 3.5f, 0, DrvZ + 6f), new Vector3(SX1 - 1f, 0, DrvZ - 4f), new Vector3(SX1 - 6f, 0, DrvZ - 14f),
-                              new Vector3((GX0 + x1) / 2 + 1.5f, 0, z1 + 4f), new Vector3((GX0 + x1) / 2, 0, z1 - 1f) };
+            var pts = new[] { new Vector3(SX1 + 3.5f, 0, DrvZ + 4f), new Vector3(SX1 - 1.5f, 0, DrvZ - 8f), new Vector3(x1 + 1.5f, 0, (MZ0 + MZ1) / 2),
+                              new Vector3(GX0 + 1f, 0, (MZ0 + MZ1) / 2) };
             for (int i = 0; i < pts.Length - 1; i++)
             {
                 Vector3 p = pts[i], q = pts[i + 1];
                 p.y = Hill(L, p.z) + 0.19f; q.y = Hill(L, q.z) + 0.19f;
                 Vector3 d = q - p;
-                B.Box(stat, (p + q) / 2, new Vector3(x1 - GX0 - 1f, 0.12f, d.magnitude + 1.2f), mAsphalt, true, Quaternion.LookRotation(d), "GarageDrive");
+                B.Box(stat, (p + q) / 2, new Vector3(MZ1 - MZ0 - 1f, 0.12f, d.magnitude + 1.2f), mAsphalt, true, Quaternion.LookRotation(d), "GarageDrive");
             }
         }
 
