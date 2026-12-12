@@ -25,7 +25,7 @@ namespace MarmaraForum
         // yuvarlak binanin batisinda, caddenin kenarindaki buyuk katli otopark (kullanicinin cizimi: binanin iki yanindan kaldirim boyunca batiya)
         const float FrontDeckX0 = -232f, FrontDeckX1 = -106f, FrontDeckZ0 = -34f, FrontDeckZ1 = 31f;
         // bati ucu: otoparkin cadde tarafindaki rampanin yol seviyesindeki ucu ve caddenin uzerindeki kopru
-        const float RampX0 = -150f, BridgeX2 = -237f;   // kopru otoparkin bati ucunda, rampa kaldirim boyunca kopruye cikar
+        const float RampX0 = -192f, BridgeX2 = -237f;   // kopru otoparkin bati ucunda, rampa kaldirim boyunca kopruye cikar
 
         void BuildAnnex()
         {
@@ -136,7 +136,7 @@ namespace MarmaraForum
 
             // ---- rampa: otopark tarafindaki kaldirim boyunca, RampX0'da yol seviyesinden batiya dogru kopruye (cati seviyesi) cikar
             const float rx0 = RampX0, rx1 = BridgeX2 + 7f, rzc = (SW0 + AV0) / 2, rw = 3.9f;
-            float rh = PkLv * 3f, rlen = rx0 - rx1, slope = Mathf.Atan2(rh, rlen) * Mathf.Rad2Deg, sl = Mathf.Sqrt(rlen * rlen + rh * rh);
+            float rh = PkLv * 2f, rlen = rx0 - rx1, slope = Mathf.Atan2(rh, rlen) * Mathf.Rad2Deg, sl = Mathf.Sqrt(rlen * rlen + rh * rh);
             var rrot = Quaternion.Euler(0, 0, -slope);
             Vector3 RP(float t, float up) => new Vector3(Mathf.Lerp(rx0, rx1, t), rh * t + up, rzc);
             B.Box(stat, RP(0.5f, -0.2f), new Vector3(sl, 0.4f, rw), mAsphalt, true, rrot, "DeckRampRoad");
@@ -149,6 +149,15 @@ namespace MarmaraForum
                 for (float t = 0f; t <= 1f; t += 1.6f / sl)
                     B.Box(stat, RP(t, y - 0.45f) + new Vector3(0, 0, dz), new Vector3(0.05f, 0.9f, 0.05f), blueRail, false, null, "RampPost", false);
             }
+            // rampanin alt ucu kaldirimi kesip caddenin ilk seridine baglanir (asfalt gecis + kesik serit cizgisi)
+            for (int i = 0; i < 16; i++)
+            {
+                float x0 = rx0 + i * 1f, w = rw * (1f - i / 16f);
+                B.Box(stat, new Vector3(x0 + 0.5f, 0.09f, SW0 + (AV0 - SW0) - w / 2 + 0.6f), new Vector3(1.02f, 0.18f, w + 1.2f), mAsphalt, true, null, "RampMerge");
+            }
+            var wline = B.Unlit(new Color(0.92f, 0.92f, 0.9f));
+            for (float x = rx0; x < rx0 + 26f; x += 3f)
+                B.Box(stat, new Vector3(x + 0.8f, 0.03f, AV0 + 3.6f), new Vector3(1.6f, 0.02f, 0.15f), wline, false, null, "RampMergeLine", false);
             // rampanin altinda kolonlar ve ust ucta catiya baglanan duz sahanlik
             for (float t = 0.2f; t < 1f; t += 0.12f)
             {
@@ -164,7 +173,7 @@ namespace MarmaraForum
             }
 
             // ---- caddenin uzerinden gecen kopru
-            const float bx = BridgeX2, bw = 14f, bz0 = FrontDeckZ1 - 9f, bz1 = AV3 + 21f, by = PkLv * 3f - 0.7f;   // ust yuzu otopark catisi hizasinda
+            const float bx = BridgeX2, bw = 14f, bz0 = FrontDeckZ1 - 9f, bz1 = AV3 + 21f, by = PkLv * 2f - 0.7f;   // ust yuzu otoparkin 2. kat hizasinda
             float bzc = (bz0 + bz1) / 2, blen = bz1 - bz0;
             B.Box(stat, new Vector3(bx, by, bzc), new Vector3(bw, 1.4f, blen), conc, true, null, "Overpass");
             B.Box(stat, new Vector3(bx, by + 0.72f, bzc), new Vector3(bw - 1f, 0.05f, blen), mAsphalt, false, null, "OverpassRoad", false);
@@ -192,19 +201,6 @@ namespace MarmaraForum
                 if (dir < 0f) continue;   // guney ucu otoparka dayanir
                 B.Box(stat, new Vector3(bx, by / 2 - 0.5f, ez + dir * (3f + gl / 2)), new Vector3(bw + 4f, 1f, Mathf.Sqrt(gl * gl + by * by)), grass, true, Quaternion.Euler(dir * ga, 0, 0), "OverpassBerm");
             }
-            // yon tabelalari (koprunun dogu yuzunde, caddeye bakar)
-            float sx = bx + bw / 2 + 0.12f;
-            void Board(float z, float w, Color bg, string text)
-            {
-                B.Box(stat, new Vector3(sx, by + 2.4f, z), new Vector3(0.1f, 2.2f, w), B.Lit(bg, 0.4f), false, null, "DirSign");
-                B.Box(stat, new Vector3(sx + 0.03f, by + 2.4f, z), new Vector3(0.05f, 2.05f, w - 0.15f), B.Unlit(Color.white), false, null, "DirSignEdge", false);
-                B.Box(stat, new Vector3(sx + 0.05f, by + 2.4f, z), new Vector3(0.05f, 1.95f, w - 0.25f), B.Lit(bg, 0.4f), false, null, "DirSignFace", false);
-                B.Sign(stat, text, new Vector3(sx + 0.1f, by + 2.4f, z), Vector3.right, w - 0.4f, 1.8f, new Color(0, 0, 0, 0), Color.white, true, 40);
-                foreach (float dz in new[] { -w / 2 + 0.4f, w / 2 - 0.4f })
-                    B.Box(stat, new Vector3(sx - 0.1f, by + 1.0f, z + dz), new Vector3(0.12f, 1.4f, 0.12f), mMetal, false, null, "DirSignLeg", false);
-            }
-            Board(AV0 + 4f, 3.6f, new Color(0.1f, 0.3f, 0.75f), "Havalimanı\nEdirne\nGüngören\nMerter");
-            Board(AV0 + 9f, 3.6f, new Color(0.08f, 0.5f, 0.25f), "Topkapı\n15 Temmuz\nŞehitler Köprüsü\nAnkara");
             // kopruye dogru uzun direkli lambalar (yolun iki yaninda)
             for (float x = bx + 18f; x < FrontDeckX0; x += 22f)
                 foreach (float z in new[] { SW0 + 0.8f, AV3 + 1f })
