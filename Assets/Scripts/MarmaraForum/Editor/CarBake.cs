@@ -27,6 +27,7 @@ namespace MarmaraForum.EditorTools
             ("Assets/Models/Cars/w124.glb", "w124", false, true, false, 4.4f, "Tire"),
             ("Assets/Models/Cars/cls63.glb", "cls63", false, false, false, 4.6f, "TIRES"),
             ("Assets/Models/Cars/m5cs.glb", "m5cs", false, true, false, 4.98f, "BMW_M5CSRewardRecycled_2022_Wheel1A_3D_3DWheel1A_Material"),
+            ("Assets/Models/Cars/togg.glb", "togg", false, false, false, 4.6f, "Michelin"),   // polis arabasi (PoliceCar.cs)
         };
 
         /// <summary>Yeni eklenen bir arabanin hazir prefab'i yoksa editor acilinca/derlenince kendiliginden hazirlanir

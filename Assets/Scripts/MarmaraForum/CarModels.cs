@@ -14,9 +14,10 @@ namespace MarmaraForum
     {
         static readonly string[] Names = { "i20_baked", "i20asta_baked", "w124_baked", "cls63_baked", "m5cs_baked" };
         static GameObject[] models;
+        static GameObject police; static bool policeLoaded;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { models = null; }
+        static void ResetStatics() { models = null; police = null; policeLoaded = false; }
 
         /// <summary>Arabaya gercek i20 modellerinden birini ekler (konumuna gore secilir, her istemcide ayni);
         /// basit kutu govde uzak gorunum olur. Model yoksa false.</summary>
@@ -32,10 +33,15 @@ namespace MarmaraForum
             var p = car.position;
             int pick = index >= 0 ? index % models.Length : (int)Mathf.Abs(Mathf.Floor(p.x * 3.1f) + Mathf.Floor(p.z * 1.7f)) % models.Length;
             var i20 = models[pick];
+            // her 6 arabadan biri (konuma gore, her istemcide ayni) Togg polis arabasi
+            if (!policeLoaded) { police = Resources.Load<GameObject>("Cars/togg_baked"); policeLoaded = true; }
+            bool isPolice = police && index < 0 && (int)Mathf.Abs(Mathf.Floor(p.x * 1.3f) + Mathf.Floor(p.z * 2.9f)) % 6 == 0;
+            if (isPolice) i20 = police;
             var simple = car.GetComponentsInChildren<Renderer>();
             var model = Object.Instantiate(i20, car, false).transform;
             model.name = "i20Model";
             model.localPosition = Vector3.zero; model.localRotation = Quaternion.identity;
+            if (isPolice) PoliceCar.Dress(model);
             var rends = model.GetComponentsInChildren<Renderer>();
             // golge: gorunmez basit govde (734 bin ucgenli modelin golgesinden cok daha ucuz)
             var body = car.Find("Body");
