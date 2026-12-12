@@ -107,12 +107,13 @@ namespace MarmaraForum
         static float Len(int i) => src[i] ? src[i].length : 1f;
 
         /// <summary>Yumruk at (klip bastan oynar).</summary>
-        public void DoPunch() { punchT = 0f; if (src[Punch]) clips[Punch].SetTime(0); }
+        public void DoPunch() { punchT = 0f; if (src != null && clips != null && src[Punch]) clips[Punch].SetTime(0); }
         /// <summary>Darbe aldi.</summary>
-        public void DoHit() { hitT = 0f; if (src[Hit]) clips[Hit].SetTime(0); }
+        public void DoHit() { hitT = 0f; if (src != null && clips != null && src[Hit]) clips[Hit].SetTime(0); }
         /// <summary>Yere yigildi / kalkti.</summary>
         public void SetDown(bool down)
         {
+            if (src == null || clips == null) return;
             if (down && downT < 0f) { downT = 0f; if (src[Down]) { clips[Down].SetTime(0); clips[Down].SetSpeed(1); } }
             if (!down) downT = -1f;
         }
@@ -120,7 +121,8 @@ namespace MarmaraForum
         /// <summary>Her kare: hiz (m/s) ve kavga durusunda mi.</summary>
         public void Tick(float speed, bool fighting, float dt)
         {
-            if (!graph.IsValid()) return;
+            // oyun acikken kod yeniden derlendiyse paylasilan klipler silinmistir: bu model artik oynatilamaz
+            if (src == null || clips == null || !graph.IsValid()) return;
             int target;
             punchT += dt; hitT += dt;
             if (downT >= 0f)
@@ -148,6 +150,7 @@ namespace MarmaraForum
         void LateUpdate()
         {
             // darbe klibi yoksa: govde kisa sure geri savrulur
+            if (src == null) return;
             if (!src[Hit] && spine && hitT < 0.35f)
             {
                 float k = Mathf.Sin(hitT / 0.35f * Mathf.PI);

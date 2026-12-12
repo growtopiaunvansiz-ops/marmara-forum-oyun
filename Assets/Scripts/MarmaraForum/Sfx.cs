@@ -511,13 +511,14 @@ namespace MarmaraForum
             // gunduz: sehir ugultusu + kuslar; gece: bocekler ve ruzgar. Menude ortam sesi kisik.
             float dark = WorldClock.Running ? WorldClock.Darkness : 0f;
             float k = PlayerController.InMenu ? 0.5f : 1f;
+            if (!city || !night) return;   // oyun acikken kod yeniden derlendi
             city.volume = Mathf.MoveTowards(city.volume, (1f - dark) * 0.22f * k, Time.unscaledDeltaTime * 0.2f);
             night.volume = Mathf.MoveTowards(night.volume, dark * 0.28f * k, Time.unscaledDeltaTime * 0.2f);
 
             if (Time.time >= birdAt)
             {
                 birdAt = Time.time + Random.Range(2.5f, 8f);
-                if (dark < 0.3f && Camera.main)
+                if (dark < 0.3f && Camera.main && SfxBank.Chirps != null && SfxBank.Chirps.Length > 0)
                 {
                     Vector2 r = Random.insideUnitCircle.normalized * Random.Range(12f, 28f);
                     At(SfxBank.Chirps[Random.Range(0, SfxBank.Chirps.Length)], Ear + new Vector3(r.x, Random.Range(4f, 9f), r.y), 0.35f, Random.Range(0.9f, 1.15f), 45f);
