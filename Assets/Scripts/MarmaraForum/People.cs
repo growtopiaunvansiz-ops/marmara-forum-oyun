@@ -60,7 +60,8 @@ namespace MarmaraForum
         AnimationClipPlayable[] clips;
         float[] w;
         float punchT = 99f, hitT = 99f, downT = -1f;
-        Transform spine;
+        Transform spine, footL, footR;
+        float ground;   // modelin yere oturmasi icin dikey duzeltme (ayaklar zemine)
 
         public static PersonModel Create(Transform parent, int seed)
         {
@@ -81,7 +82,12 @@ namespace MarmaraForum
             if (!anim) anim = gameObject.AddComponent<Animator>();
             anim.applyRootMotion = false;
             anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-            if (anim.avatar && anim.avatar.isHuman) spine = anim.GetBoneTransform(HumanBodyBones.Spine);
+            if (anim.avatar && anim.avatar.isHuman)
+            {
+                spine = anim.GetBoneTransform(HumanBodyBones.Spine);
+                footL = anim.GetBoneTransform(HumanBodyBones.LeftFoot);
+                footR = anim.GetBoneTransform(HumanBodyBones.RightFoot);
+            }
             foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = false;
 
             graph = PlayableGraph.Create("Person");
@@ -151,6 +157,19 @@ namespace MarmaraForum
         {
             // darbe klibi yoksa: govde kisa sure geri savrulur
             if (src == null) return;
+            // ayaklari yere oturt: animasyon kalcayi farkli yukseklikte birakabiliyor (model yere gomuluyordu)
+            if (footL && footR && transform.parent && downT < 0f)
+            {
+                float feet = Mathf.Min(footL.position.y, footR.position.y);
+                float want = transform.parent.position.y + 0.09f;   // ayak bilegi yerden ~9 cm
+                float err = want - feet;
+                if (Mathf.Abs(err) > 0.005f)
+                {
+                    float step = Mathf.Abs(err) > 0.4f ? err : err * Mathf.Clamp01(Time.deltaTime * 12f);
+                    ground += step / Mathf.Max(0.01f, transform.parent.lossyScale.y);
+                    var lp = transform.localPosition; lp.y = ground; transform.localPosition = lp;
+                }
+            }
             if (!src[Hit] && spine && hitT < 0.35f)
             {
                 float k = Mathf.Sin(hitT / 0.35f * Mathf.PI);
