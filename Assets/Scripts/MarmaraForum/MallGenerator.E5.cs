@@ -4,38 +4,40 @@ using UnityEngine;
 namespace MarmaraForum
 {
     /// <summary>
-    /// Yuvarlak binanin batisinda, caddenin kenarinda ek bina (fotograftaki gibi): gri cok katli otoparkin uzerinde
+    /// Yuvarlak binanin yaninda ek bina (fotograftaki gibi): gri cok katli otoparkin uzerinde
     /// yildizli koyu kirmizi iki blok ("marmara forum" logosu ve hipermarket tabelasi), aralarinda koyu cam.
-    /// Caddenin uzerinden gecen acik yesil korkuluklu yaya koprusu. Koprunun ustunden doguya bakinca: solda cadde,
-    /// uzakta yuvarlak bina, sagda bloklar ve otopark. Kendi rastgele sayisini kullanir (dunyanin geri kalani degismesin).
+    /// Yuvarlak binanin hemen guneyinde, caddeye dik uzanir; ana yuzu batiya bakar. Kendi rastgele sayisini kullanir (dunyanin geri kalani degismesin).
     /// </summary>
     public partial class MallGenerator
     {
         // ek bina: x (bati -> dogu), z (bina arkasi -> cadde kaldirimi SW0=36)
         const float PkX0 = -182f, PkX1 = -107f, PkZ0 = 2f, PkZ1 = 29f, PkLv = 3.6f;
-        const float BridgeX = -150f;
+        // bina yerel eksende kurulur, sonra yuvarlak binanin hemen guneyine yatay (caddeye dik) yerlestirilir:
+        // yerel +x -> dunya +z (yuvarlak binaya dogru), yerel +z (ana yuz) -> dunya -x (batiya bakar)
+        static readonly Vector3 AnnexPos = new Vector3(-49.5f, 0, 66.5f);
+        static readonly Quaternion AnnexRot = Quaternion.Euler(0, -90f, 0);
 
-        /// <summary>Rastgele agac bu alana dusmesin (ek bina, kopru merdiveni). Tree() rastgele sayiyi yine ceker.</summary>
-        static bool InAnnexClear(Vector3 p) =>
-            p.x > PkX0 - 14f && p.x < PkX1 + 2f && p.z > PkZ0 - 4f && p.z < 35f
-            || Mathf.Abs(p.x - BridgeX - 7f) < 10f && p.z > 28f && p.z < 92f;
+        /// <summary>Rastgele agac bu alana dusmesin (ek bina). Tree() rastgele sayiyi yine ceker.</summary>
+        static bool InAnnexClear(Vector3 p) => p.x > -86f && p.x < -45f && p.z > -132f && p.z < -36f;
 
         void BuildAnnex()
         {
             var r = new System.Random(5150);
             float R01() => (float)r.NextDouble();
-            BuildBackBlocks();
-            BuildParkingDeck();
-            BuildFootbridge(BridgeX);
-            // binanin arkasinda ve batisinda agaclar (fotograftaki yesillik)
+            var holder = new GameObject("Annex").transform;
+            holder.SetParent(stat, false);
+            holder.localPosition = AnnexPos; holder.localRotation = AnnexRot;
+            var keep = stat; stat = holder;   // asagidakiler yerel eksende kurulur
+            try { BuildBackBlocks(); BuildParkingDeck(); }
+            finally { stat = keep; }
+            // binanin arkasinda ve guney ucunda agaclar (fotograftaki yesillik)
             for (float x = PkX0 - 6f; x < PkX1; x += 8f)
-                ETree(new Vector3(x + R01() * 3f, 0, PkZ0 - 5f - R01() * 4f), 0.9f + R01() * 0.5f, R01());
+                ETree(holder.TransformPoint(new Vector3(x + R01() * 3f, 0, PkZ0 - 5f - R01() * 4f)), 0.9f + R01() * 0.5f, R01());
             for (float z = PkZ0; z < PkZ1; z += 8f)
-                ETree(new Vector3(PkX0 - 16f - R01() * 3f, 0, z + R01() * 3f), 0.9f + R01() * 0.4f, R01());
-            // binanin onunde, kaldirim boyunca cali
+                ETree(holder.TransformPoint(new Vector3(PkX0 - 16f - R01() * 3f, 0, z + R01() * 3f)), 0.9f + R01() * 0.4f, R01());
+            // ana yuzun onunde cali sirasi
             for (float x = PkX0 + 2f; x < PkX1 - 2f; x += 4f)
-                if (Mathf.Abs(x - BridgeX - 7f) > 9f)
-                    B.Sphere(stat, new Vector3(x + R01(), 0.6f, PkZ1 + 3.5f), new Vector3(2.6f, 1.3f, 1.6f), mHedge, false, "AnnexShrub");
+                B.Sphere(holder, new Vector3(x + R01(), 0.6f, PkZ1 + 3.5f), new Vector3(2.6f, 1.3f, 1.6f), mHedge, false, "AnnexShrub");
         }
 
         /// <summary>Rastgele sayi cekmeyen agac (Tree() ile ayni: uzak gorunum + gercek model + kesilebilir).</summary>
@@ -132,8 +134,8 @@ namespace MarmaraForum
         {
             var holder = new GameObject("AnnexStar").transform;
             holder.SetParent(stat, false);
-            holder.position = p;
-            holder.rotation = side > 0 ? Quaternion.identity : Quaternion.Euler(0, 180f, 0);
+            holder.localPosition = p;
+            holder.localRotation = side > 0 ? Quaternion.identity : Quaternion.Euler(0, 180f, 0);
             Star(Vector3.zero, size, holder);
         }
 
@@ -175,7 +177,7 @@ namespace MarmaraForum
             {
                 B.Cyl(stat, new Vector3(x, yt + 3f, PkZ0 + 2.5f), 0.1f, 6f, mDark, true, null, "DeckLamp");
                 B.Box(stat, new Vector3(x, yt + 6f, PkZ0 + 2.5f), new Vector3(0.6f, 0.15f, 0.3f), light, false, null, "DeckLampHead", false);
-                DayNight.Lamps.Add(new Vector3(x, yt + 5.6f, PkZ0 + 2.5f));
+                DayNight.Lamps.Add(stat.TransformPoint(new Vector3(x, yt + 5.6f, PkZ0 + 2.5f)));
             }
             for (float x = PkX0 + 2f; x < PkX1 - 1f; x += 2.6f)
                 foreach (float z in new[] { PkZ0 + 4f, PkZ1 - 4f })
@@ -183,46 +185,6 @@ namespace MarmaraForum
             // bati ucunda araba rampasi (zeminden 1. kata)
             var ramp = Quaternion.Euler(-Mathf.Atan2(PkLv, 18f) * Mathf.Rad2Deg, -90f, 0);
             B.Box(stat, new Vector3(PkX0 - 9f, PkLv / 2f - 0.15f, PkZ0 + 4f), new Vector3(6f, 0.3f, Mathf.Sqrt(18f * 18f + PkLv * PkLv)), conc, true, ramp, "DeckRamp");
-        }
-
-        // ---- caddenin uzerinden yaya koprusu: acik yesil korkuluklu, beton ayakli; iki ucunda yol boyunca inen merdiven
-        void BuildFootbridge(float x)
-        {
-            var teal = B.Lit(new Color(0.55f, 0.72f, 0.72f), 0.4f, 0.5f);
-            var conc = B.Lit(new Color(0.75f, 0.75f, 0.73f), 0.15f);
-            const float dy = 6.4f;
-            float z0 = SW0 - 3f, z1 = AV3 + 6f, zc = (z0 + z1) / 2, len = z1 - z0;
-            B.Box(stat, new Vector3(x, dy - 0.35f, zc), new Vector3(3.2f, 0.7f, len), conc, true, null, "BridgeDeck");
-            B.Box(stat, new Vector3(x, dy + 0.02f, zc), new Vector3(2.8f, 0.04f, len), mPaving, false, null, "BridgeWalk", false);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                float rx = x + s * 1.5f;
-                B.Box(stat, new Vector3(rx, dy + 1.15f, zc), new Vector3(0.1f, 0.1f, len), teal, true, null, "BridgeRail");
-                B.Box(stat, new Vector3(rx, dy + 0.6f, zc), new Vector3(0.06f, 0.06f, len), teal, false, null, "BridgeRail", false);
-                for (float z = z0; z <= z1; z += 1.2f)
-                    B.Box(stat, new Vector3(rx, dy + 0.6f, z), new Vector3(0.05f, 1.15f, 0.05f), teal, false, null, "BridgeBaluster", false);
-                // kafes kirisi (fotograftaki capraz dikmeler)
-                for (float z = z0; z < z1 - 2f; z += 4f)
-                    B.Box(stat, new Vector3(rx, dy - 0.35f, z + 2f), new Vector3(0.08f, 0.08f, 4.2f), teal, false, Quaternion.Euler(-9f, 0, 0), "BridgeTruss", false);
-            }
-            // ayaklar: refujde ve iki uçta
-            foreach (float z in new[] { (AV1 + AV2) / 2, z0 + 1.5f, z1 - 1.5f })
-                B.Box(stat, new Vector3(x, (dy - 0.7f) / 2, z), new Vector3(1.4f, dy - 0.7f, 1.4f), conc, true, null, "BridgePier");
-            // merdivenler: koprunun uclarindan yol boyunca (+x) iner
-            foreach (float ez in new[] { z0, z1 })
-            {
-                const int steps = 32; float rise = dy / steps, run = 0.38f;
-                B.Box(stat, new Vector3(x, dy - 0.35f, ez + (ez < zc ? -1.5f : 1.5f)), new Vector3(3.2f, 0.7f, 3f), conc, true, null, "BridgeLanding");
-                float sz = ez + (ez < zc ? -1.5f : 1.5f);
-                for (int i = 0; i < steps; i++)
-                {
-                    float h = dy - (i + 1) * rise;
-                    B.Box(stat, new Vector3(x + 1.6f + run * (i + 0.5f), h / 2f + 0.01f, sz), new Vector3(run, Mathf.Max(0.05f, h + rise), 2.4f), conc, true, null, "BridgeStep");
-                }
-                float sl = run * steps, slope = Mathf.Atan2(dy, sl) * Mathf.Rad2Deg;
-                foreach (float s in new[] { -1f, 1f })
-                    B.Box(stat, new Vector3(x + 1.6f + sl / 2f, dy / 2f + 1f, sz + s * 1.25f), new Vector3(Mathf.Sqrt(sl * sl + dy * dy), 0.08f, 0.08f), teal, false, Quaternion.Euler(0, 0, -slope), "StairRail", false);
-            }
         }
     }
 }

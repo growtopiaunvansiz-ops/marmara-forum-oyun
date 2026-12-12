@@ -95,7 +95,7 @@ namespace MarmaraForum
             BuildSurroundings();
             BuildPeople();
             BuildWrecks();   // en sonda: ayri rastgele sayi, diger her seyin yeri degismesin
-            BuildAnnex();    // yuvarlak binanin batisindaki ek bina + yaya koprusu (MallGenerator.E5.cs, kendi rastgele sayisi)
+            BuildAnnex();    // yuvarlak binanin yanindaki ek bina (MallGenerator.E5.cs, kendi rastgele sayisi)
             if (!runtime) return;
             SpawnPlayer();
 
