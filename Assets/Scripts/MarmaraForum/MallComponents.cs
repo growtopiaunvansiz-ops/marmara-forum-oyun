@@ -784,6 +784,21 @@ namespace MarmaraForum
             set => fuel = Mathf.Clamp01(value);
         }
         [System.NonSerialized] public bool HoodGone, TrunkGone;
+        /// <summary>Patladi (CarExplosion): yanik enkaz, calinamaz.</summary>
+        [System.NonSerialized] public bool Exploded;
+        (MeshFilter mf, Mesh mesh)[] originalMeshes;
+
+        /// <summary>Trafikteki enkaz cekildi (CarWreck): gocuklar ve kopan parcalar duzelir, yolun obur ucundan trafige doner.</summary>
+        public void Tow()
+        {
+            if (originalMeshes != null)
+                foreach (var (mf, orig) in originalMeshes)
+                    if (mf && mf.sharedMesh != orig) { var d = mf.sharedMesh; mf.sharedMesh = orig; if (d && d.name.EndsWith("(dent)")) Destroy(d); }
+            Damage = 0f; HoodGone = TrunkGone = false; Exploded = false;
+            Stolen = false;
+            simX += range;   // gozden uzakta yeniden belirsin (Step yolun ucunda sarar)
+            ShowDriver(true);
+        }
         GameObject driver;
         public int DriverSeed => 4099 + Mathf.RoundToInt(x0 * 10f) * 31 + Mathf.RoundToInt(transform.position.z * 10f);
         Vector3 followLast; bool followInit;
@@ -823,6 +838,9 @@ namespace MarmaraForum
             FindWheels();
             x0 = transform.position.x; ResetState(); lastX = x0; ready = true;
             driver = CarTheft.BuildSeated(transform, DriverSeed);
+            var mfs = GetComponentsInChildren<MeshFilter>(true);
+            originalMeshes = new (MeshFilter, Mesh)[mfs.Length];
+            for (int i = 0; i < mfs.Length; i++) originalMeshes[i] = (mfs[i], mfs[i].sharedMesh);
             Fleet.Add(this);
             // her bilgisayarda ayni sira: once baslangic x'i, sonra serit
             Fleet.Sort((a, b) => a.x0 != b.x0 ? a.x0.CompareTo(b.x0) : a.transform.position.z.CompareTo(b.transform.position.z));

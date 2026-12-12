@@ -230,6 +230,16 @@ namespace MarmaraForum
             return true;
         }
 
+        /// <summary>Yakinda araba patladi: yere yigilir (bir sure sonra kalkar).</summary>
+        public void Blast(Vector3 from)
+        {
+            if (mood == Mood.Down) return;
+            hp = 0; mood = Mood.Down; moodUntil = Time.time + 25f;
+            Vector3 away = transform.position - from; away.y = 0;
+            if (away.sqrMagnitude > 1e-4f) transform.position += away.normalized * 1.2f;
+            if (model) model.SetDown(true);
+        }
+
         void TakeHit(int dmg, Transform from)
         {
             hp -= dmg; hits++;

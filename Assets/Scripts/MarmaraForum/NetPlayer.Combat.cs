@@ -185,6 +185,12 @@ namespace MarmaraForum
             }
         }
 
+        /// <summary>(Sahip) Yakinimizda araba patladi: hasari sunucu verir.</summary>
+        public void ExplosionHit(int dmg) { if (IsOwner) ExplosionHitRpc(Mathf.Clamp(dmg, 1, 80)); }
+
+        [Rpc(SendTo.Server)]
+        void ExplosionHitRpc(int dmg) => ServerDamage(Mathf.Clamp(dmg, 1, 80));
+
         /// <summary>(Sahip) Bir yaya bize yumruk atti: hasari sunucu verir.</summary>
         public void NpcHit(int dmg) { if (IsOwner) NpcHitRpc(Mathf.Clamp(dmg, 1, 15)); }
 

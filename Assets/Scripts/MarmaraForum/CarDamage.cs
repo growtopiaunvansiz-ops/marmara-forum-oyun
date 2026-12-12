@@ -54,6 +54,7 @@ namespace MarmaraForum
                       carVel * 0.5f + outward * Random.Range(1f, 4f) + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f), 0.05f);
             }
             Dent(car.transform, local, severity, 1f);
+            if (car.Damage >= CarExplosion.Threshold && !car.Exploded) CarExplosion.Blow(car);   // cok hasar: patlar
             Sfx.At(SfxBank.MetalHit, hit, Mathf.Lerp(0.5f, 1f, severity), Random.Range(0.6f, 0.8f), 60f);
             Sfx.At(SfxBank.WoodHit, hit, 0.5f * severity, 1.6f, 40f);   // cam kirilmasi gibi cizirti
             for (int i = 0; i < 4 + severity * 6; i++) TireSmoke.Emit(hit + Random.insideUnitSphere * 0.3f, carVel * 0.2f);   // toz
@@ -63,6 +64,20 @@ namespace MarmaraForum
         /// Kaporta gocugu: gercek modelin carpilan yerindeki noktalari arabanin icine dogru iter (ezilme), biraz da
         /// rastgele buruşturur. Ilk hasarda mesh'ler arabaya ozel kopyalanir (diger arabalar etkilenmez).
         /// </summary>
+        /// <summary>Patlama: cam, far ve sac kiriklari her yone savrulur (govde yerinde kalir, kararir).</summary>
+        public static void Burst(AvenueCar car, Vector3 c)
+        {
+            var ct = car.transform;
+            var black = B.Lit(new Color(0.05f, 0.05f, 0.06f), 0.3f);
+            var glass = B.Glass(new Color(0.75f, 0.85f, 0.9f), 0.55f);
+            for (int i = 0; i < 24; i++)
+            {
+                float s = Random.Range(0.06f, 0.2f);
+                Piece(c + Random.insideUnitSphere * 0.8f, Random.rotation, new Vector3(s, s * 0.3f, s * Random.Range(0.6f, 1.4f)), i % 2 == 0 ? glass : black,
+                      Random.insideUnitSphere * 9f + Vector3.up * Random.Range(4f, 9f), 0.05f);
+            }
+        }
+
         static void Dent(Transform ct, Vector3 local, float severity, float scale)
         {
             // gercek model varsa onun parcalari, yoksa basit kutu govde (taksiler vb.) gocer; tekerlek ve sofor haric

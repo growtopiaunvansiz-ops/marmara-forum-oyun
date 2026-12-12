@@ -91,7 +91,7 @@ namespace MarmaraForum
             for (int i = 0; i < fleet.Count; i++)
             {
                 var c = fleet[i];
-                if (!c || c.Speed > 6f || !c.Hits(p, 1.6f)) continue;
+                if (!c || c.Exploded || c.Speed > 6f || !c.Hits(p, 1.6f)) continue;
                 if (list != null)
                 {
                     bool taken = false;

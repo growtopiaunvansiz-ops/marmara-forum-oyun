@@ -53,7 +53,7 @@ namespace MarmaraForum
                     if (!pc) continue;
                     if (pc.DrivenCar == car) { car.ShowDriver(pc.ThirdPersonCar); continue; }
                     if (pc.PendingExitCar == st.car) continue;   // indik, sunucu henuz duymadi
-                    if (!pc.DrivenCar && !pc.Dead) pc.EnterCar(car);
+                    if (!pc.DrivenCar && !pc.Dead && !car.Exploded) pc.EnterCar(car);
                 }
                 else
                 {

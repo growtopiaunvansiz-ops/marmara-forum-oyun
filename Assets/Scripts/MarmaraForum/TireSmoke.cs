@@ -16,6 +16,9 @@ namespace MarmaraForum
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => inst = null;
 
+        /// <summary>Duman bulutu malzemesi (alev parcaciklari da kullanir: CarWreck).</summary>
+        public static Material Material => Get().GetComponent<ParticleSystemRenderer>().sharedMaterial;
+
         static TireSmoke Get()
         {
             if (inst) return inst;
