@@ -1394,6 +1394,7 @@ namespace MarmaraForum
             }
         }
         int carModelIdx;
+        bool lightCars;   // true iken Hatchback yuksek detayli gercek modeli eklemez (otopark catisindaki cok sayida araba: GPU coküyordu)
 
         /// <summary>
         /// Kucuk beyaz hatchback (5 kapi): egimli kaput ve on cam, kisa arka kapak, genis petek desenli siyah izgara,
@@ -1467,7 +1468,7 @@ namespace MarmaraForum
                 B.Box(g, new Vector3(0, y, z), new Vector3(0.52f, 0.12f, 0.02f), plate, false, null, "Plate", false);
                 B.Box(g, new Vector3(-0.235f, y, z + Mathf.Sign(z) * 0.006f), new Vector3(0.05f, 0.12f, 0.01f), euBlue, false, null, "PlateBlue", false);
             }
-            CarModels.AttachI20(g, carModelIdx++);   // gercek model varsa: yakinda o gorunur, bu kutu model uzak gorunum olur
+            if (!lightCars) CarModels.AttachI20(g, carModelIdx++);   // gercek model varsa: yakinda o gorunur, bu kutu model uzak gorunum olur
             return g;
         }
 
