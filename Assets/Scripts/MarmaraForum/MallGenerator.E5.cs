@@ -18,7 +18,11 @@ namespace MarmaraForum
         static readonly Quaternion AnnexRot = Quaternion.Euler(0, -90f, 0);
 
         /// <summary>Rastgele agac bu alana dusmesin (ek bina). Tree() rastgele sayiyi yine ceker.</summary>
-        static bool InAnnexClear(Vector3 p) => p.x > -86f && p.x < -45f && p.z > -132f && p.z < -36f;
+        static bool InAnnexClear(Vector3 p) => p.x > -86f && p.x < -45f && p.z > -132f && p.z < -36f
+            || p.x > FrontDeckX0 - 16f && p.x < FrontDeckX1 && p.z > FrontDeckZ0 - 4f && p.z < 36f;
+
+        // yuvarlak binanin batisinda, caddenin kenarindaki buyuk katli otopark (kullanicinin cizimi: binanin iki yanindan kaldirim boyunca batiya)
+        const float FrontDeckX0 = -232f, FrontDeckX1 = -106f, FrontDeckZ0 = -34f, FrontDeckZ1 = 31f;
 
         void BuildAnnex()
         {
@@ -28,8 +32,17 @@ namespace MarmaraForum
             holder.SetParent(stat, false);
             holder.localPosition = AnnexPos; holder.localRotation = AnnexRot;
             var keep = stat; stat = holder;   // asagidakiler yerel eksende kurulur
-            try { BuildBackBlocks(); BuildParkingDeck(); }
+            try { BuildBackBlocks(); BuildParkingDeck(PkX0, PkX1, PkZ0, PkZ1); }
             finally { stat = keep; }
+            // caddenin kenarindaki buyuk otopark: kaldirimla arasinda cimen serit, cali ve agaclar (fotograftaki gibi)
+            BuildParkingDeck(FrontDeckX0, FrontDeckX1, FrontDeckZ0, FrontDeckZ1);
+            for (float x = FrontDeckX0 + 3f; x < FrontDeckX1 - 3f; x += 7f)
+            {
+                B.Sphere(stat, new Vector3(x + R01() * 2f, 0.7f, FrontDeckZ1 + 2.6f), new Vector3(3.2f, 1.5f, 1.8f), mHedge, false, "DeckHedge");
+                if (R01() < 0.45f) ETree(new Vector3(x + R01() * 3f, 0, FrontDeckZ1 + 3.2f), 0.8f + R01() * 0.3f, R01());
+            }
+            for (float z = FrontDeckZ0; z < FrontDeckZ1; z += 9f)
+                ETree(new Vector3(FrontDeckX0 - 18f - R01() * 3f, 0, z + R01() * 3f), 0.9f + R01() * 0.4f, R01());
             // binanin arkasinda ve guney ucunda agaclar (fotograftaki yesillik)
             for (float x = PkX0 - 6f; x < PkX1; x += 8f)
                 ETree(holder.TransformPoint(new Vector3(x + R01() * 3f, 0, PkZ0 - 5f - R01() * 4f)), 0.9f + R01() * 0.5f, R01());
@@ -140,12 +153,12 @@ namespace MarmaraForum
         }
 
         // ---- gri beton cok katli otopark: acik katlar, yatay beton bantlar, iceride koyu tavan ve isiklar, catida korkuluk
-        void BuildParkingDeck()
+        void BuildParkingDeck(float PX0, float PX1, float PZ0, float PZ1)
         {
             var conc = B.Lit(Color.white, 0.1f, 0, Tex.Noise("concrete", new Color(0.66f, 0.66f, 0.64f), 0.07f, 64, 13));
             var inner = B.Lit(new Color(0.2f, 0.21f, 0.22f), 0.1f);
             var light = B.Unlit(new Color(0.95f, 0.95f, 0.85f));
-            float w = PkX1 - PkX0, d = PkZ1 - PkZ0, cx = (PkX0 + PkX1) / 2, cz = (PkZ0 + PkZ1) / 2;
+            float w = PX1 - PX0, d = PZ1 - PZ0, cx = (PX0 + PX1) / 2, cz = (PZ0 + PZ1) / 2;
             // koyu ic (disaridan bakinca katlarin icinin karanligi)
             B.Box(stat, new Vector3(cx, PkLv * 1.5f, cz), new Vector3(w - 16f, PkLv * 3f, 6f), inner, true, null, "DeckCore");
             for (int lv = 1; lv <= 3; lv++)
@@ -154,37 +167,40 @@ namespace MarmaraForum
                 B.Box(stat, new Vector3(cx, y - 0.2f, cz), new Vector3(w, 0.4f, d), conc, true, null, "DeckSlab");
                 B.Box(stat, new Vector3(cx, y - 0.41f, cz), new Vector3(w - 0.4f, 0.02f, d - 0.4f), inner, false, null, "DeckCeiling", false);
                 // dis bant (fotograf: her katta kalin yatay beton serit)
-                B.Box(stat, new Vector3(cx, y + 0.55f, PkZ0 + 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
-                B.Box(stat, new Vector3(cx, y + 0.55f, PkZ1 - 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
-                foreach (float ex in new[] { PkX0, PkX1 })
+                B.Box(stat, new Vector3(cx, y + 0.55f, PZ0 + 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
+                B.Box(stat, new Vector3(cx, y + 0.55f, PZ1 - 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
+                foreach (float ex in new[] { PX0, PX1 })
                     B.Box(stat, new Vector3(ex, y + 0.55f, cz), new Vector3(0.3f, 1.1f, d), conc, true, null, "DeckBand");
                 // tavan isiklari
-                for (float x = PkX0 + 4f; x < PkX1 - 2f; x += 8f)
-                    for (float z = PkZ0 + 4f; z < PkZ1 - 2f; z += 8f)
+                for (float x = PX0 + 4f; x < PX1 - 2f; x += 8f)
+                    for (float z = PZ0 + 4f; z < PZ1 - 2f; z += 8f)
                         B.Box(stat, new Vector3(x, y - 0.44f, z), new Vector3(1.2f, 0.05f, 0.25f), light, false, null, "DeckLight", false);
             }
             // zemin kat bandi ve kolonlar
-            B.Box(stat, new Vector3(cx, 0.55f, PkZ0 + 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
-            for (float x = PkX0; x <= PkX1 + 0.01f; x += w / 13f)
-                foreach (float z in new[] { PkZ0 + 0.4f, cz, PkZ1 - 0.7f })
+            B.Box(stat, new Vector3(cx, 0.55f, PZ0 + 0.15f), new Vector3(w + 0.3f, 1.1f, 0.3f), conc, true, null, "DeckBand");
+            for (float x = PX0; x <= PX1 + 0.01f; x += w / 13f)
+                foreach (float z in new[] { PZ0 + 0.4f, cz, PZ1 - 0.7f })
                     B.Box(stat, new Vector3(x, PkLv * 1.5f, z), new Vector3(0.6f, PkLv * 3f, 0.6f), conc, true, null, "DeckColumn");
             // catida korkuluk, aydinlatma direkleri ve park cizgileri
             float yt = PkLv * 3f;
-            B.Box(stat, new Vector3(cx, yt + 1.0f, PkZ0 + 0.1f), new Vector3(w, 0.06f, 0.06f), mRail, false, null, "DeckRail", false);
-            for (float x = PkX0; x < PkX1; x += 2f)
-                B.Box(stat, new Vector3(x, yt + 0.5f, PkZ0 + 0.1f), new Vector3(0.05f, 1f, 0.05f), mRail, false, null, "DeckRailPost", false);
-            for (float x = PkX0 + 6f; x < PkX1; x += 18f)
+            foreach (float rz in new[] { PZ0 + 0.1f, PZ1 - 0.1f })
             {
-                B.Cyl(stat, new Vector3(x, yt + 3f, PkZ0 + 2.5f), 0.1f, 6f, mDark, true, null, "DeckLamp");
-                B.Box(stat, new Vector3(x, yt + 6f, PkZ0 + 2.5f), new Vector3(0.6f, 0.15f, 0.3f), light, false, null, "DeckLampHead", false);
-                DayNight.Lamps.Add(stat.TransformPoint(new Vector3(x, yt + 5.6f, PkZ0 + 2.5f)));
+                B.Box(stat, new Vector3(cx, yt + 1.0f, rz), new Vector3(w, 0.06f, 0.06f), mRail, false, null, "DeckRail", false);
+                for (float x = PX0; x < PX1; x += 2f)
+                    B.Box(stat, new Vector3(x, yt + 0.5f, rz), new Vector3(0.05f, 1f, 0.05f), mRail, false, null, "DeckRailPost", false);
             }
-            for (float x = PkX0 + 2f; x < PkX1 - 1f; x += 2.6f)
-                foreach (float z in new[] { PkZ0 + 4f, PkZ1 - 4f })
+            for (float x = PX0 + 6f; x < PX1; x += 18f)
+            {
+                B.Cyl(stat, new Vector3(x, yt + 3f, PZ0 + 2.5f), 0.1f, 6f, mDark, true, null, "DeckLamp");
+                B.Box(stat, new Vector3(x, yt + 6f, PZ0 + 2.5f), new Vector3(0.6f, 0.15f, 0.3f), light, false, null, "DeckLampHead", false);
+                DayNight.Lamps.Add(stat.TransformPoint(new Vector3(x, yt + 5.6f, PZ0 + 2.5f)));
+            }
+            for (float x = PX0 + 2f; x < PX1 - 1f; x += 2.6f)
+                foreach (float z in new[] { PZ0 + 4f, PZ1 - 4f })
                     B.Box(stat, new Vector3(x, yt + 0.01f, z), new Vector3(0.12f, 0.01f, 5f), mLine, false, null, "DeckBayLine", false);
             // bati ucunda araba rampasi (zeminden 1. kata)
             var ramp = Quaternion.Euler(-Mathf.Atan2(PkLv, 18f) * Mathf.Rad2Deg, -90f, 0);
-            B.Box(stat, new Vector3(PkX0 - 9f, PkLv / 2f - 0.15f, PkZ0 + 4f), new Vector3(6f, 0.3f, Mathf.Sqrt(18f * 18f + PkLv * PkLv)), conc, true, ramp, "DeckRamp");
+            B.Box(stat, new Vector3(PX0 - 9f, PkLv / 2f - 0.15f, PZ0 + 4f), new Vector3(6f, 0.3f, Mathf.Sqrt(18f * 18f + PkLv * PkLv)), conc, true, ramp, "DeckRamp");
         }
     }
 }
