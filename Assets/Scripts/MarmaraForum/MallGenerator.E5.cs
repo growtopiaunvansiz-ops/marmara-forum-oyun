@@ -54,35 +54,67 @@ namespace MarmaraForum
                 B.Sphere(holder, new Vector3(x + R01(), 0.6f, PkZ1 + 3.5f), new Vector3(2.6f, 1.3f, 1.6f), mHedge, false, "AnnexShrub");
         }
 
-        /// <summary>Otoparkin dogu ucu ile yuvarlak bina arasindaki bosluk: katlar binanin duvarina kadar uzar (2 m'lik seritler).</summary>
+        /// <summary>Otoparkin dogu ucu ile yuvarlak bina arasi: kapali mavi-gri blok (street view'deki gibi).</summary>
         void DeckToDrum()
         {
-            var conc = B.Lit(Color.white, 0.1f, 0, Tex.Noise("concrete", new Color(0.66f, 0.66f, 0.64f), 0.07f, 64, 13));
-            const float rr = R + 0.6f, step = 2f;
+            // otopark ile yuvarlak bina arasi (street view): koyu mavi-gri kapali blok, ustunde korkuluk, onunde binaya dogru
+            // yukselen cimen sev, duvarda panjur, onunde klima uniteleri ve kapi; otoparkin zemin katinda serit pencere
+            var wall = B.Lit(Color.white, 0.2f, 0.05f, Tex.Noise("bluegrey", new Color(0.36f, 0.39f, 0.48f), 0.05f, 64, 17));
+            var grass = B.Lit(Color.white, 0.05f, 0, Tex.Noise("grass", new Color(0.32f, 0.50f, 0.20f), 0.2f, 128, 5));
+            var white = B.Lit(new Color(0.88f, 0.89f, 0.9f), 0.3f);
+            var grille = B.Lit(new Color(0.25f, 0.27f, 0.3f), 0.3f, 0.4f);
+            var glass = B.Lit(new Color(0.22f, 0.3f, 0.38f), 0.85f, 0.4f);
+            const float rr = R + 0.6f, step = 2f, top = PkLv * 3f + 1.1f;
             for (float z = FrontDeckZ0; z < FrontDeckZ1 - 0.01f; z += step)
             {
                 float z1 = Mathf.Min(z + step, FrontDeckZ1), zn = Mathf.Min(Mathf.Abs(z), Mathf.Abs(z1));
                 if (z < 0f && z1 > 0f) zn = 0f;
                 if (zn >= rr) continue;
-                float xe = -L - Mathf.Sqrt(rr * rr - zn * zn);   // binanin dis yuzu (bu seritte en batidaki nokta)
+                float xe = -L - Mathf.Sqrt(rr * rr - zn * zn);
                 float len = xe - FrontDeckX1;
                 if (len < 0.2f) continue;
-                float cx = FrontDeckX1 + len / 2, cz = (z + z1) / 2;
-                for (int lv = 1; lv <= 3; lv++)
-                {
-                    float y = lv * PkLv;
-                    B.Box(stat, new Vector3(cx, y - 0.2f, cz), new Vector3(len + 0.05f, 0.4f, z1 - z), conc, true, null, "DeckLink");
-                }
-                // dis kenarlarda (cadde ve arka taraf) bant
-                if (z <= FrontDeckZ0 + 0.01f || z1 >= FrontDeckZ1 - 0.01f)
-                    for (int lv = 0; lv <= 3; lv++)
-                        B.Box(stat, new Vector3(cx, lv * PkLv + 0.55f, z1 >= FrontDeckZ1 - 0.01f ? FrontDeckZ1 - 0.15f : FrontDeckZ0 + 0.15f), new Vector3(len, 1.1f, 0.3f), conc, true, null, "DeckBand");
+                B.Box(stat, new Vector3(FrontDeckX1 + len / 2, top / 2, (z + z1) / 2), new Vector3(len + 0.05f, top, z1 - z), wall, true, null, "LinkBlock");
             }
-            // baglanti kisminda kolonlar
-            for (float x = FrontDeckX1 + 8f; x < -L - 22f; x += 8f)
-                foreach (float z in new[] { FrontDeckZ0 + 0.4f, FrontDeckZ1 - 0.7f })
-                    if (Mathf.Abs(z) < rr && x < -L - Mathf.Sqrt(rr * rr - z * z) - 0.5f)
-                        B.Box(stat, new Vector3(x, PkLv * 1.5f, z), new Vector3(0.6f, PkLv * 3f, 0.6f), conc, true, null, "DeckColumn");
+            // cadde tarafi yuz (z = FrontDeckZ1): yuzun dogu ucu binanin duvari
+            float zf = FrontDeckZ1 + 0.03f, xEnd = -L - Mathf.Sqrt(rr * rr - (FrontDeckZ1 - 1f) * (FrontDeckZ1 - 1f));
+            float fx0 = FrontDeckX1, fx1 = xEnd, fw = fx1 - fx0;
+            // ustte korkuluk
+            B.Box(stat, new Vector3((fx0 + fx1) / 2, top + 1f, zf - 0.1f), new Vector3(fw, 0.06f, 0.06f), mRail, false, null, "LinkRail", false);
+            for (float x = fx0; x < fx1; x += 2f)
+                B.Box(stat, new Vector3(x, top + 0.5f, zf - 0.1f), new Vector3(0.05f, 1f, 0.05f), mRail, false, null, "LinkRailPost", false);
+            // havalandirma panjurlari (koyu, yatay latali)
+            foreach (float px in new[] { fx0 + fw * 0.42f, fx0 + fw * 0.52f })
+            {
+                B.Box(stat, new Vector3(px, 8.2f, zf), new Vector3(2.8f, 1.1f, 0.06f), grille, false, null, "LinkLouver", false);
+                for (float y = 7.75f; y < 8.7f; y += 0.18f)
+                    B.Box(stat, new Vector3(px, y, zf + 0.04f), new Vector3(2.8f, 0.05f, 0.05f), mDark, false, null, "LinkLouverSlat", false);
+            }
+            // klima uniteleri (beyaz kutular, on yuzde izgara)
+            for (int i = 0; i < 3; i++)
+            {
+                float ax = fx0 + fw * 0.3f + i * 2.1f;
+                B.Box(stat, new Vector3(ax, 0.95f, zf + 0.7f), new Vector3(1.9f, 1.9f, 1.1f), white, true, null, "AcUnit");
+                B.Box(stat, new Vector3(ax, 1.05f, zf + 1.26f), new Vector3(1.6f, 1.4f, 0.02f), grille, false, null, "AcGrille", false);
+                B.Box(stat, new Vector3(ax, 0.1f, zf + 0.7f), new Vector3(2.1f, 0.2f, 1.3f), mPaving, false, null, "AcBase", false);
+            }
+            // kucuk kapi ve yaninda havalandirma kutusu
+            B.Box(stat, new Vector3(fx0 + fw * 0.62f, 1.4f, zf), new Vector3(1.1f, 2.4f, 0.06f), white, false, null, "LinkDoor", false);
+            B.Box(stat, new Vector3(fx0 + fw * 0.55f, 0.55f, zf + 0.5f), new Vector3(2.4f, 1.1f, 1f), white, true, null, "LinkVentBox");
+            // binaya dogru yukselen cimen sev (dogu ucta, duvarin onunde); ust kenarinda cali
+            float s0 = fx0 + fw * 0.68f, s1 = fx1 + 1f, sh = top - 0.6f;
+            float sl = Mathf.Sqrt((s1 - s0) * (s1 - s0) + sh * sh), ang = Mathf.Atan2(sh, s1 - s0) * Mathf.Rad2Deg;
+            var srot = Quaternion.Euler(0, 0, ang);
+            B.Box(stat, new Vector3((s0 + s1) / 2, sh / 2, zf + 1.6f) + srot * new Vector3(0, -0.6f, 0), new Vector3(sl, 1.2f, 3.4f), grass, true, srot, "LinkSlope");
+            B.Box(stat, new Vector3(s1 - 0.5f, sh / 2, zf + 1.6f), new Vector3(1.2f, sh, 3.4f), grass, true, null, "LinkSlopeEnd");
+            for (float t = 0.15f; t < 1f; t += 0.14f)
+                B.Sphere(stat, new Vector3(Mathf.Lerp(s0, s1, t), sh * t + 0.35f, zf + 0.6f), new Vector3(1.6f, 0.8f, 1.1f), mHedge, false, "LinkSlopeHedge");
+            // otoparkin zemin katinda cadde tarafina bakan serit pencere (ofis bolumu)
+            float wx0 = FrontDeckX1 - 48f, wx1 = FrontDeckX1 - 2f, wz = FrontDeckZ1 - 0.2f;
+            B.Box(stat, new Vector3((wx0 + wx1) / 2, 1.9f, wz), new Vector3(wx1 - wx0, 1.8f, 0.1f), glass, true, null, "DeckOfficeGlass");
+            B.Box(stat, new Vector3((wx0 + wx1) / 2, 1.9f, wz - 1.5f), new Vector3(wx1 - wx0, 3.2f, 0.2f), wall, true, null, "DeckOfficeWall");
+            for (float x = wx0; x <= wx1 + 0.01f; x += 1.5f)
+                B.Box(stat, new Vector3(x, 1.9f, wz + 0.07f), new Vector3(0.08f, 1.8f, 0.06f), white, false, null, "DeckOfficeMullion", false);
+            B.Box(stat, new Vector3((wx0 + wx1) / 2, 2.85f, wz + 0.07f), new Vector3(wx1 - wx0, 0.1f, 0.08f), white, false, null, "DeckOfficeHead", false);
         }
 
         /// <summary>Rastgele sayi cekmeyen agac (Tree() ile ayni: uzak gorunum + gercek model + kesilebilir).</summary>
