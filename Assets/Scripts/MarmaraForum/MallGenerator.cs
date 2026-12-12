@@ -95,6 +95,7 @@ namespace MarmaraForum
             BuildSurroundings();
             BuildPeople();
             BuildWrecks();   // en sonda: ayri rastgele sayi, diger her seyin yeri degismesin
+            BuildAnnex();    // yuvarlak binanin batisindaki ek bina + yaya koprusu (MallGenerator.E5.cs, kendi rastgele sayisi)
             if (!runtime) return;
             SpawnPlayer();
 
@@ -2919,6 +2920,7 @@ namespace MarmaraForum
         void Tree(Vector3 p, float size)
         {
             float tint = Rnd();   // rastgele sira degismesin diye her durumda cekilir
+            if (InAnnexClear(p)) return;   // ek bina / kopru merdiveni alani
             // parktaki cesmenin (havuz + kumlu meydan) icine agac dikilmesin (rastgele agaclar burayi bilmiyordu)
             if (new Vector2(p.x - (SX1 + SX2) / 2, p.z - (AV3 + 62f)).magnitude < 17f) return;
             var trunk = B.Cyl(stat, p + Vector3.up * 1.6f * size, 0.18f * size, 3.2f * size, mTrunk, true, null, "Trunk");
@@ -3001,17 +3003,7 @@ namespace MarmaraForum
         void BuildSurroundings()
         {
             var winMat = B.Lit(Color.white, 0.5f, 0.1f, Tex.Windows(), new Vector2(10, 2));
-            // big grey block behind the mall (like the parking structure in the photo)
-            B.Box(stat, new Vector3(18f, 9f, -56f), new Vector3(80f, 18f, 18f), winMat, true, null, "BackBuilding");
-            B.Box(stat, new Vector3(18f, 18.4f, -56f), new Vector3(80.5f, 0.8f, 18.5f), mWhite, false, null, "BackRoof");
-            // roof-top parking deck frame (steel columns + slatted shade) like in the photo
-            for (float x = -20f; x <= 56f; x += 6f)
-                foreach (float z in new[] { -63f, -49f })
-                    B.Box(stat, new Vector3(x, 21f, z), new Vector3(0.25f, 4.4f, 0.25f), mMetal, false, null, "DeckColumn");
-            for (float x = -20f; x <= 56f; x += 1.5f)
-                B.Box(stat, new Vector3(x, 23.2f, -56f), new Vector3(0.12f, 0.12f, 15f), mMetal, false, null, "DeckSlat");
-            B.Box(stat, new Vector3(18f, 23.3f, -63f), new Vector3(77f, 0.3f, 0.3f), mMetal, false, null, "DeckBeam");
-            B.Box(stat, new Vector3(18f, 23.3f, -49f), new Vector3(77f, 0.3f, 0.3f), mMetal, false, null, "DeckBeam");
+            // (arkadaki beyaz blok kaldirildi: fotograftaki katli otopark ve kirmizi bloklar yuvarlak binanin batisinda, MallGenerator.E5.cs)
 
             // (AVM'nin arkasindaki uzak gri sehir bloklari kaldirildi)
         }
