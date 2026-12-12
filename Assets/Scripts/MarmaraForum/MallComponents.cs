@@ -108,6 +108,10 @@ namespace MarmaraForum
 
         public void Respawn()
         {
+            // once araçtan / attan in: yoksa bir sonraki karede "menude araba surulmez" kurali oyuncuyu arabanin yanina indirir
+            if (DrivenCar) ExitCar();
+            if (RiddenHorse) DismountHorse();
+            if (DrivenTruck) ExitTruck();
             cc.enabled = false;
             transform.position = spawnPos;
             yaw = spawnYaw; pitch = 0;

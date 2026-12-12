@@ -89,7 +89,8 @@ namespace MarmaraForum
     public class FirstPersonBat : MonoBehaviour
     {
         static FirstPersonBat instance;
-        Transform pivot, model, armL, armR;   // armL/armR: bos elken gorunen kollar
+        Transform pivot, model, armL, armR;   // armL/armR: bos elken gorunen kollar (gercek kol modeli yoksa)
+        FpsArms arms;                         // gercek kol modeli (bos el)
         Renderer[] rends = new Renderer[0];
         ItemId shown = (ItemId)255;
 
@@ -117,7 +118,7 @@ namespace MarmaraForum
             if (NetPlayer.IsMelee(id)) { model = BatModel.BuildMelee(id, pivot, "ViewBat", false); model.localPosition = new Vector3(0, -0.12f, 0); }
             else if (id == ItemId.Pistol || id == ItemId.Shotgun) model = ItemModels.Gun(id, pivot, false);
             else if (id != ItemId.None) { model = ItemModels.World(id, pivot); model.localScale = Vector3.one * 0.8f; }
-            else model = BuildHands(pivot, out armL, out armR);
+            else { arms = null; model = FpsArms.Build(pivot, out arms); if (!model) model = BuildHands(pivot, out armL, out armR); }
             rends = model ? model.GetComponentsInChildren<Renderer>() : new Renderer[0];
             foreach (var r in rends) r.shadowCastingMode = ShadowCastingMode.Off;
         }
@@ -144,6 +145,15 @@ namespace MarmaraForum
                 float k = (Time.time - np.LastShot) / (sg ? 0.35f : 0.18f);           // geri tepme
                 if (k < 1f) { float e = 1f - k; pos += new Vector3(0, 0.02f, -(sg ? 0.09f : 0.05f)) * e; rot += new Vector3(-(sg ? 14f : 9f) * e, 0, 0); }
                 if (Time.time < np.ReloadUntil) { pos += new Vector3(0, -0.12f, -0.05f); rot += new Vector3(30f, 0, 20f); }   // sarjor degisiyor
+            }
+            else if (id == ItemId.None && arms)
+            {
+                // gercek kollar: kamera noktasina sabit, hareketler kemiklerde
+                pos = Vector3.zero; rot = Vector3.zero; bob *= 0.5f;
+                float t = (Time.time - np.LastSwing) / 0.35f;
+                bool left = Mathf.FloorToInt(np.LastSwing * 10f) % 2 == 0;
+                float punch = t < 1f ? (t < 0.3f ? Smooth(t / 0.3f) : 1f - Smooth((t - 0.3f) / 0.7f)) : 0f;
+                arms.Pose(left ? 0f : punch, left ? punch : 0f, np.Speed, transform);
             }
             else if (id == ItemId.None)
             {

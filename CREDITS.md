@@ -31,6 +31,10 @@
   (https://sketchfab.com/3d-models/volvo-fh12-intercooler-5da23008dd4b400a924a74da76c2725f) — Sketchfab,
   lisans: Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
   Değişiklik: sadeleştirildi (iki detay seviyesi), ölçeklendi, kabin içi küçük parçalar çıkarıldı.
+- **Birinci şahıs kollar:** "FPS Arm Rig" by **Miles0707** (https://sketchfab.com/milesdiduck)
+  (https://sketchfab.com/3d-models/fps-arm-rig-18ce86b6b26e4ae1b02d2d695b669b62) — Sketchfab,
+  lisans: Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
+  Değişiklik: ölçeklendi, ten rengi verildi, yumruk ve hareketler koddan eklendi.
 - **Otobüs (93T):** "bus" by **mamont nikita** (https://sketchfab.com/mamontnikita62)
   (https://sketchfab.com/3d-models/bus-c1371690104c47649df34180c0b5f7c1) — Sketchfab, lisans: Creative Commons
   Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
