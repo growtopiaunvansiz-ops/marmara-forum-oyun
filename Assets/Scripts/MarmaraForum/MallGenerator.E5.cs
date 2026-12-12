@@ -25,7 +25,7 @@ namespace MarmaraForum
         // yuvarlak binanin batisinda, caddenin kenarindaki buyuk katli otopark (kullanicinin cizimi: binanin iki yanindan kaldirim boyunca batiya)
         const float FrontDeckX0 = -232f, FrontDeckX1 = -106f, FrontDeckZ0 = -34f, FrontDeckZ1 = 31f;
         // bati ucu: otoparkin cadde tarafindaki rampanin yol seviyesindeki ucu ve caddenin uzerindeki kopru
-        const float RampX0 = -148f, BridgeX2 = -278f;
+        const float RampX0 = -150f, BridgeX2 = -237f;   // kopru otoparkin bati ucunda, rampa kaldirim boyunca kopruye cikar
 
         void BuildAnnex()
         {
@@ -41,7 +41,7 @@ namespace MarmaraForum
             BuildParkingDeck(FrontDeckX0, FrontDeckX1, FrontDeckZ0, FrontDeckZ1);
             DeckToDrum();
             BuildWestEnd(r);
-            for (float x = RampX0 + 3f; x < FrontDeckX1 - 3f; x += 7f)   // (rampanin oldugu yerde cali yok)
+            for (float x = FrontDeckX0 + 3f; x < FrontDeckX1 - 3f; x += 7f)
             {
                 B.Sphere(stat, new Vector3(x + R01() * 2f, 0.7f, FrontDeckZ1 + 2.6f), new Vector3(3.2f, 1.5f, 1.8f), mHedge, false, "DeckHedge");
                 if (R01() < 0.45f) ETree(new Vector3(x + R01() * 3f, 0, FrontDeckZ1 + 3.2f), 0.8f + R01() * 0.3f, R01());
@@ -134,8 +134,8 @@ namespace MarmaraForum
             var teal = B.Lit(new Color(0.55f, 0.68f, 0.68f), 0.4f, 0.5f);
             var ivy = B.Lit(Color.white, 0.05f, 0, Tex.Noise("ivy", new Color(0.22f, 0.4f, 0.16f), 0.25f, 64, 23));
 
-            // ---- rampa: RampX0'da yol seviyesinden batiya dogru catiya (y = 3 kat) cikar
-            const float rx0 = RampX0, rx1 = FrontDeckX0 + 6f, rzc = FrontDeckZ1 + 2.4f, rw = 4.4f;
+            // ---- rampa: otopark tarafindaki kaldirim boyunca, RampX0'da yol seviyesinden batiya dogru kopruye (cati seviyesi) cikar
+            const float rx0 = RampX0, rx1 = BridgeX2 + 7f, rzc = (SW0 + AV0) / 2, rw = 3.9f;
             float rh = PkLv * 3f, rlen = rx0 - rx1, slope = Mathf.Atan2(rh, rlen) * Mathf.Rad2Deg, sl = Mathf.Sqrt(rlen * rlen + rh * rh);
             var rrot = Quaternion.Euler(0, 0, -slope);
             Vector3 RP(float t, float up) => new Vector3(Mathf.Lerp(rx0, rx1, t), rh * t + up, rzc);
@@ -155,7 +155,6 @@ namespace MarmaraForum
                 float h = rh * t - 0.4f;
                 B.Box(stat, new Vector3(Mathf.Lerp(rx0, rx1, t), h / 2, rzc), new Vector3(0.6f, h, 0.6f), conc, true, null, "RampColumn");
             }
-            B.Box(stat, new Vector3(rx1 - 3f, rh - 0.2f, rzc - 1.2f), new Vector3(6f, 0.4f, rw + 2.4f), mAsphalt, true, null, "RampLanding");
 
             // ---- otopark cephesinde sarmasik (fotograf: alt katlari yesil kaplamis)
             for (float x = FrontDeckX0 + 1f; x < RampX0 + 20f; x += 3f + R01() * 4f)
@@ -165,7 +164,7 @@ namespace MarmaraForum
             }
 
             // ---- caddenin uzerinden gecen kopru
-            const float bx = BridgeX2, bw = 14f, bz0 = SW0 - 19f, bz1 = AV3 + 21f, by = 7.4f;
+            const float bx = BridgeX2, bw = 14f, bz0 = FrontDeckZ1 - 9f, bz1 = AV3 + 21f, by = PkLv * 3f - 0.7f;   // ust yuzu otopark catisi hizasinda
             float bzc = (bz0 + bz1) / 2, blen = bz1 - bz0;
             B.Box(stat, new Vector3(bx, by, bzc), new Vector3(bw, 1.4f, blen), conc, true, null, "Overpass");
             B.Box(stat, new Vector3(bx, by + 0.72f, bzc), new Vector3(bw - 1f, 0.05f, blen), mAsphalt, false, null, "OverpassRoad", false);
@@ -190,6 +189,7 @@ namespace MarmaraForum
             {
                 B.Box(stat, new Vector3(bx, by / 2, ez), new Vector3(bw, by, 6f), conc, true, null, "OverpassAbutment");
                 float dir = ez < bzc ? -1f : 1f, gl = 14f, ga = Mathf.Atan2(by, gl) * Mathf.Rad2Deg;
+                if (dir < 0f) continue;   // guney ucu otoparka dayanir
                 B.Box(stat, new Vector3(bx, by / 2 - 0.5f, ez + dir * (3f + gl / 2)), new Vector3(bw + 4f, 1f, Mathf.Sqrt(gl * gl + by * by)), grass, true, Quaternion.Euler(dir * ga, 0, 0), "OverpassBerm");
             }
             // yon tabelalari (koprunun dogu yuzunde, caddeye bakar)
