@@ -39,6 +39,19 @@ namespace MarmaraForum
         public static bool UIOpen;
         /// <summary>Oyun ici ESC menusu acik (oyun cok oyunculu oldugu icin dunya durmaz; sadece kontrol birakilir).</summary>
         public static bool Paused;
+
+        /// <summary>Play her basladiginda (Unity'de alan yeniden yuklenmeden) onceki oyundan kalan durumlari sifirla:
+        /// yoksa duraklatilmis cikilan oyun yeni oyunda da duraklatilmis basliyordu (ESC'ye basmak gerekiyordu).</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetPlayerStatics()
+        {
+            Paused = false; InMenu = false; MenuInspect = false; UIOpen = false; EscUsedFrame = -1;
+            InspYaw = 0f; InspPitch = 6f; InspDist = 3.4f;
+            Instance = null;
+            // proje ayarinda zaman hizi 0 kaydedilmisti (duraklatilmis cikilan bir oyundan): her sey donuk basliyordu
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
         /// <summary>ESC'yi bu karede baska bir ekran (envanter) kullandi: menu acilmasin.</summary>
         public static int EscUsedFrame = -1;
         public float Pitch => pitch;
@@ -137,6 +150,9 @@ namespace MarmaraForum
                 verticalVel = cc.isGrounded ? -1f : verticalVel + gravity * dt;
                 cc.Move(Vector3.up * verticalVel * Mathf.Min(dt, 0.05f));
                 transform.rotation = Quaternion.Euler(0, yaw, 0);
+                // ana menu: canli sehir turu (PlayerController.MenuCam.cs); karakter sadece KARAKTER SEC sayfasinda
+                if (!MenuInspect && MenuCinematic(dt)) { dragging = false; wasLocked = false; return; }
+                shotT = ShotLen;   // menuye donunce yeni cekimle baslasin
                 // inceleme (karakter secme sayfasi): sag tarafta surukle = dondur, tekerlek = yakinlastir
                 if (MenuInspect && ms != null)
                 {

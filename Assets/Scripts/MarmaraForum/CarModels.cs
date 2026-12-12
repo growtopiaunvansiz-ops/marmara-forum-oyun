@@ -35,7 +35,7 @@ namespace MarmaraForum
             var i20 = models[pick];
             // her 6 arabadan biri (konuma gore, her istemcide ayni) Togg polis arabasi
             if (!policeLoaded) { police = Resources.Load<GameObject>("Cars/togg_baked"); policeLoaded = true; }
-            bool isPolice = police && index < 0 && (int)Mathf.Abs(Mathf.Floor(p.x * 1.3f) + Mathf.Floor(p.z * 2.9f)) % 6 == 0;
+            bool isPolice = police && (index >= 0 ? index % 6 == 2 : (int)Mathf.Abs(Mathf.Floor(p.x * 1.3f) + Mathf.Floor(p.z * 2.9f)) % 6 == 0);   // park etmis arabalar da
             if (isPolice) i20 = police;
             var simple = car.GetComponentsInChildren<Renderer>();
             var model = Object.Instantiate(i20, car, false).transform;

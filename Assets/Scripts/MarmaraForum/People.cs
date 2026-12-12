@@ -196,6 +196,7 @@ namespace MarmaraForum
         float lastHit, nextPunch, punchLand = -1f, moodUntil;
         Vector3 fleeDir, lastPos;
         float moveSpeed;
+        float groundY = float.NaN, groundAt;   // altindaki zeminin yuksekligi (isinla olculur)
 
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
         void OnDisable() => All.Remove(this);
@@ -325,8 +326,29 @@ namespace MarmaraForum
         }
 
         /// <summary>Animasyon: modelde klip karisimi, kutu govdede bacak sallama.</summary>
+        /// <summary>Yayayi altindaki zemine oturt (kaldirim, merdiven, rampa): yol yuksekligi sabit degil.</summary>
+        void Ground(float dt)
+        {
+            Vector3 p = transform.position;
+            if (Time.time >= groundAt)
+            {
+                groundAt = Time.time + 0.25f + (seed % 7) * 0.01f;
+                float best = float.NaN;
+                foreach (var h in Physics.RaycastAll(new Vector3(p.x, y + 2.5f, p.z), Vector3.down, 5f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (h.collider.transform.IsChildOf(transform) || h.collider.GetComponentInParent<RoadVehicle>() || h.collider.GetComponentInParent<NetPlayer>()) continue;
+                    if (float.IsNaN(best) || h.point.y > best) best = h.point.y;
+                }
+                if (!float.IsNaN(best) && best < y + 2f && best > y - 1.5f) groundY = best;
+            }
+            if (float.IsNaN(groundY)) return;
+            p.y = Mathf.Abs(p.y - groundY) > 0.6f ? groundY : Mathf.Lerp(p.y, groundY, 1f - Mathf.Exp(-12f * dt));
+            transform.position = p;
+        }
+
         void Animate(float dt)
         {
+            if (model) Ground(dt);
             Vector3 dp = transform.position - lastPos; dp.y = 0;
             lastPos = transform.position;
             if (dt > 1e-4f) moveSpeed = Mathf.Lerp(moveSpeed, dp.magnitude / dt, Mathf.Clamp01(dt * 10f));

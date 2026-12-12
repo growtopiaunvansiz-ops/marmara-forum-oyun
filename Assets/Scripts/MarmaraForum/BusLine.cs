@@ -450,7 +450,7 @@ namespace MarmaraForum
 
         static BusPassenger Build()
         {
-            if (shirts == null)
+            if (shirts == null || !shirts[0] || !skins[0])   // onceki oyunda olusturulan malzemeler silinmis olabilir (mor gorunuyordu)
             {
                 shirts = new Material[10]; pants = new Material[5]; skins = new Material[4]; hairs = new Material[4];
                 for (int i = 0; i < shirts.Length; i++) shirts[i] = B.Lit(Color.HSVToRGB(R(), 0.2f + R() * 0.6f, 0.3f + R() * 0.65f), 0.2f);

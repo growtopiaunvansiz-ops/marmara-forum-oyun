@@ -14,6 +14,26 @@ namespace MarmaraForum.EditorTools
         static bool IsModel(string p) { p = p.Replace('\\', '/'); return p.Contains("/Resources/ZombieModels/") || p.Contains("/Resources/People/"); }
         static bool IsAnim(string p) { p = p.Replace('\\', '/'); return p.Contains("/Resources/ZombieAnim/") || p.Contains("/Resources/PeopleAnim/"); }
 
+        /// <summary>Kod derlenmeden once ice aktarilmis (yanlis: Generic) dosyalari bir kere duzgun ayarla yeniden al.
+        /// Generic alinan klip insan iskeletini surmuyor, karakter yere gomuluyordu.</summary>
+        [InitializeOnLoadMethod]
+        static void FixWrongImports() => EditorApplication.delayCall += () =>
+        {
+            foreach (var dir in new[] { "Assets/Resources/ZombieModels", "Assets/Resources/ZombieAnim", "Assets/Resources/People", "Assets/Resources/PeopleAnim" })
+            {
+                if (!AssetDatabase.IsValidFolder(dir)) continue;
+                foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { dir }))
+                {
+                    var p = AssetDatabase.GUIDToAssetPath(guid);
+                    if (AssetImporter.GetAtPath(p) is ModelImporter mi && mi.animationType != ModelImporterAnimationType.Human)
+                    {
+                        Debug.Log("Marmara Forum: insan iskeleti olarak yeniden aliniyor -> " + p);
+                        AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
+                    }
+                }
+            }
+        };
+
         void OnPreprocessModel()
         {
             if (!IsModel(assetPath) && !IsAnim(assetPath)) return;

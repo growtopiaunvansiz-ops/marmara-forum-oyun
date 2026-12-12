@@ -862,7 +862,7 @@ namespace MarmaraForum
             if (modePage) modePage.SetActive(page == modePage);
             if (optionsPage) optionsPage.SetActive(page == optionsPage);
             if (pausePage) pausePage.SetActive(page == pausePage);
-            if (previewLabel) previewLabel.SetActive(!PlayerController.Paused);
+            if (previewLabel) previewLabel.SetActive(!PlayerController.Paused && page == settingsPage);   // diger sayfalarda arka planda sehir turu
             PlayerController.MenuInspect = page == settingsPage;   // karakter secerken fareyle incele
             if (inspectBar) inspectBar.SetActive(page == settingsPage);
             if (status && page != joinPage && !NetGame.Online) status.text = "";
