@@ -217,6 +217,14 @@ namespace MarmaraForum
                 if (gap > 0f && gap < 50f) target = Mathf.Min(target, Mathf.Max(0f, (gap - halfLen - 6f - 4f) * 0.6f));
             }
 
+            // otobus onumuzde (kavsakta/birlesmede de): gercek konumlara bakilir; tir her zaman otobuse yol verir
+            Vector3 nose = pos + hd * halfLen + Vector3.up * 0.8f;
+            foreach (var b in buses)
+            {
+                float g = GapTo(b, nose, hd, 30f, halfWid + 0.4f);
+                if (g < 30f) target = Mathf.Min(target, Mathf.Max(0f, (g - 3f) * 0.6f));
+            }
+
             // calinti araba / kacirilmis tir onumuzde: icinden gecme
             float bg = BlockGap(pos + hd * halfLen + Vector3.up * 0.8f, hd, 45f, halfWid + 0.2f, this);
             if (bg < 45f) target = Mathf.Min(target, Mathf.Max(0f, (bg - 4f) * 0.6f));

@@ -85,20 +85,6 @@ namespace MarmaraForum
             Arm(shoulderL, upperL, handL, punchL, breathe, -sway, -1f, cam);
         }
 
-        /// <summary>Elde esya varken: eller esyanin tutma noktalarina gider (omuz kaydirilir, kol zinciri takip eder).
-        /// gripL null ise sol kol gorunmez (asagi indirilir).</summary>
-        public void Hold(Vector3 gripR, Vector3? gripL, Transform cam)
-        {
-            foreach (var kv in rest) { kv.Key.localPosition = kv.Value.p; kv.Key.localRotation = kv.Value.r; }
-            foreach (var f in fingers) f.t.localRotation = f.rest * f.add;
-            if (shoulderR && handR) shoulderR.position += gripR - handR.position;
-            if (shoulderL && handL)
-            {
-                if (gripL.HasValue) shoulderL.position += gripL.Value - handL.position;
-                else if (cam) shoulderL.position -= cam.up * 2f;   // gorus disina
-            }
-        }
-
         static void Arm(Transform sh, Transform up, Transform hand, float punch, float breathe, float sway, float side, Transform cam)
         {
             if (!sh) return;

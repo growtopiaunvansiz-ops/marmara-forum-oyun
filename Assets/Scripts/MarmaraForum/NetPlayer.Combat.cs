@@ -140,6 +140,49 @@ namespace MarmaraForum
             // sokaktaki yayalar (sadece Gezinti modunda var): bu bilgisayarda yerel kavga (People.cs)
             var tool = MeleeTool;
             NPCWalker.PlayerSwing(transform, fwd, Mathf.RoundToInt((tool != null ? tool.damage : FistDamage) * MeleeMultiplier), MeleeRange);
+            if (tool != null) HitVehicle(fwd, tool.damage);
+        }
+
+        /// <summary>(Sahip) Sopa/balta/levye ile arabaya ya da tira vurduk: vurulan yer gocer, cam/far kirilir.
+        /// Herkes ayni hasari gorsun diye carpma mesajiyla bildirilir.</summary>
+        void HitVehicle(Vector3 fwd, float dmg)
+        {
+            var cam = Camera.main;
+            Vector3 eye = cam ? cam.transform.position : transform.position + Vector3.up * 1.6f;
+            float reach = MeleeRange + 0.6f;
+            // once duvar/baska bir sey varsa onun arkasindaki araca vurulmaz
+            var me = PlayerController.Instance ? PlayerController.Instance.transform : transform;
+            foreach (var h in Physics.RaycastAll(eye, fwd, reach, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.collider.transform.IsChildOf(me) || h.collider.transform.IsChildOf(transform)) continue;
+                if (h.collider.GetComponentInParent<RoadVehicle>()) continue;
+                reach = Mathf.Min(reach, h.distance);
+            }
+            // arac govdesi: oyunun kendi arac kutusu (RoadVehicle.Hits) ile bakilir
+            for (float d = 0.3f; d <= reach; d += 0.15f)
+            {
+                Vector3 p = eye + fwd * d;
+                foreach (var v in RoadVehicle.All)
+                {
+                    if (!v || !v.Hits(p, 0.05f)) continue;
+                    float sev = Mathf.Clamp(0.12f + dmg * 0.006f, 0.12f, 0.35f);
+                    Vector3 vel = fwd * 2f;
+                    var local = v.transform.InverseTransformPoint(p);
+                    if (v is AvenueCar car)
+                    {
+                        local.y = Mathf.Clamp(local.y, 0.4f, 1.3f);
+                        CarDamage.Crash(car, local, sev, vel);
+                        SendCrash(car.Index, local, sev, vel);
+                    }
+                    else if (v is RouteTruck tr)
+                    {
+                        local.y = Mathf.Clamp(local.y, 0.6f, 2.5f);
+                        CarDamage.CrashTruck(tr, local, sev, vel);
+                        SendTruckCrash(tr.Index, local, sev, vel);
+                    }
+                    return;
+                }
+            }
         }
 
         /// <summary>(Sahip) Bir yaya bize yumruk atti: hasari sunucu verir.</summary>
@@ -157,6 +200,7 @@ namespace MarmaraForum
         {
             if (KilledByCar) return;   // carpma zaten bildirildi, olum gelene kadar tekrar gonderme
             Vector3 p = pc.transform.position + Vector3.up * 0.9f;
+            foreach (var b in RouteBus.Buses) if (b && b.Inside(p)) return;   // otobusun icindeyken hicbir arac ezemez (kaza olsa da)
             foreach (var v in RoadVehicle.All)
                 if (v && v.Speed > 2f && v.Hits(p, 0.3f) && !(v is RouteBus rb && rb.Inside(p)) && !ReferenceEquals(v, pc.DrivenTruck))   // otobusun icindeyken ezilmezsin
                 {

@@ -1298,6 +1298,7 @@ namespace MarmaraForum
                 var car = !taxi ? Hatchback(dyn, cpos, east ? 90f : -90f, new Color(0.93f, 0.94f, 0.95f))
                                 : Car(dyn, cpos, east ? 90f : -90f, col, false);
                 if (taxi) B.Box(car, new Vector3(0, 1.55f, -0.2f), new Vector3(0.6f, 0.2f, 0.25f), B.Unlit(new Color(1f, 0.85f, 0.2f)), false, null, "TaxiSign", false);
+                if (taxi) CarModels.AttachTaxi(car);   // gercek sari Egea (yakinda); kutu taksi uzak gorunum
                 if (Outbreak.Enabled && !Outbreak.Traffic) continue;   // trafik kapaliysa: araba yolun ortasinda terk edilmis durur
                 var ac = car.gameObject.AddComponent<AvenueCar>();
                 ac.dir = east ? 1f : -1f; ac.maxSpeed = Rnd(10f, 15f); ac.crossingX = EX;
@@ -2521,7 +2522,10 @@ namespace MarmaraForum
             for (int i = 0; i < ed.Length; i++)
             {
                 float side = i % 2 == 0 ? 1f : -1f;
-                Gazebo(new Vector3(gx + ed[i], 0, fz - side * 8.5f), side < 0 ? 180f : 0f);
+                var gp = new Vector3(gx + ed[i], 0, fz - side * 8.5f);
+                // en sondaki (Fikret Yuzatli kapisinin hemen yaninda kaldirima tasan) cardak kaldirildi; yeri yine agacsiz kalir
+                if (i == ed.Length - 1) { parkClear.Add(new Vector3(gp.x, gp.z, 7f)); continue; }
+                Gazebo(gp, side < 0 ? 180f : 0f);
             }
             // benches in the middle of the lawns with men and women sitting on them
             var wood = B.Lit(new Color(0.62f, 0.4f, 0.22f), 0.3f);

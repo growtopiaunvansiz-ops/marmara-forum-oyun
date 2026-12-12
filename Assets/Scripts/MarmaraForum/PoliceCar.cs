@@ -15,7 +15,7 @@ namespace MarmaraForum
         const float Y0 = 0.30f, Y1 = 0.95f;   // desenin kapladigi yukseklik (doku ile ayni)
         static Material liveryR, liveryL, barBase, red, blue;
 
-        static Material Livery(string n)
+        public static Material Livery(string n)
         {
             var tex = Resources.Load<Texture2D>("Cars/" + n);
             if (!tex) return null;
@@ -36,12 +36,12 @@ namespace MarmaraForum
             Renderer body = null;
             foreach (var r in model.GetComponentsInChildren<MeshRenderer>())
                 if (r.sharedMaterial && r.sharedMaterial.name.Contains("body_color")) { body = r; break; }
-            if (body && liveryR && liveryL) Decals(model, body);
+            if (body && liveryR && liveryL) Decals(model, body, liveryR, liveryL, Y0, Y1);
             LightBar(model);
         }
 
         /// <summary>Govdenin yana bakan ucgenlerini kopyalar, biraz disari iter ve boy/yukseklige gore doku verir.</summary>
-        static void Decals(Transform model, Renderer body)
+        public static void Decals(Transform model, Renderer body, Material matR, Material matL, float Y0, float Y1)
         {
             var mf = body.GetComponent<MeshFilter>();
             var mesh = mf ? mf.sharedMesh : null;
@@ -92,7 +92,7 @@ namespace MarmaraForum
                 go.GetComponent<MeshFilter>().sharedMesh = m;
                 var r = go.GetComponent<MeshRenderer>();
                 // car +x yaninda izleyicinin sagi arabanin onu: yazi duz; -x yaninda ters (aynalanmis doku)
-                r.sharedMaterial = side > 0 ? liveryR : liveryL;
+                r.sharedMaterial = side > 0 ? matR : matL;
                 r.shadowCastingMode = ShadowCastingMode.Off;
             }
         }

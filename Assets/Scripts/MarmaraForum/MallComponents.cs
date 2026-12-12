@@ -683,6 +683,16 @@ namespace MarmaraForum
             return best;
         }
 
+        /// <summary>Belirli bir araca yol boyunca mesafe (p'den d yonunde, 1 m adimla); yoksa MaxValue.</summary>
+        public static float GapTo(RoadVehicle o, Vector3 p, Vector3 d, float look, float clear)
+        {
+            if (!o) return float.MaxValue;
+            float reach = look + 14f;
+            if ((o.transform.position - p).sqrMagnitude > reach * reach) return float.MaxValue;
+            for (float g = 0f; g <= look; g += 1f) if (o.Hits(p + d * g, clear)) return g;
+            return float.MaxValue;
+        }
+
         protected void FindWheels()
         {
             var list = new List<Transform>();

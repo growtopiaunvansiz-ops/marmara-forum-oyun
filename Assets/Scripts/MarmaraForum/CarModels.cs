@@ -15,9 +15,19 @@ namespace MarmaraForum
         static readonly string[] Names = { "i20_baked", "i20asta_baked", "w124_baked", "cls63_baked", "m5cs_baked" };
         static GameObject[] models;
         static GameObject police; static bool policeLoaded;
+        static GameObject taxi; static bool taxiLoaded;
+
+        /// <summary>Taksiye gercek sari Fiat Egea modeli (TaxiCar.cs). Model yoksa false (eski kutu taksi kalir).</summary>
+        public static bool AttachTaxi(Transform car)
+        {
+            if (!taxiLoaded) { taxi = Resources.Load<GameObject>("Cars/egea_baked"); taxiLoaded = true; }
+            if (!taxi) return false;
+            Attach(car, taxi, TaxiCar.Dress);
+            return true;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { models = null; police = null; policeLoaded = false; }
+        static void ResetStatics() { models = null; police = null; policeLoaded = false; taxi = null; taxiLoaded = false; }
 
         /// <summary>Arabaya gercek i20 modellerinden birini ekler (konumuna gore secilir, her istemcide ayni);
         /// basit kutu govde uzak gorunum olur. Model yoksa false.</summary>
@@ -37,11 +47,17 @@ namespace MarmaraForum
             if (!policeLoaded) { police = Resources.Load<GameObject>("Cars/togg_baked"); policeLoaded = true; }
             bool isPolice = police && (index >= 0 ? index % 6 == 2 : (int)Mathf.Abs(Mathf.Floor(p.x * 1.3f) + Mathf.Floor(p.z * 2.9f)) % 6 == 0);   // park etmis arabalar da
             if (isPolice) i20 = police;
+            Attach(car, i20, isPolice ? PoliceCar.Dress : (System.Action<Transform>)null);
+            return true;
+        }
+
+        static void Attach(Transform car, GameObject i20, System.Action<Transform> dress)
+        {
             var simple = car.GetComponentsInChildren<Renderer>();
             var model = Object.Instantiate(i20, car, false).transform;
             model.name = "i20Model";
             model.localPosition = Vector3.zero; model.localRotation = Quaternion.identity;
-            if (isPolice) PoliceCar.Dress(model);
+            dress?.Invoke(model);
             var rends = model.GetComponentsInChildren<Renderer>();
             // golge: gorunmez basit govde (734 bin ucgenli modelin golgesinden cok daha ucuz)
             var body = car.Find("Body");
@@ -59,7 +75,6 @@ namespace MarmaraForum
                 new LOD(0.005f, simple),   // uzakta basit model
             });
             lod.RecalculateBounds();
-            return true;
         }
     }
 }

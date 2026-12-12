@@ -190,6 +190,15 @@ namespace MarmaraForum
                 float gap = b.s - s;
                 if (gap > 0f && gap < 40f) target = Mathf.Min(target, Mathf.Max(0f, (gap - 16f) * 0.7f));
             }
+            // ayni yone giden tir gercekten onumuzdeyse (hat birlesmesi / kavsak): icine girme. Karsidan/yandan gelen
+            // tir otobuse yol verir (RouteTruck.Step), ikisi birden durup kilitlenmesin
+            Vector3 nose = pos + hd * halfLen + Vector3.up * 0.8f;
+            foreach (var tr in trucks)
+            {
+                if (!tr || tr.Hijacked || Vector3.Dot(tr.transform.forward, hd) < 0.3f) continue;
+                float g = GapTo(tr, nose, hd, 30f, halfWid + 0.4f);
+                if (g < 30f) target = Mathf.Min(target, Mathf.Max(0f, (g - 3f) * 0.6f));
+            }
             // ayni hatta giden tir onumuzdeyse (RouteTruck.cs)
             foreach (var tr in trucks)
             {

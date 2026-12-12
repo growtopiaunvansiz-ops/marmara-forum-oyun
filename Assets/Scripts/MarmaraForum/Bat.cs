@@ -91,8 +91,6 @@ namespace MarmaraForum
         static FirstPersonBat instance;
         Transform pivot, model, armL, armR;   // armL/armR: bos elken gorunen kollar (gercek kol modeli yoksa)
         FpsArms arms;                         // gercek kol modeli (bos el)
-        FpsArms holdArms;                     // elde esya varken esyayi tutan kollar
-        Renderer[] holdRends = new Renderer[0];
         Renderer[] rends = new Renderer[0];
         ItemId shown = (ItemId)255;
 
@@ -122,7 +120,6 @@ namespace MarmaraForum
             else if (id != ItemId.None) { model = ItemModels.World(id, pivot); model.localScale = Vector3.one * 0.8f; }
             else { arms = null; model = FpsArms.Build(pivot, out arms); if (!model) model = BuildHands(pivot, out armL, out armR); }
             rends = model ? model.GetComponentsInChildren<Renderer>() : new Renderer[0];
-            if (id != ItemId.None && !holdArms && FpsArms.Build(transform, out holdArms)) holdRends = holdArms.GetComponentsInChildren<Renderer>();
             foreach (var r in rends) r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
@@ -135,8 +132,6 @@ namespace MarmaraForum
             var id = np ? np.HeldItem : ItemId.None;
             if (id != shown) Rebuild(id);
             foreach (var r in rends) if (r) r.enabled = show;
-            bool holding = show && model && id != ItemId.None && holdArms;
-            foreach (var r in holdRends) if (r) r.enabled = holding;
             if (!show || !model) return;
 
             float bob = Mathf.Sin(Time.time * 7f) * Mathf.Clamp01(np.Speed / 5f) * 0.012f;
@@ -174,16 +169,6 @@ namespace MarmaraForum
             else { pos = new Vector3(0.24f, -0.24f, 0.45f); rot = new Vector3(10f, -20f, 0); }
             pivot.localPosition = pos + new Vector3(bob * 0.5f, bob, 0);
             pivot.localRotation = Quaternion.Euler(rot);
-            if (holding)
-            {
-                // eller esyanin sapinda: sopa/balta iki elle, tufek namlu altindan, tabanca iki elle kabzadan
-                Vector3 gr; Vector3? gl = null;
-                if (NetPlayer.IsMelee(id)) { gr = model.TransformPoint(0, 0.17f, 0); gl = model.TransformPoint(0, 0.05f, 0); }
-                else if (id == ItemId.Pistol) { gr = model.TransformPoint(0, -0.02f, 0); gl = model.TransformPoint(-0.03f, -0.04f, 0.01f); }
-                else if (id == ItemId.Shotgun) { gr = model.TransformPoint(0, 0f, 0f); gl = model.TransformPoint(0, 0.0f, 0.32f); }
-                else gr = model.position - transform.forward * 0.05f;
-                holdArms.Hold(gr, gl, transform);
-            }
         }
 
         static Material skinMat, sleeveMat;

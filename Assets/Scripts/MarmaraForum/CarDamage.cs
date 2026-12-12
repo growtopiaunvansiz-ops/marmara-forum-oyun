@@ -67,7 +67,9 @@ namespace MarmaraForum
         {
             // gercek model varsa onun parcalari, yoksa basit kutu govde (taksiler vb.) gocer; tekerlek ve sofor haric
             float radius = (0.55f + 0.5f * severity) * scale, depth = (0.08f + 0.3f * severity) * Mathf.Sqrt(scale);
-            Vector3 inward = local.z > 0f ? Vector3.back : Vector3.forward;   // arabanin yerel ekseninde
+            // arabanin yerel ekseninde: yandan vuruldu/carpildiysa kapi ice gocer, yoksa on/arka
+            Vector3 inward = Mathf.Abs(local.x) > Mathf.Abs(local.z) * 0.45f ? (local.x > 0f ? Vector3.left : Vector3.right)
+                           : local.z > 0f ? Vector3.back : Vector3.forward;
             foreach (var mf in ct.GetComponentsInChildren<MeshFilter>())
             {
                 if (!mf.sharedMesh || mf.name == "WheelSpin" || mf.name == "Wheel" || UnderDriver(mf.transform, ct) || !mf.sharedMesh.isReadable || mf.GetComponentInParent<RouteTruckWheel>()) continue;
