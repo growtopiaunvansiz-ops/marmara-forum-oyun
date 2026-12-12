@@ -144,17 +144,19 @@ namespace MarmaraForum
                 Vector3 center = pos + Vector3.up * (0.45f + HalfBox.y);
                 float allowed = dist;
                 bool hitSomething = false;
+                RoadVehicle colV = null;   // carptigimiz kutu baska bir araca aitse (carpisma kutusu arabanin "Hits" kutusundan buyuk olabilir)
                 foreach (var h in Physics.BoxCastAll(center, HalfBox, dir, rot, dist + 0.05f, ~0, QueryTriggerInteraction.Ignore))
                 {
                     if (h.distance <= 0f) continue;                     // basta zaten degiyor: geri cikabilsin
                     if (Ignore(h.collider, ct)) continue;                    // kendi arabamiz, zombiler (ezilir)
                     if (h.normal.y > 0.6f) continue;                      // yokus/rampa: duvar degil
-                    if (h.distance - 0.05f < allowed) { allowed = Mathf.Max(0f, h.distance - 0.05f); hitSomething = true; }
+                    if (h.distance - 0.05f < allowed) { allowed = Mathf.Max(0f, h.distance - 0.05f); hitSomething = true; colV = h.collider.GetComponentInParent<RoadVehicle>(); }
                 }
                 Vector3 nose = pos + dir * (HalfBox.z + allowed) + Vector3.up * 0.9f;
                 RoadVehicle hitCar = null;
                 foreach (var v in RoadVehicle.All)
                     if (v && !ReferenceEquals(v, car) && v.Hits(nose, 0.1f)) { allowed = 0f; hitSomething = true; hitCar = v; break; }
+                if (!hitCar && colV && !ReferenceEquals(colV, car)) hitCar = colV;
                 if (hitSomething)
                 {
                     float impact = Mathf.Abs(carSpeed);
@@ -177,7 +179,7 @@ namespace MarmaraForum
                         if (hitCar is AvenueCar other)
                         {
                             var ol = other.transform.InverseTransformPoint(nose);
-                            ol.y = 0.55f; ol.z = ol.z > 0f ? 2.0f : -2.05f;
+                            ol.y = 0.55f; if (Mathf.Abs(ol.x) > Mathf.Abs(ol.z) * 0.45f) { ol.x = Mathf.Sign(ol.x) * 0.95f; ol.z = Mathf.Clamp(ol.z, -1.9f, 1.9f); } else ol.z = ol.z > 0f ? 2.0f : -2.05f;   // yandan carpma: kapi gocer
                             CarDamage.Crash(other, ol, sev * 0.8f, carVel * 0.5f);
                             if (NetPlayer.Local) NetPlayer.Local.SendCrash(other.Index, ol, sev * 0.8f, carVel * 0.5f);
                         }
@@ -202,7 +204,7 @@ namespace MarmaraForum
             if (car.Damage > 1.5f)
             {
                 engineSmokeT += dt * Mathf.Min(10f, 3f * car.Damage);
-                while (engineSmokeT >= 1f) { engineSmokeT -= 1f; TireSmoke.Emit(ct.TransformPoint(new Vector3(Random.Range(-0.4f, 0.4f), 1.05f, 1.3f)), rot * Vector3.forward * carSpeed); }
+                while (engineSmokeT >= 1f) { engineSmokeT -= 1f; TireSmoke.Emit(ct.TransformPoint(new Vector3(Random.Range(-0.4f, 0.4f), 1.05f, 1.3f)), rot * Vector3.forward * carSpeed, true); }
             }
 
             // ---- lastik dumani: el freni, sert fren ya da cok keskin donus (kayma)

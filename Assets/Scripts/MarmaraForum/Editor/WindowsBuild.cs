@@ -22,13 +22,35 @@ namespace MarmaraForum.EditorTools
         const string Dir = "Build";
         const string Exe = "MarmaraForum.exe";
 
+        /// <summary>Proje klasorunde Library/mf_build_request dosyasi belirirse build'i pencere acmadan baslatir
+        /// (disaridan, or. Claude Code'dan tetiklemek icin). Sonuc Library/mf_build_result'a yazilir.</summary>
+        const string Request = "Library/mf_build_request", Result = "Library/mf_build_result";
+        static double nextCheck;
+
+        [InitializeOnLoadMethod]
+        static void WatchRequests()
+        {
+            EditorApplication.update += () =>
+            {
+                if (EditorApplication.timeSinceStartup < nextCheck) return;
+                nextCheck = EditorApplication.timeSinceStartup + 2.0;
+                if (!File.Exists(Request) || EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return;
+                File.Delete(Request);
+                File.WriteAllText(Result, "running");
+                try { File.WriteAllText(Result, DoBuild(false)); }
+                catch (System.Exception e) { File.WriteAllText(Result, "error: " + e.Message); }
+            };
+        }
+
         [MenuItem("Marmara Forum/Windows Build Al")]
-        static void Build()
+        static void Build() => DoBuild(true);
+
+        static string DoBuild(bool interactive)
         {
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
             {
-                EditorUtility.DisplayDialog("Windows Build", "Bu Unity kurulumunda Windows build destegi yok.\n\nUnity Hub > Installs > (surumun) > Add modules > \"Windows Build Support\" ekleyip tekrar dene.", "Tamam");
-                return;
+                if (interactive) EditorUtility.DisplayDialog("Windows Build", "Bu Unity kurulumunda Windows build destegi yok.\n\nUnity Hub > Installs > (surumun) > Add modules > \"Windows Build Support\" ekleyip tekrar dene.", "Tamam");
+                return "error: no windows support";
             }
 
             NetworkPrefabs.Ensure(false);   // ag prefablari eksikse olustur (yoksa oyunda kimse dogmaz)
@@ -43,8 +65,8 @@ namespace MarmaraForum.EditorTools
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0)
             {
-                EditorUtility.DisplayDialog("Windows Build", "Build Settings'te etkin sahne yok (Assets/Scenes/SampleScene.unity ekli olmali).", "Tamam");
-                return;
+                if (interactive) EditorUtility.DisplayDialog("Windows Build", "Build Settings'te etkin sahne yok (Assets/Scenes/SampleScene.unity ekli olmali).", "Tamam");
+                return "error: no scenes";
             }
 
             string exePath = Path.Combine(Dir, Exe);
@@ -60,8 +82,8 @@ namespace MarmaraForum.EditorTools
             var sum = report.summary;
             if (sum.result != BuildResult.Succeeded)
             {
-                EditorUtility.DisplayDialog("Windows Build", $"Build basarisiz ({sum.result}), {sum.totalErrors} hata.\nAyrinti icin Console penceresine bak.", "Tamam");
-                return;
+                if (interactive) EditorUtility.DisplayDialog("Windows Build", $"Build basarisiz ({sum.result}), {sum.totalErrors} hata.\nAyrinti icin Console penceresine bak.", "Tamam");
+                return $"error: {sum.result} {sum.totalErrors}";
             }
 
             WriteLaunchers();
@@ -70,10 +92,12 @@ namespace MarmaraForum.EditorTools
             if (File.Exists(guide)) File.Copy(guide, Path.Combine(Dir, "TEST_REHBERI.txt"), true);
             long bytes = Directory.GetFiles(Dir, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
             Debug.Log($"Marmara Forum: Windows build hazir -> {Path.GetFullPath(exePath)} ({bytes / (1024 * 1024)} MB, {sum.totalTime.TotalSeconds:0} sn)");
+            if (!interactive) return $"ok {bytes / (1024 * 1024)} MB {sum.totalTime.TotalSeconds:0} s";
             EditorUtility.RevealInFinder(Path.GetFullPath(exePath));
             EditorUtility.DisplayDialog("Windows Build",
                 $"Build hazir: {bytes / (1024 * 1024)} MB\n{Path.GetFullPath(Dir)}\n\n" +
                 "Test icin Test_4_Oyuncu.bat gibi bir dosyaya cift tikla.\nArkadaslarina Build klasorunun TAMAMINI ver (sadece .exe yetmez).", "Tamam");
+            return "ok";
         }
 
         // ------------------------------------------------------------------ baslatici .bat dosyalari

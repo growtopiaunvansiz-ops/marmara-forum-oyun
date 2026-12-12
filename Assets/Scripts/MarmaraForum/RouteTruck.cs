@@ -251,7 +251,7 @@ namespace MarmaraForum
             if (Damage > 1.5f)
             {
                 smokeT += Time.deltaTime * Mathf.Min(12f, 3f * Damage);
-                while (smokeT >= 1f) { smokeT -= 1f; TireSmoke.Emit(transform.TransformPoint(new Vector3(Random.Range(-0.6f, 0.6f), 2.2f, 7.6f)), hd * speed); }
+                while (smokeT >= 1f) { smokeT -= 1f; TireSmoke.Emit(transform.TransformPoint(new Vector3(Random.Range(-0.6f, 0.6f), 2.2f, 7.6f)), hd * speed, true); }
             }
         }
     }

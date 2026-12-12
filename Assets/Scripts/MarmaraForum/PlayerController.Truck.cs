@@ -124,6 +124,7 @@ namespace MarmaraForum
                 RoadVehicle hitV = null;
                 foreach (var v in RoadVehicle.All)
                     if (v && !ReferenceEquals(v, t) && v.Hits(nose, 0.15f)) { allowed = 0f; hitV = v; break; }
+                if (!hitV && hitCol) { var cv = hitCol.GetComponentInParent<RoadVehicle>(); if (cv && !ReferenceEquals(cv, t)) hitV = cv; }
                 if (hitCol || hitV)
                 {
                     float impact = Mathf.Abs(truckSpeed);
@@ -138,7 +139,7 @@ namespace MarmaraForum
                         if (hitV is AvenueCar other)   // ezdigimiz araba agir hasar alir
                         {
                             var ol = other.transform.InverseTransformPoint(nose);
-                            ol.y = 0.55f; ol.z = ol.z > 0f ? 2.0f : -2.05f;
+                            ol.y = 0.55f; if (Mathf.Abs(ol.x) > Mathf.Abs(ol.z) * 0.45f) { ol.x = Mathf.Sign(ol.x) * 0.95f; ol.z = Mathf.Clamp(ol.z, -1.9f, 1.9f); } else ol.z = ol.z > 0f ? 2.0f : -2.05f;   // yandan carpma: kapi gocer
                             CarDamage.Crash(other, ol, Mathf.Min(1f, sev * 1.5f + 0.3f), vel * 0.6f);
                             if (NetPlayer.Local) NetPlayer.Local.SendCrash(other.Index, ol, Mathf.Min(1f, sev * 1.5f + 0.3f), vel * 0.6f);
                         }

@@ -4,21 +4,14 @@ using UnityEngine.Rendering;
 namespace MarmaraForum
 {
     /// <summary>
-    /// Lastik dumani: el freni / sert frende arka tekerleklerden cikan gri bulutlar. Hazir havuzdan (48 bulut)
-    /// kullanilir; her bulut buyur, yukselir ve saydamlasarak kaybolur. Parcacik sistemi yerine saydam
-    /// kure kullanilir (oyunun saydam malzeme sablonu derlemede de calisir).
+    /// Duman: lastik dumani (el freni, sert fren, kayma), carpma tozu ve hasarli motor dumani. Tek bir parcacik sistemi:
+    /// her bulut yumusak kenarli, kendi icinde dalgali (gurultu dokulu) bir yuz; rastgele doner, buyuyerek yukselir,
+    /// hava akintisiyla kivrilir ve saydamlasarak kaybolur. Isiktan etkilenir (gece karanlik, gunduz parlak).
     /// </summary>
     public class TireSmoke : MonoBehaviour
     {
-        const int Pool = 48;
-        const float Life = 1.7f;
         static TireSmoke inst;
-        Transform[] puffs;
-        Material[] mats;
-        float[] age;
-        Vector3[] vel;
-        float[] size;
-        int next;
+        ParticleSystem ps;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => inst = null;
@@ -26,60 +19,106 @@ namespace MarmaraForum
         static TireSmoke Get()
         {
             if (inst) return inst;
-            inst = new GameObject("TireSmoke").AddComponent<TireSmoke>();
+            inst = new GameObject("Smoke").AddComponent<TireSmoke>();
             inst.Build();
             return inst;
         }
 
+        /// <summary>Yumusak duman bulutu dokusu: merkezden disa sonumlenen, icinde fbm gurultusu olan beyaz leke.</summary>
+        static Texture2D PuffTexture()
+        {
+            const int N = 128;
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, name = "SmokePuff" };
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float u = (x + 0.5f) / N * 2f - 1f, v = (y + 0.5f) / N * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v);
+                    // kenari dalgali yap: aciya gore yaricap biraz degisir
+                    float ang = Mathf.Atan2(v, u);
+                    float edge = 0.82f + 0.12f * Mathf.PerlinNoise(Mathf.Cos(ang) * 1.6f + 3f, Mathf.Sin(ang) * 1.6f + 7f);
+                    float fall = Mathf.Clamp01(1f - r / edge);
+                    fall = fall * fall * (3f - 2f * fall);
+                    float n = 0f, amp = 0.5f, f = 3f;
+                    for (int o = 0; o < 4; o++) { n += amp * Mathf.PerlinNoise(u * f + 11.3f * o, v * f + 5.7f * o); amp *= 0.5f; f *= 2.1f; }
+                    float a = Mathf.Clamp01(fall * (0.45f + 0.9f * n));
+                    byte shade = (byte)(205 + 50 * n);   // icinde hafif acik-koyu dalgalanma
+                    px[y * N + x] = new Color32(shade, shade, shade, (byte)(a * 255));
+                }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
         void Build()
         {
-            puffs = new Transform[Pool]; mats = new Material[Pool]; age = new float[Pool]; vel = new Vector3[Pool]; size = new float[Pool];
-            var baseMat = B.Glass(new Color(0.82f, 0.82f, 0.84f), 0.5f, 0f);
-            for (int i = 0; i < Pool; i++)
-            {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Destroy(go.GetComponent<Collider>());
-                go.name = "Puff";
-                go.transform.SetParent(transform, false);
-                var r = go.GetComponent<MeshRenderer>();
-                mats[i] = new Material(baseMat);
-                r.sharedMaterial = mats[i];
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
-                go.SetActive(false);
-                puffs[i] = go.transform;
-                age[i] = Life;
-            }
+            ps = gameObject.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = false; main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 700;
+            main.startLifetime = 2.5f;
+            main.startSpeed = 0f;
+            main.startSize = 0.5f;
+            main.gravityModifier = -0.035f;   // sicak duman hafifce yukselir
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            var em = ps.emission; em.enabled = false;
+            var sh = ps.shape; sh.enabled = false;
+
+            // buyume: once hizli acilir, sonra yavasca genisler
+            var sol = ps.sizeOverLifetime; sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.15f, 1.3f), new Keyframe(1f, 3.6f)));
+            // saydamlik: hizla belirir, uzun sure yavasca kaybolur; renk de hafif acilir (dagilan duman)
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(0.85f, 0.85f, 0.86f), 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(0.55f, 0.45f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            // hava direnci: ilk itis yavasca soner
+            var lim = ps.limitVelocityOverLifetime; lim.enabled = true; lim.limit = 100f; lim.drag = 1.4f; lim.multiplyDragByParticleSize = false;
+            // kivrilma: gurultu alani (duman girdaplari)
+            var noise = ps.noise; noise.enabled = true; noise.strength = 0.55f; noise.frequency = 0.35f; noise.scrollSpeed = 0.25f; noise.damping = true; noise.quality = ParticleSystemNoiseQuality.Medium;
+            // donme yavaslar
+            var rol = ps.rotationOverLifetime; rol.enabled = true; rol.z = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.2f)));
+
+            var r = GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.sortMode = ParticleSystemSortMode.Distance;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.minParticleSize = 0f; r.maxParticleSize = 5f;
+            var tmpl = Resources.Load<Material>("MarmaraForum/MF_ParticleSmoke");
+            var sh2 = Shader.Find("Universal Render Pipeline/Particles/Simple Lit");
+            var m = tmpl ? new Material(tmpl) : sh2 ? new Material(sh2) : B.Glass(Color.white, 0.5f, 0f);
+            var tex = PuffTexture();
+            m.SetTexture("_BaseMap", tex); m.mainTexture = tex;
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_Smoothness", 0f);
+            r.sharedMaterial = m;
+            ps.Play();
         }
 
-        /// <summary>Bir duman bulutu cikar. carVel: arabanin hizi (bulut biraz onunla suruklenir).</summary>
-        public static void Emit(Vector3 pos, Vector3 carVel)
+        /// <summary>Bir duman bulutu cikar. carVel: aracin hizi (bulut biraz onunla suruklenir). dark: motor/yanik dumani.</summary>
+        public static void Emit(Vector3 pos, Vector3 carVel) => Emit(pos, carVel, false);
+
+        public static void Emit(Vector3 pos, Vector3 carVel, bool dark)
         {
             var s = Get();
-            int i = s.next; s.next = (s.next + 1) % Pool;
-            s.age[i] = 0f;
-            s.size[i] = Random.Range(0.35f, 0.55f);
-            s.vel[i] = carVel * 0.25f + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.4f, 0.9f), Random.Range(-0.6f, 0.6f));
-            s.puffs[i].position = pos + Random.insideUnitSphere * 0.15f;
-            s.puffs[i].gameObject.SetActive(true);
-        }
-
-        void Update()
-        {
-            float dt = Time.deltaTime;
-            for (int i = 0; i < Pool; i++)
+            if (!s.ps.isPlaying) s.ps.Play();
+            float grey = dark ? Random.Range(0.18f, 0.3f) : Random.Range(0.8f, 0.95f);
+            var ep = new ParticleSystem.EmitParams
             {
-                if (age[i] >= Life) continue;
-                age[i] += dt;
-                float t = age[i] / Life;
-                if (t >= 1f) { puffs[i].gameObject.SetActive(false); continue; }
-                vel[i] *= 1f - 1.5f * dt;                 // hava direnci
-                puffs[i].position += (vel[i] + Vector3.up * 0.5f) * dt;
-                puffs[i].localScale = Vector3.one * Mathf.Lerp(size[i], size[i] * 4.5f, Mathf.Sqrt(t));
-                var c = mats[i].GetColor("_BaseColor");
-                c.a = 0.55f * (1f - t) * Mathf.Clamp01(t * 8f);   // hizla belirir, yavasca kaybolur
-                mats[i].SetColor("_BaseColor", c);
-            }
+                position = pos + Random.insideUnitSphere * 0.15f,
+                velocity = carVel * 0.3f + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.3f, 0.8f), Random.Range(-0.5f, 0.5f)),
+                startSize = Random.Range(0.55f, 0.85f) * (dark ? 0.8f : 1f),
+                startLifetime = Random.Range(1.8f, 3.2f) * (dark ? 1.4f : 1f),
+                rotation = Random.Range(0f, 360f),
+                angularVelocity = Random.Range(-45f, 45f),
+                startColor = new Color(grey, grey, grey, dark ? 0.75f : 0.5f),
+            };
+            s.ps.Emit(ep, 1);
         }
     }
 }

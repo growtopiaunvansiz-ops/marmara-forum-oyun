@@ -48,6 +48,20 @@ namespace MarmaraForum.EditorTools
             });
             Make("MF_LitDoubleSided", lit, m => { m.SetFloat("_Cull", 0f); m.doubleSidedGI = true; });
             Make("MF_Unlit", unlit, m => { });
+            // duman parcaciklari (TireSmoke.cs): isiktan etkilenen, parcacik rengini (saydamlik) kullanan URP parcacik shader'i
+            var ps = Shader.Find("Universal Render Pipeline/Particles/Simple Lit");
+            if (ps) Make("MF_ParticleSmoke", ps, m =>
+            {
+                m.SetFloat("_Surface", 1f);
+                m.SetFloat("_Blend", 0f);
+                m.SetOverrideTag("RenderType", "Transparent");
+                m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                m.SetFloat("_ZWrite", 0f);
+                m.SetFloat("_Cull", 0f);
+                m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                m.renderQueue = (int)RenderQueue.Transparent;
+            });
             AssetDatabase.SaveAssets();
         }
 
