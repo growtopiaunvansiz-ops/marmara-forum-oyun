@@ -46,6 +46,7 @@ namespace MarmaraForum
             BuildParkingDeck(LotX0, LotX1, LotZ0, LotZ1, openZ1: true);   // guney uzantisi: katlar aradaki duvar olmadan birlesir
             DeckToDrum();
             BuildWestEnd(r);
+            DeckRoofDress(r);
             for (float x = FrontDeckX0 + 3f; x < FrontDeckX1 - 3f; x += 7f)
             {
                 B.Sphere(stat, new Vector3(x + R01() * 2f, 0.7f, FrontDeckZ1 + 2.6f), new Vector3(3.2f, 1.5f, 1.8f), mHedge, false, "DeckHedge");
@@ -216,6 +217,111 @@ namespace MarmaraForum
                     B.Box(stat, new Vector3(x, 11.8f, z + side * 2f), new Vector3(0.35f, 0.14f, 0.8f), B.Unlit(new Color(1f, 0.96f, 0.85f)), false, null, "TallLampHead", false);
                     DayNight.Lamps.Add(new Vector3(x, 11.4f, z + side * 2f));
                 }
+        }
+
+        /// <summary>
+        /// Otopark catisi (street view): koyu asfalt + sari park cizgileri, ortada binaya giden tas doseli yaya yolu (siyah-beyaz
+        /// babalar, sari cicekli seritler, turuncu saksilar), park etmis arabalar, guney kenarinda golgelik, T biciminde lambalar.
+        /// </summary>
+        void DeckRoofDress(System.Random r)
+        {
+            float R01() => (float)r.NextDouble();
+            float yt = PkLv * 3f;
+            const float bay = 2.5f, mod = 16f, walkZ = -62f, walkW = 8f;
+            const int ppm = 16;
+            int tw = (int)(bay * ppm), th = (int)(mod * ppm);
+            var tex = new Texture2D(tw, th, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8, name = "roofBays" };
+            var px = new Color32[tw * th];
+            var hr = new System.Random(91);
+            for (int y = 0; y < th; y++)
+                for (int x = 0; x < tw; x++)
+                {
+                    float v = y / (float)ppm;
+                    bool line = (x < 2 && v < 10f) || y < 2 || (v > 4.94f && v < 5.06f) || (v > 9.9f && v < 10.02f);
+                    byte g = (byte)(52 + hr.Next(12));
+                    px[y * tw + x] = line ? new Color32(222, 186, 40, 255) : new Color32(g, g, (byte)(g + 3), 255);
+                }
+            tex.SetPixels32(px); tex.Apply(true);
+            var yellow = B.Lit(new Color(0.85f, 0.72f, 0.12f), 0.05f);
+            var flower = B.Lit(Color.white, 0.05f, 0, Tex.Noise("flowers", new Color(0.78f, 0.7f, 0.15f), 0.3f, 64, 31));
+            var orange = B.Lit(new Color(0.85f, 0.42f, 0.18f), 0.35f);
+            var white = B.Unlit(new Color(0.95f, 0.95f, 0.95f));
+            var lampHead = B.Unlit(new Color(1f, 0.96f, 0.85f));
+
+            var parts = new[] { new Vector4(FrontDeckX0, FrontDeckX1, FrontDeckZ0, FrontDeckZ1), new Vector4(LotX0, LotX1, LotZ0, LotZ1) };
+            foreach (var a in parts)
+            {
+                float w = a.y - a.x, d = a.w - a.z;
+                int cars = 0;   // performans: her bolumde en fazla 42 araba, alana yayilir
+                float carP = 42f / (w / bay * d / mod * 2f);
+                var m = B.Lit(Color.white, 0.15f, 0, tex, new Vector2(w / bay, d / mod));
+                B.Box(stat, new Vector3((a.x + a.y) / 2, yt + 0.02f, (a.z + a.w) / 2), new Vector3(w - 0.6f, 0.04f, d - 0.6f), m, false, null, "RoofAsphalt", false);
+                // park etmis arabalar (desene oturur: modulun 2.5 ve 7.5 m'sinde, burun cizgiye dogru)
+                for (float z = a.z; z + 10f < a.w; z += mod)
+                    foreach (float off in new[] { 2.5f, 7.5f })
+                    {
+                        float cz = z + off;
+                        if (Mathf.Abs(cz - walkZ) < walkW / 2 + 3f) continue;
+                        for (float x = a.x + 3f + bay / 2; x < a.y - 3f; x += bay)
+                            if (R01() < carP && cars++ < 42)
+                                Hatchback(stat, new Vector3(x, yt + 0.04f, cz), off < 5f ? 180f : 0f, CarColor(R01()));
+                    }
+            }
+
+            // tas doseli yaya yolu: batidan ek binaya kadar
+            float wx0 = LotX0 + 2f, wx1 = LotX1 - 1f;
+            B.Box(stat, new Vector3((wx0 + wx1) / 2, yt + 0.1f, walkZ), new Vector3(wx1 - wx0, 0.2f, walkW), mPaving, true, null, "RoofWalk");
+            foreach (float s in new[] { -1f, 1f })
+            {
+                float ez = walkZ + s * (walkW / 2 - 0.3f);
+                for (float x = wx0 + 1f; x < wx1; x += 2.6f)
+                {
+                    B.Cyl(stat, new Vector3(x, yt + 0.65f, ez), 0.09f, 0.9f, mDark, true, null, "Bollard");
+                    B.Cyl(stat, new Vector3(x, yt + 0.95f, ez), 0.095f, 0.08f, white, false, null, "BollardBand", false);
+                }
+                // sari cicekli seritler (yolun kenarlarinda, aralikli)
+                for (float x = wx0 + 4f; x < wx1 - 4f; x += 14f)
+                {
+                    float z = walkZ + s * (walkW / 2 - 1.3f);
+                    B.Box(stat, new Vector3(x + 3f, yt + 0.3f, z), new Vector3(6f, 0.2f, 1.2f), mPaving, false, null, "FlowerBedKerb", false);
+                    B.Sphere(stat, new Vector3(x + 1.6f, yt + 0.45f, z), new Vector3(2.8f, 0.6f, 1.1f), flower, false, "FlowerBed");
+                    B.Sphere(stat, new Vector3(x + 4.4f, yt + 0.45f, z), new Vector3(2.8f, 0.6f, 1.1f), flower, false, "FlowerBed");
+                }
+            }
+            // turuncu uzun saksilar, ustlerinde yuvarlak cali
+            for (float x = wx0 + 11f; x < wx1 - 4f; x += 28f)
+            {
+                B.Cyl(stat, new Vector3(x, yt + 1.2f, walkZ + 1.2f), 0.45f, 2.0f, orange, true, null, "TallPlanter");
+                B.Sphere(stat, new Vector3(x, yt + 2.6f, walkZ + 1.2f), new Vector3(1.3f, 1.4f, 1.3f), mHedge, false, "PlanterShrub");
+            }
+            // T biciminde uzun lambalar (park alanlarinda)
+            foreach (float lz in new[] { -96f, -128f, -14f, 14f })
+                for (float x = LotX0 + 14f; x < (lz > FrontDeckZ0 ? FrontDeckX1 : LotX1) - 6f; x += 34f)
+                {
+                    B.Cyl(stat, new Vector3(x, yt + 4f, lz), 0.13f, 8f, mDark, true, null, "TLamp");
+                    B.Box(stat, new Vector3(x, yt + 8f, lz), new Vector3(3.6f, 0.14f, 0.14f), mDark, false, null, "TLampArm", false);
+                    foreach (float s in new[] { -1f, 1f })
+                    {
+                        B.Box(stat, new Vector3(x + s * 1.6f, yt + 7.9f, lz), new Vector3(0.6f, 0.1f, 0.3f), lampHead, false, null, "TLampHead", false);
+                        DayNight.Lamps.Add(stat.TransformPoint(new Vector3(x + s * 1.6f, yt + 7.5f, lz)));
+                    }
+                }
+            // guney kenarinda arac golgeligi (direkler + egimli koyu cati)
+            var shade = B.Lit(new Color(0.18f, 0.19f, 0.2f), 0.3f, 0.3f);
+            float sz0 = LotZ0 + 1f, sz1 = LotZ0 + 6f;
+            for (float x = LotX0 + 6f; x < LotX1 - 6f; x += 30f)
+            {
+                float x1 = Mathf.Min(x + 24f, LotX1 - 4f);
+                B.Box(stat, new Vector3((x + x1) / 2, yt + 3.1f, (sz0 + sz1) / 2), new Vector3(x1 - x, 0.12f, sz1 - sz0 + 1f), shade, true, Quaternion.Euler(-6f, 0, 0), "CarShade");
+                for (float px2 = x; px2 <= x1 + 0.01f; px2 += 6f)
+                    B.Box(stat, new Vector3(px2, yt + 1.5f, sz1 - 0.5f), new Vector3(0.18f, 3f, 0.18f), mDark, true, null, "CarShadePost");
+            }
+        }
+
+        static Color CarColor(float t)
+        {
+            Color[] c = { new Color(0.92f, 0.92f, 0.93f), new Color(0.08f, 0.08f, 0.09f), new Color(0.55f, 0.57f, 0.6f), new Color(0.15f, 0.25f, 0.5f), new Color(0.6f, 0.08f, 0.08f), new Color(0.85f, 0.85f, 0.86f) };
+            return c[Mathf.Min(c.Length - 1, (int)(t * c.Length))];
         }
 
         /// <summary>Rastgele sayi cekmeyen agac (Tree() ile ayni: uzak gorunum + gercek model + kesilebilir).</summary>

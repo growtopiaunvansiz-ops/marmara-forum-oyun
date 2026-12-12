@@ -1835,7 +1835,8 @@ namespace MarmaraForum
         static float Hill(float x, float z) => x < L - 0.01f ? 0f : Mathf.SmoothStep(0f, HTOP, Mathf.Clamp01((HZ0 - z) / HLEN));
         static float HillSlope(float z) => (Hill(L, z - 0.5f) - Hill(L, z + 0.5f));
         /// <summary>The side road bends to the left (+x) as it climbs (street view: Bağlar Yolu).</summary>
-        static float Bend(float z) => z > -10f ? 0f : Mathf.Min(45f, 0.011f * (-10f - z) * (-10f - z));
+        // yan yol yokusu kivrilmadan dumduz gider (eskiden z < -10 icin min(45, 0.011*(-10-z)^2) kadar +x yonune kivriliyordu)
+        static float Bend(float z) => 0f;
         static float BendYaw(float z) => Mathf.Atan(Bend(z - 0.5f) - Bend(z + 0.5f)) * Mathf.Rad2Deg;
 
         // ---- parkin dogu kosesi (street view): kuzeye giden bir ara sokak, ondan caddeye saga donup katilan bir yol
