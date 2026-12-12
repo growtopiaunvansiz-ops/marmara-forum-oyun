@@ -1,0 +1,45 @@
+MARMARA FORUM / BAKIRKÖY — YENİDEN YAPIM DAYANAĞI
+11 Aralık 2026
+
+Tamamlanan bu aşama
+- Resmî canlı haritadan -1, zemin, 1, 2 ve 3. katın vektör geometrisi alındı.
+- Alışveriş dizininin tüm sayfaları: 201 alışveriş/hizmet kaydı.
+- Yeme-içme dizininin tüm sayfaları: 52 kayıt.
+- Kaynakta toplam 323 çizili mağaza/kiosk birimi var. Her birinin kodu korundu.
+- Ana bloğun 0–3 katlarındaki 294 birim, dört ayrı OBJ plan modeline aktarıldı.
+- Haritada konumu olan 244 işletme kaydının birim geometrisi bulunabiliyor.
+  İşletme kaydı, çizili birim ve fiziksel mağaza sayısı aynı şey değildir.
+- Kaynak snapshot'ı, envanter, çelişkiler, üretim araçları ve lisanslar saklandı.
+- Unity Scene'de geçici plan önizlemesi ve beş katın PNG çıktısı kontrol edildi.
+- C# derlemesi hatasız. OBJ indeksleri ve kaynak üçgen alanları doğrulandı.
+- Unity'nin gerçek içe aktarım kontrolü: 4/4 OBJ, 298 mesh renderer, özgün
+  birim adları ve URP malzemeleri doğrulandı. OBJ grupları ve normal hesaplaması
+  Unity içe aktarımına göre düzeltildi; diğer model klasörleri etkilenmedi.
+
+Önemli sınırlar
+- Bu dosyalar bitmiş AVM modeli değildir. Mevcut oyunun mimarisi değiştirilmedi.
+- Önceki genel yeniden yapım taslağı çalışma dizini dışında yedeklendi; bu
+  araştırma/model kaydına katılmadı.
+- Dış sınır normalizasyonu, katları kesin hizalamıyor. Bazı asansör işaretleri
+  farklı konumlarda kalıyor; gerçek düşey bağlantılar çözülmeden katlar istiflenmez.
+- OSM bina sınırlarından yaklaşık 234,83 x 158,47 m boyut kontrolü yapıldı.
+  Bu, ölçülmüş cephe uzunluğu veya rölöve değildir. OSM'nin kat sayısı etiketi
+  resmî kat haritasıyla uyuşmadığından modelin kat sayısında kullanılmadı.
+- 1,2 m renkli birim işaretleri ve 0,3 m plan döşemesi yalnız görselleştirmedir.
+- Bodrum kısmi planı ve ayrı bloğun metre ölçeği doğrulanmış değildir.
+- Mağaza cepheleri, iç mobilyaları, kapı konumları ve tavan yükseklikleri henüz
+  bu plan modellerine işlenmedi. Görülmeyen alanlar gerçekmiş gibi doldurulmadı.
+
+Devamındaki mimari iş
+1. Düşey bağlantıları ve girişlerin plan kenarlarını fotoğraf/video ile eşleştir.
+2. Ana bloğun ve ayrı bloğun fiziksel ölçeğini ve konumunu birlikte doğrula.
+3. Gri taş giriş, cam giriş, koyu yuvarlak hacim, teras ve B blok cephelerini
+   ayrı ele al; konsept çizimlerini gerçekleşmiş cephe diye kullanma.
+4. Doğru dolaşım ve mağaza sınırlarının üzerine fotoğrafa dayalı vitrin, kolon,
+   üçgen tavan, zemin ve ortak alan ayrıntılarını kur.
+5. Oyuna geçişte portal, doğma noktası, yürüyen merdiven, çarpışma, NPC ve
+   performans kontrollerini yeni geometri üzerinde yap.
+
+Kaynak önceliği: resmî güncel harita/dizin; mimarın ve uygulama firmasının
+gerçek yapı fotoğrafları; tarihli gerçek çekimler; en son tarihsel/kavramsal arşiv.
+Harita ile dizin uyuşmuyorsa konum veya mağaza kapanışı hakkında otomatik hüküm yok.

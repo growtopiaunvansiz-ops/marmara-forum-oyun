@@ -1,0 +1,36 @@
+MARMARA FORUM - ILK MEKAN YENILEMESI
+11 Aralik 2026 | Onceki calisan kod: f8aaa2c
+
+DEGISENLER
+- Dis ana kabuk genisligi 150 -> 190 birim. L=65, R=30.
+- Ana cephe 24,4 birim; cati 23,5-24. Ic kat araligi 6 birimle ortak.
+- Ozel silindirik hacim ve bronz cati blogu yeni ana catiya gore yukseltilir.
+- On cephe Z=30, ana kaldirim/yol ve giris/portal hedefleri korunur.
+  Dogu yan yolunun L'ye bagli koordinatlari yeni bina ucunu izler.
+- Giris galerisi: plan x82..102, z86..101; 20x15 birim, ust uc katta acik.
+- Magazalar galeri/balkon cevresinden cekildi; yemek masalari ve yayalar boslukta uretilmez.
+- Cakisan merdiven/galeri bosluklari birlestirilir; ortak kenarlarda havada korkuluk uretilmez.
+- Bes ucgen tavan kaseti, isikli capraz tasiyicilar, koyu kolonlar, tas kakmalar ve kat tabelalari.
+- Ic zemin parlakligi azaltildi. Yeni dekor yurutme aksinin yanlarinda.
+
+EDITORDE BULMAK
+Play kapaliyken Marmara Forum > Ic Galeriyi Scene'de Goster.
+Dis gorunum: Marmara Forum > AVM Girisini Scene'de Goster.
+Onizleme koddan uretilir, sahneye kaydedilmez. Kalici degisiklikler uretim kodundan yapilir.
+
+DOGRULAMA
+- dotnet build Assembly-CSharp-Editor.csproj --no-restore: 0 hata.
+- Unity 6000.6.7f1 derlemesi: yeni hata yok.
+- Marmara Forum > AVM Yenilemesini Kontrol Et: Scene'de 41/41, Play'de 41/41.
+  Galeri bosluklari, balkon/zemin, karakter dogma noktasi, yemek gecisi,
+  iki portal hedefi, 12 merdiven, giris merdiveni sahanliklari ve korkuluk
+  acikligi, tavan modulleri; uretilen tum Transform'larda pozitif/sonlu geometri.
+- Play'e giris, ana menu ve Play sonrasi Scene onizlemesinin yeniden kurulmasi denendi.
+- Onceden var olan derleyici uyari turleri ve URP layerCullSpherical uyarisi bu isten bagimsiz.
+- Iki oyunculu baglanti ve Windows release build bu asamada denenmedi.
+
+KAPSAM
+Bu ilk mimari gecistir; dis derinlik, ayri ic mekan konumu ve portal gecisi halen mevcut sistemdedir.
+Gercek binanin olculu rolovesi iddiasi yoktur. Referanslar: Docs/Research/MarmaraForum/.
+Kayit, ag ve oyun modu kodlari degistirilmedi. Harita degisiklikleri icin iki oyuncu ayni surumu kullanmali.
+Yerel Unity import/ProjectSettings farklari bu degisiklige dahil edilmedi.

@@ -105,6 +105,14 @@ namespace MarmaraForum
 
         // ------------------------------------------------------------------ primitives
 
+        /// <summary>Uretilen gecici bilesenleri hem oyunda hem Scene onizlemesinde guvenle kaldirir.</summary>
+        public static void DestroyGenerated(Object obj)
+        {
+            if (!obj) return;
+            if (Application.isPlaying) Object.Destroy(obj);
+            else Object.DestroyImmediate(obj);
+        }
+
         static GameObject Prim(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Material m, Quaternion? rot, bool shadows)
         {
             var go = GameObject.CreatePrimitive(type);
@@ -122,7 +130,7 @@ namespace MarmaraForum
         public static GameObject Box(Transform parent, Vector3 pos, Vector3 size, Material m, bool collider = true, Quaternion? rot = null, string name = "Box", bool shadows = true)
         {
             var go = Prim(PrimitiveType.Cube, name, parent, pos, size, m, rot, shadows);
-            if (!collider) Object.Destroy(go.GetComponent<Collider>());
+            if (!collider) DestroyGenerated(go.GetComponent<Collider>());
             return go;
         }
 
@@ -130,7 +138,7 @@ namespace MarmaraForum
         public static GameObject Cyl(Transform parent, Vector3 pos, float radius, float height, Material m, bool collider = true, Quaternion? rot = null, string name = "Cyl", bool shadows = true)
         {
             var go = Prim(PrimitiveType.Cylinder, name, parent, pos, new Vector3(radius * 2, height / 2, radius * 2), m, rot, shadows);
-            Object.Destroy(go.GetComponent<Collider>());
+            DestroyGenerated(go.GetComponent<Collider>());
             if (collider)
             {
                 var mc = go.AddComponent<MeshCollider>();
@@ -143,7 +151,7 @@ namespace MarmaraForum
         public static GameObject Sphere(Transform parent, Vector3 pos, Vector3 scale, Material m, bool collider = false, string name = "Sphere", bool shadows = true)
         {
             var go = Prim(PrimitiveType.Sphere, name, parent, pos, scale, m, null, shadows);
-            if (!collider) Object.Destroy(go.GetComponent<Collider>());
+            if (!collider) DestroyGenerated(go.GetComponent<Collider>());
             return go;
         }
 
@@ -151,7 +159,7 @@ namespace MarmaraForum
         public static GameObject Quad(Transform parent, Vector3 pos, Vector3 normal, Vector2 size, Material m, string name = "Quad")
         {
             var go = Prim(PrimitiveType.Quad, name, parent, pos, new Vector3(size.x, size.y, 1), m, Quaternion.LookRotation(-normal), false);
-            Object.Destroy(go.GetComponent<Collider>());
+            DestroyGenerated(go.GetComponent<Collider>());
             return go;
         }
 

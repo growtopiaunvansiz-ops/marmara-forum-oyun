@@ -1,0 +1,17 @@
+MARMARA FORUM - SCENE GORUNUMU
+============================
+
+Assets/Scenes/SampleScene.unity acildiginda harita Play kapaliyken de
+Scene sekmesinde otomatik gorunur. Ilk olusturma birkac saniye surebilir.
+
+Haritaya odaklanmak icin: Marmara Forum > Haritayi Scene'de Goster.
+Koddan olusturulan gorunumu yenilemek icin:
+Marmara Forum > Sahne Onizlemesini Yenile.
+
+Bu bir editor onizlemesidir. Onizlemedeki nesneleri tasimak veya silmek
+kalici haritayi degistirmez; harita duzenlemeleri MallGenerator ve
+MallInterior kodunda yapilir. Kendi ekledigin sahne nesneleri normal
+olarak kaydedilebilir. Onizleme nesneleri sahneye veya build'e kaydedilmez.
+
+Play'e basinca onizleme kaldirilir ve normal oyun kurulur. Play durunca
+Scene onizlemesi kendiliginden geri gelir; ikinci bir harita olusmaz.

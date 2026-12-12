@@ -1,0 +1,11 @@
+newmtl plate
+Kd 0.88 0.88 0.85
+
+newmtl matched
+Kd 0.34 0.63 0.50
+
+newmtl uncertain
+Kd 0.86 0.58 0.28
+
+newmtl unassigned
+Kd 0.60 0.65 0.69

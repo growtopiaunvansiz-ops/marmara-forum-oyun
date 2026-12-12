@@ -4,7 +4,7 @@ using UnityEngine;
 namespace MarmaraForum
 {
     /// <summary>
-    /// Interior of Marmara Forum built from the official floor plans (levels 0–3), in its own enclosed space far from
+    /// Reference-inspired Marmara Forum interior (levels 0–3), in its own enclosed space far from
     /// the exterior. The doors at the main entrance lead here (see MallPortal).
     ///
     /// Plan coordinates ("master" metres): x = 0 (plan left) .. 190 (plan right), z = 0 (plan top) .. ~113 (plan bottom).
@@ -14,6 +14,8 @@ namespace MarmaraForum
     {
         static readonly Vector3 IO = new Vector3(0f, 0f, -2500f);   // where the interior lives
         const float FH = 6f, SLAB = 0.5f, PW = 190f;
+        // Game design dimensions, not a measured survey. Shared by slabs, roof, dressing and safety checks.
+        static readonly Rect ArrivalGallery = Rect.MinMaxRect(82f, 86f, 102f, 101f);
 
         static Vector3 W(float x, float y, float z) => new Vector3(IO.x + x - 95f, y, IO.z - (z - 57f));
         static Vector2 W2(float x, float z) => new Vector2(IO.x + x - 95f, IO.z - (z - 57f));
@@ -49,7 +51,7 @@ namespace MarmaraForum
 
         void BuildInterior()
         {
-            iTile = B.Lit(Color.white, 0.8f, 0, Tex.Tiles());
+            iTile = B.Lit(new Color(0.97f, 0.95f, 0.9f), 0.48f, 0, Tex.Tiles());
             iCeil = B.Lit(new Color(0.95f, 0.95f, 0.94f), 0.1f);
             iWall = B.Lit(new Color(0.92f, 0.9f, 0.86f), 0.2f);
             iDarkFloor = B.Lit(new Color(0.42f, 0.42f, 0.44f), 0.3f);
@@ -80,6 +82,8 @@ namespace MarmaraForum
             voids[3].Add(new Void(74f, 70f, 90f, 73.5f)); voids[3].Add(new Void(94f, 70f, 106f, 73.5f));
             voids[3].Add(new Void(97f, 40f, 101f, 63f)); voids[3].Add(new Void(74f, 28.5f, 92f, 32.5f));
 
+            for (int lv = 1; lv <= 3; lv++)
+                voids[lv].Add(new Void(ArrivalGallery.xMin, ArrivalGallery.yMin, ArrivalGallery.xMax, ArrivalGallery.yMax));
             voids[4].AddRange(voids[3]);   // skylights in the roof above the top-floor atrium voids
             for (int lv = 0; lv <= 4; lv++) BuildSlab(lv);
             BuildOuterWalls();
@@ -94,6 +98,7 @@ namespace MarmaraForum
 
             Floor0(); Floor1(); Floor2(); Floor3();
             for (int lv = 0; lv < 4; lv++) CorridorDressing(lv);
+            BuildArrivalGallery();
             InteriorEntrance();
             InteriorPeople();
         }
@@ -117,6 +122,14 @@ namespace MarmaraForum
                 foreach (var v in voids[lv])
                     if (v.x0 <= a + 0.01f && v.x1 >= b - 0.01f) cuts.Add(new Vector2(v.z0, v.z1));
                 cuts.Sort((p, q) => p.x.CompareTo(q.x));
+                // The arrival gallery intersects the existing escalator opening. Treat them as one cut.
+                for (int j = 0; j < cuts.Count - 1;)
+                    if (cuts[j].y >= cuts[j + 1].x)
+                    {
+                        cuts[j] = new Vector2(cuts[j].x, Mathf.Max(cuts[j].y, cuts[j + 1].y));
+                        cuts.RemoveAt(j + 1);
+                    }
+                    else j++;
                 float z = 0f;
                 foreach (var c in cuts)
                 {
@@ -172,10 +185,34 @@ namespace MarmaraForum
         void VoidRailing(Void v, int lv)
         {
             float y = lv * FH;
-            if (!v.skip.Contains("T")) Railing(W2(v.x0, v.z0), W2(v.x1, v.z0), y);
-            if (!v.skip.Contains("B")) Railing(W2(v.x0, v.z1), W2(v.x1, v.z1), y);
-            if (!v.skip.Contains("L")) Railing(W2(v.x0, v.z0), W2(v.x0, v.z1), y);
-            if (!v.skip.Contains("R")) Railing(W2(v.x1, v.z0), W2(v.x1, v.z1), y);
+            // Clip edges inside another opening: no floating glass across the escalator or gallery.
+            void Edge(float a, float b, float fixedAxis, bool alongX)
+            {
+                var cuts = new List<Vector2>();
+                foreach (var other in voids[lv])
+                {
+                    if (other.Equals(v)) continue;
+                    float lo = alongX ? other.z0 : other.x0, hi = alongX ? other.z1 : other.x1;
+                    if (fixedAxis < lo - 0.01f || fixedAxis > hi + 0.01f) continue;
+                    float start = Mathf.Max(a, alongX ? other.x0 : other.z0);
+                    float end = Mathf.Min(b, alongX ? other.x1 : other.z1);
+                    if (end > start) cuts.Add(new Vector2(start, end));
+                }
+                cuts.Sort((p, q) => p.x.CompareTo(q.x));
+                void Rail(float start, float end)
+                {
+                    if (end - start < 0.05f) return;
+                    Railing(alongX ? W2(start, fixedAxis) : W2(fixedAxis, start),
+                        alongX ? W2(end, fixedAxis) : W2(fixedAxis, end), y);
+                }
+                float cursor = a;
+                foreach (var cut in cuts) { Rail(cursor, cut.x); cursor = Mathf.Max(cursor, cut.y); }
+                Rail(cursor, b);
+            }
+            if (!v.skip.Contains("T")) Edge(v.x0, v.x1, v.z0, true);
+            if (!v.skip.Contains("B")) Edge(v.x0, v.x1, v.z1, true);
+            if (!v.skip.Contains("L")) Edge(v.z0, v.z1, v.x0, false);
+            if (!v.skip.Contains("R")) Edge(v.z0, v.z1, v.x1, false);
         }
 
         /// <summary>One escalator from level lv to lv+1, starting at plan (x,z) and rising along +/-x or +/-z.</summary>
@@ -461,7 +498,7 @@ namespace MarmaraForum
                             var m = ItemModels.World(ItemId.CigKofte, stat);
                             m.localPosition = P(x, 1.15f, bz);
                             m.localRotation = Quaternion.Euler(0, (x * 37f) % 360f, 0);
-                            foreach (var c in m.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+                            foreach (var c in m.GetComponentsInChildren<Collider>()) B.DestroyGenerated(c);
                         }
                         B.Sign(stat, "ÇİĞ KÖFTE • DÜRÜM • AYRAN", P((ax0 + ax1) / 2, 2.6f, bz), front == 2 ? Vector3.back : Vector3.forward, Mathf.Max(2f, ax1 - ax0 - 1f), 0.7f, new Color(0.1f, 0.5f, 0.15f), Color.white);
                         for (float x = ax0 + 1f; x < ax1 - 0.5f; x += 2.8f)
@@ -591,10 +628,10 @@ namespace MarmaraForum
             IShop(L0, 42f, 97f, 55f, 110f, "GWWW", "", "");
             IShop(L0, 55f, 97f, 67f, 110f, "GWWW", "", "");
             IShop(L0, 67f, 98f, 79f, 110f, "GGWW", "", "");
-            float[] cx = { 101f, 108f, 114f, 121f, 128f, 134f, 140f, 147f };
+            float[] cx = { 106f, 115f, 124f, 134f, 140f, 147f };
             for (int i = 0; i < cx.Length - 1; i++) IShop(L0, cx[i], 77f, cx[i + 1], 93f, i == 0 ? "GWWG" : "GWWW", "", "");
             IShop(L0, 148f, 80f, 155f, 95f, "WGWW", "", "");
-            FloorSign(L0, 88f, 100f, "ZEMİN KAT");
+            // Keep the entrance-to-escalator sightline free; the gallery has overhead wayfinding.
         }
 
         void Floor1()
@@ -634,8 +671,8 @@ namespace MarmaraForum
             IShop(L1, 50.6f, 76f, 55.7f, 111f, "GWWW", "", "");
             IShop(L1, 55.7f, 76f, 61.4f, 111f, "GWWW", "", "");
             IShop(L1, 61.4f, 76f, 74.9f, 111f, "GWWW", "H&M", "moda");
-            IShop(L1, 92f, 77f, 101f, 99f, "GWWG", "", "");
-            IShop(L1, 101f, 76f, 118.4f, 99f, "GWWW", "Gap", "moda");
+            IShop(L1, 92f, 77f, 101f, 82f, "GWWG", "", "kafe");
+            IShop(L1, 106f, 76f, 118.4f, 99f, "GWWG", "Gap", "moda");
             float[] bx = { 118.4f, 123.5f, 129.3f, 134.4f, 139.5f, 144.6f, 156.2f, 165.8f };
             for (int i = 0; i < bx.Length - 1; i++) IShop(L1, bx[i], 76f, bx[i + 1], 97f, "GWWW", "", "");
             FloorSign(L1, 85f, 78f, "1. KAT");
@@ -695,10 +732,9 @@ namespace MarmaraForum
             // bottom row (Boyner, Defacto, H&M | Jack Jones, E-Bebek)
             IShop(L2, 3.8f, 76.3f, 45.8f, 111f, "GWWW", "Boyner", "moda");
             IShop(L2, 45.8f, 76.3f, 61.2f, 111f, "GWWW", "Defacto", "moda");
-            IShop(L2, 61.2f, 76.3f, 80.8f, 111f, "GWWW", "H&M", "moda");
-            IShop(L2, 92f, 76.3f, 101.8f, 96f, "GWWG", "", "");
-            IShop(L2, 101.8f, 76.3f, 108.8f, 98f, "GWWW", "Jack Jones", "moda");
-            IShop(L2, 108.8f, 76.3f, 115.8f, 98f, "GWWW", "", "");
+            IShop(L2, 61.2f, 76.3f, 78f, 111f, "GWWW", "H&M", "moda");
+            IShop(L2, 92f, 76.3f, 101.8f, 82f, "GWWG", "", "kafe");
+            IShop(L2, 106f, 76.3f, 115.8f, 98f, "GWWG", "Jack Jones", "moda");
             IShop(L2, 115.8f, 76.3f, 128.4f, 98f, "GWWW", "", "");
             IShop(L2, 128.4f, 76.3f, 135.4f, 98f, "GWWW", "E-Bebek", "bebek");
             IShop(L2, 135.4f, 76.3f, 145f, 96f, "GWWW", "", "");
@@ -736,8 +772,8 @@ namespace MarmaraForum
             float[] rz = { 35f, 42f, 47f, 52f, 58f, 64f };
             for (int i = 0; i < rz.Length - 1; i++) IShop(L3, 110f, rz[i], 120.6f, rz[i + 1], "WWWG", "", "");
             // D&R + Fit City in the curved block; the rest of the south side is an open food court
-            IShop(L3, 106f, 80f, 115f, 100f, "GWWW", "Fit City", "spor");
-            IShop(L3, 115f, 77f, 165f, 98f, "GWWW", "D&R", "kitap");
+            IShop(L3, 106f, 80f, 115f, 96f, "GWWW", "Fit City", "spor");
+            IShop(L3, 115f, 77f, 165f, 96f, "GWWW", "D&R", "kitap");
             IShop(L3, 169f, 2f, 183f, 27f, "WWWW", "", "parking");
             IShop(L3, 169f, 40.6f, 183f, 75.6f, "WWWW", "", "parking");
             FoodCourt(L3);
@@ -751,8 +787,9 @@ namespace MarmaraForum
             // kiosks along the south wall
             for (int i = 0; i < stalls.Length; i++)
             {
-                float x = 34f + i * 8.5f;
-                IShop(lv, x, 101f, x + 8f, ZB(x + 8f) - 0.5f, "GWWW", stalls[i], "yemek");
+                float x = i < 6 ? 34f + i * 8.5f : 106f + (i - 6) * 8.5f;
+                float front = i < 6 ? 105f : 100.5f;
+                IShop(lv, x, front, x + 8f, ZB(x + 8f) - 0.5f, "GWWW", stalls[i], "yemek");
             }
             // oval kiosks + tables
             B.Cyl(stat, W(56f, y + 0.55f, 83f), 3f, 1.1f, mWoodDark, true, null, "Kiosk");
@@ -764,9 +801,10 @@ namespace MarmaraForum
             var accent = B.Lit(new Color(0.95f, 0.55f, 0.2f), 0.4f);
             for (float x = 46f; x < 102f; x += 4f)
                 for (float z = 88f; z < 99f; z += 4f)
-                    if (Mathf.Abs(x - 88f) > 4f) CafeTable(W(x, y, z), accent);
+                    if (Mathf.Abs(x - 88f) > 4f && !InVoid(lv, x, z)) CafeTable(W(x, y, z), accent);
             for (float x = 42f; x < 106f; x += 10f)
-                B.Box(stat, W(x, y + FH - 0.55f, 92f), new Vector3(6f, 0.03f, 1f), mLightPanel, false, null, "CourtLight", false);
+                if (!InVoid(lv + 1, x, 92f))
+                    B.Box(stat, W(x, y + FH - 0.55f, 92f), new Vector3(6f, 0.03f, 1f), mLightPanel, false, null, "CourtLight", false);
             PLight(W(60f, y + 4.5f, 92f), 22f, 5f); PLight(W(85f, y + 4.5f, 92f), 22f, 5f);
         }
 
@@ -796,11 +834,13 @@ namespace MarmaraForum
                 for (float s = 3f; s < len - 2f; s += 6f)
                 {
                     float x = alongX ? c.x + s : c.x + c.width / 2, z = alongX ? c.y + c.height / 2 : c.y + s;
+                    if (InVoid(lv + 1, x, z)) continue;
                     B.Box(stat, W(x, ceil, z), alongX ? new Vector3(3f, 0.03f, 0.6f) : new Vector3(0.6f, 0.03f, 3f), mLightPanel, false, null, "CeilingLight", false);
                 }
                 for (float s = 9f; s < len - 4f; s += 18f)
                 {
                     float x = alongX ? c.x + s : c.x + c.width / 2, z = alongX ? c.y + c.height / 2 : c.y + s;
+                    if (InVoid(lv + 1, x, z)) continue;
                     PLight(W(x, ceil - 0.6f, z), 16f, 6f);
                 }
             }
@@ -876,7 +916,7 @@ namespace MarmaraForum
                 (WRect(8f, 67.6f, 150f, 68.8f), 0.02f, 8), (WRect(78f, 73.6f, 150f, 76.5f), 0.02f, 6), (WRect(90f, 84f, 99f, 100f), 0.02f, 5),
                 (WRect(27f, 74.2f, 156f, 75.6f), FH, 8), (WRect(56f, 33f, 150f, 34.3f), FH, 6),
                 (WRect(27f, 74.2f, 156f, 75.6f), 2 * FH, 8), (WRect(48f, 33.2f, 150f, 35.4f), 2 * FH, 6), (WRect(150.5f, 34f, 157.5f, 66f), 2 * FH, 3),
-                (WRect(42f, 74.2f, 118f, 76f), 3 * FH, 6), (WRect(46f, 86f, 104f, 99f), 3 * FH, 8),
+                (WRect(42f, 74.2f, 118f, 76f), 3 * FH, 6), (WRect(46f, 86f, 78f, 99f), 3 * FH, 8),
             };
             foreach (var a in areas)
                 for (int i = 0; i < a.n; i++) Person(a.r, a.y);
