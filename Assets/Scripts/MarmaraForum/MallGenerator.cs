@@ -1214,8 +1214,10 @@ namespace MarmaraForum
             B.Prism(stat, "Refuge", B.Rect(JCX - 2.5f, AV1, JCX + 2.5f, AV2), -0.3f, 0.15f, mPaving, kerb);
             B.Cyl(stat, new Vector3(JCX + 2.5f, 0.075f, zm), (AV2 - AV1) / 2, 0.15f, mPaving, true, null, "RefugeNose");
             B.Cyl(stat, new Vector3(JX1, 0.16f, zm), (AV2 - AV1) / 2, 0.32f, grassTop, true, null, "MedianNose");
-            // Fikret Yuzatli agzinda refuj kesintisiz: sokaktan cikan yalniz saga doner, karsida duz giden yol yok (kullanici istegi)
-            Chunked("Median", JX1, 400f, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
+            // Fikret Yuzatli agzinda duz karsiya giden aciklik yok; refujun icinden kivrilarak sokaga giren sola donus yolu var (kullanicinin cizimi)
+            Chunked("Median", JX1, TurnX0, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
+            Chunked("Median", TurnX1, 400f, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
+            BuildFikretTurn(grassTop, kerb);
             B.Prism(stat, "Median", RR(EX + sg * hw, AV1, XB + sg * hw, zm - hp), -0.3f, 0.32f, grassTop, kerb, 0.2f);
             B.Prism(stat, "Median", RR(EX - sg * hw, zm + hp, XB - sg * hw, AV2), -0.3f, 0.32f, grassTop, kerb, 0.2f);
             B.Prism(stat, "Refuge", RR(EX - hw, AV1, EX + hw, zm - hp), -0.3f, 0.15f, mPaving, kerb);
@@ -1235,6 +1237,8 @@ namespace MarmaraForum
                     if (z > AV2 + 1f && x + 50f > MX0 && x < XC1 + CE) continue;   // park tarafi: katilma yolu ve ara sokak agzi (asagida)
                     // yan yolun agzinda cizgi yok
                     float ma = z < AV0 + 1f ? SideX(OffUp0, 36f) : 1000f, mb = z < AV0 + 1f ? DnCX : 1000f;
+                    if (Mathf.Abs(z - AV1 + 0.35f) < 0.1f) { ma = TurnX0; mb = TurnXc; }               // donus seridine giris: kesik cizgi (BuildFikretTurn)
+                    if (Mathf.Abs(z - AV2 - 0.35f) < 0.1f) { ma = TurnXc + 18f; mb = TurnX1; }         // donus yolu karsi seridi keser
                     foreach (var sg2 in new[] { new Vector2(x, Mathf.Min(x + 49.9f, ma)), new Vector2(Mathf.Max(x, mb), x + 49.9f) })
                         if (sg2.y - sg2.x > 0.2f)
                             B.Box(stat, new Vector3((sg2.x + sg2.y) / 2, 0.05f, z), new Vector3(sg2.y - sg2.x, 0.01f, 0.15f), mLine, false, null, "EdgeLine", false);
@@ -2964,7 +2968,7 @@ namespace MarmaraForum
         void Tree(Vector3 p, float size)
         {
             float tint = Rnd();   // rastgele sira degismesin diye her durumda cekilir
-            p = OffColak(p);
+            p = OffFikretTurn(OffColak(p));
             if (InAnnexClear(p)) return;   // ek bina / kopru merdiveni alani
             // parktaki cesmenin (havuz + kumlu meydan) icine agac dikilmesin (rastgele agaclar burayi bilmiyordu)
             if (new Vector2(p.x - (SX1 + SX2) / 2, p.z - (AV3 + 62f)).magnitude < 17f) return;
