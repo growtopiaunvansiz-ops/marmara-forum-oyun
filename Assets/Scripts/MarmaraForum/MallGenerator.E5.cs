@@ -53,6 +53,7 @@ namespace MarmaraForum
             BuildParkingDeck(FrontDeckX0, FrontDeckX1, FrontDeckZ0, FrontDeckZ1, openZ0: true);
             BuildParkingDeck(LotX0, LotX1, LotZ0, LotZ1, openZ1: true);   // guney uzantisi: katlar aradaki duvar olmadan birlesir
             DeckToDrum();
+            DrumToAnnex();
             BuildWestEnd(r);
             DeckRoofDress(r);
             BuildEastWing();
@@ -134,6 +135,34 @@ namespace MarmaraForum
             for (float x = wx0; x <= wx1 + 0.01f; x += 1.5f)
                 B.Box(stat, new Vector3(x, 1.9f, wz + 0.07f), new Vector3(0.08f, 1.8f, 0.06f), white, false, null, "DeckOfficeMullion", false);
             B.Box(stat, new Vector3((wx0 + wx1) / 2, 2.85f, wz + 0.07f), new Vector3(wx1 - wx0, 0.1f, 0.08f), white, false, null, "DeckOfficeHead", false);
+        }
+
+        /// <summary>Yuvarlak bina ile arkasindaki ek bina / otopark arasindaki cimenli bosluk: otopark yuksekliginde kapali blok,
+        /// ustunde cam kulenin yuvarlak binaya kadar devami ve kirmizi cepheye baglanan bolum (tek bina gibi).</summary>
+        void DrumToAnnex()
+        {
+            var wall = B.Lit(Color.white, 0.2f, 0.05f, Tex.Noise("bluegrey", new Color(0.36f, 0.39f, 0.48f), 0.05f, 64, 17));
+            var brick = B.Lit(Color.white, 0.25f, 0.05f, Tex.Noise("wingred", new Color(0.62f, 0.27f, 0.18f), 0.08f, 64, 41));
+            var darkGlass = B.Lit(new Color(0.16f, 0.2f, 0.25f), 0.85f, 0.4f);
+            var roof = B.Lit(new Color(0.55f, 0.56f, 0.57f), 0.1f);
+            const float top = PkLv * 3f + 1.1f, zIn = -R + 0.3f;       // zIn: AVM duvarinin biraz icine kadar
+            float zA = AnnexPos.z + PkX1, xA = AnnexPos.x - PkZ0;      // ek binanin kuzey ve dogu kenari
+            void Fill(float x0, float x1, float z0, float z1, float y0, float y1, Material m, string n) =>
+                B.Box(stat, new Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new Vector3(x1 - x0, y1 - y0, z1 - z0), m, true, null, n);
+            Fill(FrontDeckX1, LotX1, LotZ1, -31.9f, 0, top, wall, "DrumFill");            // guney otoparki ile mavi blok arasi
+            Fill(LotX1, -71f, zA, -31.9f, 0, top, wall, "DrumFill");
+            Fill(-71f, EWX0, zA, zIn, 0, top, wall, "DrumFill");
+            Fill(xA, EWX0, EWZ0, zA, 0, top, wall, "DrumFill");                            // ek bina ile kirmizi cephe arasi
+            // ust kisim: cam kulenin (x -71..-59) devami ve arkasinda kirmizi blok
+            const float gx0 = -71f, gx1 = -59f, gTop = 25f, bTop = H + 2f;
+            float gz0 = zA - 1.1f;
+            Fill(gx0, gx1, gz0, zIn, top, gTop, darkGlass, "DrumLinkGlass");
+            Fill(gx1, EWX0, zA, zIn, top, bTop, brick, "DrumLinkRed");
+            B.Box(stat, new Vector3((gx1 + EWX0) / 2, bTop + 0.3f, (zA + zIn) / 2), new Vector3(EWX0 - gx1 - 0.4f, 0.6f, zIn - zA - 0.4f), roof, false, null, "DrumLinkRoof", false);
+            for (float z = gz0 + 1.5f; z < zIn; z += 1.5f)
+                B.Box(stat, new Vector3(gx0 - 0.04f, (top + gTop) / 2, z), new Vector3(0.08f, gTop - top, 0.08f), mDark, false, null, "DrumLinkMullion", false);
+            for (float y = PkLv * 3f + 3f; y < gTop; y += 3.2f)
+                B.Box(stat, new Vector3(gx0 - 0.04f, y, (gz0 + zIn) / 2), new Vector3(0.08f, 0.1f, zIn - gz0), mDark, false, null, "DrumLinkTransom", false);
         }
 
         /// <summary>
