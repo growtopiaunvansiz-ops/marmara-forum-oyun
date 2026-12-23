@@ -5,7 +5,7 @@ namespace MarmaraForum
 {
     /// <summary>
     /// Volvo FH12 tir ("VOLVO-FH12- Intercooler" by Alien1974555, Sketchfab, CC BY 4.0; Resources/Trucks/truck.glb,
-    /// iki detay seviyeli). Bir cizgi (BusLine) boyunca ikiserli konvoy halinde gider; cizginin sonuna varinca basina doner
+    /// iki detay seviyeli). Bir cizgi (BusLine) boyunca tek tek gider; cizginin sonuna varinca basina doner
     /// (surekli yeni tir geliyormus gibi). 93T otobusleri gibi ORTAK AG SAATINE gore BusFleet icinde sabit adimla surulur:
     /// her bilgisayarda ayni yerde gorunur, aga veri gitmez. Onunde ayni cizgideki tir / otobus varsa mesafe birakir,
     /// caddede kirmizi isikta durur. Modelin onu +z.

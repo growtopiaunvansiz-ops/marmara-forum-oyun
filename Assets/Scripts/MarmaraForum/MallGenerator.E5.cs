@@ -28,7 +28,7 @@ namespace MarmaraForum
         const float EWX0 = -44f, EWX1 = 93f, EWZ0 = -74f, EWZ1 = -34f;   // kisa kirmizi cephe
         const float DrvZ = -8f;                 // otopark giris yolunun kaldirimi gectigi yer (yan yol)
         // otopark rampasi: kaldirimin icinde, kirmizi cepheye paralel (x RmpX0..RmpX1); RmpZ0'dan RmpZ1'e iner, sonra yer altina girer
-        const float RmpX0 = 97f, RmpX1 = 103f, RmpZ0 = -28f, RmpZ1 = -58f, RmpY = 4.6f;
+        const float RmpX0 = 95f, RmpX1 = 101f, RmpZ0 = -28f, RmpZ1 = -58f, RmpY = 5.2f;
         static bool InGarageRamp(float x, float z) => x > RmpX0 && x < RmpX1 && z > RmpZ1 && z < RmpZ0;
 
         // katli otoparkin guneye (bina arkasina) dogru buyutulmus kismi: ayni katlar, on otoparkla birlesik (gri cizim + uydu)
@@ -386,7 +386,7 @@ namespace MarmaraForum
             for (float x = x0 + 12f; x < x1 - 10f; x += 22f)
                 B.Box(stat, new Vector3(x, top + 2f, (z0 + z1) / 2), new Vector3(5f, 1.6f, 3f), B.Lit(new Color(0.75f, 0.76f, 0.77f), 0.3f, 0.3f), false, null, "RoofHVAC");
             for (float z = z1 - 4f; z > z0 + 2f; z -= 3.2f)
-                B.Sphere(stat, new Vector3(x1 + 1.6f, Hill(L, z) + 0.75f, z), new Vector3(2.6f, 1.5f, 3.4f), mHedge, false, "WingHedge");
+                B.Sphere(stat, new Vector3(x1 + 0.75f, Hill(L, z) + 0.75f, z), new Vector3(1.8f, 1.5f, 3.4f), mHedge, false, "WingHedge");
             for (float z = z1 - 2f; z > z0 + 1f; z -= 2.6f)
                 B.Sphere(stat, new Vector3(x1 - 1.8f, top + 1.6f + Hash2(z, 5f) * 0.8f, z), new Vector3(3f, 3.2f + Hash2(z, 9f) * 1.5f, 3f), mHedge, false, "RoofGreen");
 
@@ -400,7 +400,8 @@ namespace MarmaraForum
             const float edge = SX1 + 0.3f, off = 0.18f, zEnd = RmpZ1 - 14f;
             // kaldirimdaki bolum: agiz yol kenarinda genis acilir, saga capraz daralip rampaya duzelir
             float XL(float z) => Mathf.SmoothStep(edge, RmpX0, Mathf.InverseLerp(DrvZ + 3f, DrvZ - 13f, z));
-            float XR(float z) => Mathf.SmoothStep(edge, RmpX1, Mathf.InverseLerp(DrvZ - 5f, DrvZ - 13f, z));
+            // ada ucu yuvarlak (ceyrek elips)
+            float XR(float z) { float u = 1f - Mathf.InverseLerp(DrvZ - 6f, DrvZ - 12f, z); return edge - (edge - RmpX1) * Mathf.Sqrt(1f - u * u); }
             RoadMesh("GarageDrive", XL, XR, RmpZ0, DrvZ + 3f, off, mAsphalt, 0.1f);
             // yol ile kaldirim arasindaki 13 cm'lik basamak yerine egimli pah (arabalar takilmasin)
             {

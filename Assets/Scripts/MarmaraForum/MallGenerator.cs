@@ -1196,7 +1196,7 @@ namespace MarmaraForum
             var kerb = B.Lit(new Color(0.72f, 0.72f, 0.70f), 0.2f);
             var grassTop = B.Lit(Color.white, 0.05f, 0, Tex.Noise("grass", new Color(0.32f, 0.50f, 0.20f), 0.2f, 128, 5));
             Chunked("Sidewalk", -400f, L + Mathf.Sqrt((SX1 - L) * (SX1 - L) - SW0 * SW0) + 0.5f, SW0, AV0, 0.15f, mPaving, kerb, 0.25f);
-            Chunked("Sidewalk", L + Mathf.Sqrt((SX2 - L + 4f) * (SX2 - L + 4f) - 38f * 38f), 400f, SW0, AV0, 0.15f, mPaving, kerb, 0.25f);
+            Chunked("Sidewalk", DnCX, 400f, SW0, AV0, 0.15f, mPaving, kerb, 0.25f);
             // (park tarafi kaldirim BuildParkAcross'ta parkin kenar cizgisi boyunca kuruluyor: katilma yolu ve kosede kivrilir)
             Chunked("Avenue", -400f, 400f, AV0, AV3, 0.04f, mAsphalt, mAsphalt, 0.1f);
             // staggered (S-shaped) crossing: near half at EX, far half at XB; a railed path zig-zags through the median
@@ -1206,7 +1206,7 @@ namespace MarmaraForum
             Chunked("Median", -400f, XL - hw, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
             // junction with İsmail Erez Blv.: the median opens for turning traffic, then a crossing refuge
             // crossing lines up with the "S A" letters on the curve, the median opening is at the side road's mouth
-            float JCX = JunctionX, JX1 = SX2 + 2f;
+            float JCX = JunctionX, JX1 = 136f;
             Chunked("Median", XR + hw, JCX - 2.5f, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
             B.Prism(stat, "Refuge", B.Rect(JCX - 2.5f, AV1, JCX + 2.5f, AV2), -0.3f, 0.15f, mPaving, kerb);
             B.Cyl(stat, new Vector3(JCX + 2.5f, 0.075f, zm), (AV2 - AV1) / 2, 0.15f, mPaving, true, null, "RefugeNose");
@@ -1234,7 +1234,11 @@ namespace MarmaraForum
                 for (float x = -395f; x < 395f; x += 50f)
                 {
                     if (z > AV2 + 1f && x + 50f > MX0 && x < XC1 + CE) continue;   // park tarafi: katilma yolu ve ara sokak agzi (asagida)
-                    B.Box(stat, new Vector3(x + 25f, 0.05f, z), new Vector3(49.9f, 0.01f, 0.15f), mLine, false, null, "EdgeLine", false);
+                    // yan yolun agzinda cizgi yok
+                    float ma = z < AV0 + 1f ? SideX(OffUp0, 36f) : 1000f, mb = z < AV0 + 1f ? DnCX : 1000f;
+                    foreach (var sg2 in new[] { new Vector2(x, Mathf.Min(x + 49.9f, ma)), new Vector2(Mathf.Max(x, mb), x + 49.9f) })
+                        if (sg2.y - sg2.x > 0.2f)
+                            B.Box(stat, new Vector3((sg2.x + sg2.y) / 2, 0.05f, z), new Vector3(sg2.y - sg2.x, 0.01f, 0.15f), mLine, false, null, "EdgeLine", false);
                 }
             // park tarafi kenar cizgisi: katilma yoluna kadar duz, katilma yolu boyunca kesik (araclar karisir), sonra yine duz
             foreach (var seg in new[] { new Vector2(105f, MX0), new Vector2(209f, XC0), new Vector2(XC1, 255f) })
@@ -1312,7 +1316,7 @@ namespace MarmaraForum
             B.Cyl(stat, nt + new Vector3(0, 2.7f, -0.05f), 0.35f, 0.04f, B.Lit(new Color(0.85f, 0.1f, 0.1f), 0.4f), false, Quaternion.Euler(90, 0, 0), "NoTurnSign");
             B.Cyl(stat, nt + new Vector3(0, 2.7f, -0.08f), 0.28f, 0.04f, mWhite, false, Quaternion.Euler(90, 0, 0), "NoTurnSign");
             // street name sign at the corner
-            var sn = new Vector3(SX2 + 0.7f, 0.15f, SW0 + 0.7f);
+            var sn = new Vector3(DnCX - 11.6f, 0.35f, DnCZ + 11.6f);
             B.Cyl(stat, sn + Vector3.up * 1.5f, 0.05f, 3f, mMetal, true, null, "StreetSignPole");
             B.Sign(stat, "İSMAİL EREZ BLV.", sn + new Vector3(0.04f, 2.9f, 0), Vector3.right, 1.8f, 0.35f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 30);
             B.Sign(stat, "İSMAİL EREZ BLV.", sn + new Vector3(-0.04f, 2.9f, 0), Vector3.left, 1.8f, 0.35f, new Color(0.1f, 0.3f, 0.75f), Color.white, true, 30);
@@ -1341,7 +1345,7 @@ namespace MarmaraForum
             for (float x = -160f; x <= 160f; x += 26f)
             {
                 if (Mathf.Abs(x - EX) < 9f) continue;
-                if (x < JunctionX - 6f || x > SX2 + 4f) StreetLamp(new Vector3(x, 0.15f, AV0 - 0.7f), 1f, lampHead);   // none in the side-road mouth
+                if (x < JunctionX - 6f || x > DnCX) StreetLamp(new Vector3(x, 0.15f, AV0 - 0.7f), 1f, lampHead);   // none in the side-road mouth
                 StreetLamp(new Vector3(x + 13f, 0.15f, ParkEdgeZ(x + 13f) + 0.9f), -1f, lampHead);
             }
 
@@ -1652,16 +1656,26 @@ namespace MarmaraForum
             }
             // sloped paving around the curve + along the side road, sloped asphalt, sidewalk and grass beyond
             HillGrid("EastSidewalk", L, SX1, -150f, SW0, 0.15f, mPaving, 0.25f,
-                (x, z) => InGarageRamp(x, z) || new Vector2(x - L, z).magnitude < swR0 - 1.2f || (z > -2f && new Vector2(x - L, z).magnitude > SX1 - L - 0.3f));
+                (x, z) => InGarageRamp(x, z) || new Vector2(x - L, z).magnitude < swR0 - 1.2f || (z > -2f && new Vector2(x - L, z).magnitude > SX1 - L - 1.6f));
             // the side road leaves the avenue in a wide sweep concentric with the mall's round end, then climbs (street view)
-            PathMesh("SideRoad", -7f, 7f, AV0, 0.04f, mAsphalt, 0.1f);
-            PathMesh("SideRoadWalk", 7f, 11f, SW0, 0.15f, mPaving, 0.25f);
-            PathMesh("HillGrass", 11f, 80f, SW0, 0.02f, grass, 0.1f);
+            // AVM tarafindaki kol yuvarlak binanin etrafinda sola kivrilir. Yayda yukseklik enine de degisir: dar seritler halinde
+            var strips = new[] { OffUp0, -3.3f, 0.4f, OffUp1 };
+            for (int i = 0; i < strips.Length - 1; i++) PathMesh("SideRoad", strips[i], strips[i + 1], AV0, 0.04f, mAsphalt, 0.1f);
+            // caddeye inen kol: duz iner, agizda saga genis yayla acilir (kullanicinin cizimi); aradaki ucgen ada refuj
+            foreach (var (z0, z1, st) in new[] { (-150f, 20f, 1.5f), (20f, AV0, 0.4f) })
+            {
+                RoadMesh("SideRoadGap", z => SideX(OffUp1, z), DnL, z0, z1, 0.035f, mAsphalt, 0.1f, null, st);
+                RoadMesh("SideRoadDown", DnL, DnR, z0, z1, 0.04f, mAsphalt, 0.1f, null, st);
+                RoadMesh("SideRoadWalk", DnR, WalkR, z0, z1, 0.152f, mPaving, 0.25f, null, st);
+                RoadMesh("HillGrass", WalkR, z => HillX1, z0, Mathf.Min(z1, SW0), 0.02f, grass, 0.1f, null, st);
+            }
+            PathMesh("CurveWalk", OffUp0 - 4.2f, OffUp0, SW0, 0.16f, mPaving, 0.25f, -2.1f);   // yay boyunca kaldirimin duzgun kenari
+            BuildSideRoadDetails(grass, stone);
             // as the road bends away, a sidewalk keeps following its left kerb, with a grass verge behind it
             // (kenar = asfaltin gercek AVM tarafi kenari: yol kivrilinca kenar, orta cizgiden 7 m'nin capraz izdusumune kayar;
             //  eskiden sabit SX1+Bend kullaniliyordu ve kivrimda kaldirimla asfalt arasinda bosluk aciliyordu)
-            RoadMesh("BendWalk", z => Mathf.Max(SX1, SideRoadEdgeX(z) - 3.5f), z => SideRoadEdgeX(z) + 0.25f, -150f, 12f, 0.15f, mPaving, 0.25f);
-            RoadMesh("BendVerge", z => SX1, z => Mathf.Max(SX1 + 0.001f, SideRoadEdgeX(z) - 3.5f), -150f, 12f, 0.1f, grass, 0.1f);
+            RoadMesh("BendWalk", z => Mathf.Max(SX1, SideRoadEdgeX(z) - 3.5f), z => SideRoadEdgeX(z) + 0.25f, -150f, 0f, 0.15f, mPaving, 0.25f);
+            RoadMesh("BendVerge", z => SX1, z => Mathf.Max(SX1 + 0.001f, SideRoadEdgeX(z) - 3.5f), -150f, 0f, 0.1f, grass, 0.1f);
             // retaining wall behind the mall where the raised ground meets the flat lot
             for (float z = -150f; z < -R; z += 6f)
             {
@@ -1670,9 +1684,9 @@ namespace MarmaraForum
             }
             // yokusun arka ucu: yukseltilmis zemin z=-150'de bosluga acilmasin; yol ve kaldirimda 1 m'lik korkuluk payi
             {
-                float he = Hill(L, -150f), xr = SX2 + 73f;
+                float he = Hill(L, -150f), xr = HillX1;
                 B.Box(stat, new Vector3((L - 0.5f + xr) / 2, he / 2, -150.25f), new Vector3(xr - L + 0.5f, he, 0.5f), stone, true, null, "HillEndWall");
-                B.Box(stat, new Vector3((L - 0.5f + SX2 + 4f) / 2, he + 0.5f, -150.25f), new Vector3(SX2 + 4.5f - L, 1.1f, 0.5f), stone, true, null, "HillEndParapet");
+                B.Box(stat, new Vector3((L - 0.5f + SideX(OffWalk, -150f)) / 2, he + 0.5f, -150.25f), new Vector3(SideX(OffWalk, -150f) + 0.5f - L, 1.1f, 0.5f), stone, true, null, "HillEndParapet");
             }
             {
                 var path = SidePath();
@@ -1682,11 +1696,13 @@ namespace MarmaraForum
                     var t = c1 - c0; float len = t.magnitude; if (len < 0.01f) continue;
                     var mid = (c0 + c1) / 2; float dy = Hill(L, c1.y) - Hill(L, c0.y);
                     var rot = Quaternion.LookRotation(new Vector3(t.x, dy, t.y));
-                    foreach (float off in new[] { 0f, -3.5f, 3.5f })
+                    foreach (var (off, solid, zTop) in new[] { (OffUp0 + 0.65f, true, 32f), (OffUp1 - 0.4f, true, 32f), (-3.2f, false, 34f), (0.5f, false, 34f) })
                     {
-                        var q = mid + n0 * off; if (q.y > AV0 - 1.5f) continue;
-                        if (off != 0f && i % 3 != 0) continue;
-                        B.Box(stat, new Vector3(q.x, Hill(L, q.y) + 0.05f, q.y), new Vector3(0.15f, 0.01f, off == 0f ? len + 0.05f : len * 0.9f), mLine, false, rot, off == 0f ? "CentreLine" : "LaneDash", false);
+                        var q = mid + n0 * off; if (q.y > zTop) continue;
+                        if (off < OffUp0 + 1f && q.y < DrvZ + 3f && q.y > DrvZ - 12f) continue;   // otopark girisinin agzi
+                        float len2 = len * (mid.y > 0f ? (off + RoadRC) / RoadRC : 1f);   // yayda dis cizgiler daha uzun
+                        if (!solid && i % 3 != 0) continue;
+                        B.Box(stat, new Vector3(q.x, Hill(L, q.y) + 0.05f, q.y), new Vector3(0.15f, 0.01f, solid ? len2 + 0.05f : len2 * 0.9f), mLine, false, rot, solid ? "EdgeLine" : "LaneDash", false);
                     }
                 }
             }
@@ -1695,12 +1711,12 @@ namespace MarmaraForum
             for (int i = 0; i < 4; i++)
             {
                 float bz = SW0 - 6f - i * 4.2f, by = Hill(SX2, bz) + 0.15f;
-                var bp = new Vector3(SX2 + 5.5f, by, bz);
+                var bp = new Vector3(SX2 + 25f, by, bz);
                 B.Box(stat, bp + Vector3.up * 0.6f, new Vector3(0.12f, 1.2f, 0.12f), mMetal, false, null, "BillboardLeg");
                 B.Box(stat, bp + Vector3.up * 2.1f, new Vector3(0.2f, 2.0f, 3.8f), adRed, true, null, "Billboard");
                 B.Box(stat, bp + new Vector3(-0.11f, 2.1f, 0), new Vector3(0.02f, 1.7f, 3.4f), B.Lit(Color.white, 0.3f, 0, Tex.Screen(80 + i)), false, null, "BillboardPoster", false);
             }
-            var dsp = new Vector3(SX2 + 2.2f, 0.15f, SW0 - 1.5f);
+            var dsp = new Vector3(DnR(18f) + 2.6f, Hill(L, 18f) + 0.15f, 18f);
             B.Cyl(stat, dsp + Vector3.up * 2.2f, 0.07f, 4.4f, mMetal, true, null, "DirSignPole");
             string[] dirs = { "↑ Bağlar Yolu", "→ Merter", "→ Bakırköy", "← Zeytinburnu" };
             for (int i = 0; i < dirs.Length; i++)
@@ -1709,18 +1725,19 @@ namespace MarmaraForum
                 B.Box(stat, sp2, new Vector3(0.05f, 0.42f, 1.9f), B.Lit(new Color(0.1f, 0.3f, 0.75f), 0.4f), false, null, "DirSign", false);
                 B.Sign(stat, dirs[i], sp2 + new Vector3(-0.04f, 0, 0), Vector3.left, 1.8f, 0.36f, new Color(0, 0, 0, 0), Color.white, true, 26);
             }
-            var chev = new Vector3(SX2 + 1.2f, Hill(SX2, SW0 - 4f) + 0.15f, SW0 - 4f);
+            var chev = new Vector3(DnR(8f) + 0.8f, Hill(SX2, 8f) + 0.15f, 8f);
             B.Cyl(stat, chev + Vector3.up * 0.7f, 0.04f, 1.4f, mMetal, false, null, "ChevronPole");
             B.Box(stat, chev + new Vector3(-0.05f, 1.6f, 0), new Vector3(0.04f, 0.6f, 0.8f), B.Lit(new Color(0.95f, 0.85f, 0.1f), 0.4f), false, null, "Chevron");
             B.Sign(stat, "≫", chev + new Vector3(-0.08f, 1.6f, 0), Vector3.left, 0.7f, 0.55f, new Color(0, 0, 0, 0), Color.black, true, 40);
             for (int i = 0; i < 5; i++)
-                B.Cyl(stat, new Vector3(SX2 + 0.5f, 0.6f, SW0 - 7f - i * 1.2f), 0.06f, 0.9f, B.Lit(new Color(0.85f, 0.15f, 0.1f), 0.4f), false, null, "Delineator");
+                B.Cyl(stat, new Vector3(DnR(SW0 - 11f - i * 1.2f) + 0.6f, Hill(L, SW0 - 11f - i * 1.2f) + 0.6f, SW0 - 11f - i * 1.2f), 0.06f, 0.9f, B.Lit(new Color(0.85f, 0.15f, 0.1f), 0.4f), false, null, "Delineator");
             // bollards along the kerb (round corner, then straight up the hill)
             for (float a = 88f; a > 0f; a -= 4.2f)
             {
                 var d = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), 0, Mathf.Sin(a * Mathf.Deg2Rad));
                 var bp = new Vector3(L, 0.32f, 0) + d * (SX1 - L - 0.45f);
                 if (bp.z > SW0 - 0.4f) continue;
+                bp.y += Hill(L, bp.z);
                 B.Sphere(stat, bp, new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
             }
             for (float z = -2f; z > -150f; z -= 3f)
@@ -1730,14 +1747,14 @@ namespace MarmaraForum
             for (float z = 20f; z > -140f; z -= 24f)
             {
                 float y = Hill(SX2, z) + 0.15f;
-                StreetLamp(new Vector3(SX2 + 0.8f + Bend(z), y, z), -1f, B.Unlit(new Color(1f, 0.96f, 0.85f)));
+                StreetLamp(new Vector3(DnR(z) + 0.8f, y, z), -1f, B.Unlit(new Color(1f, 0.96f, 0.85f)));
             }
             // corner traffic light where the side road meets the avenue
-            TrafficLight(new Vector3(SX2 + 1f, 0.15f, SW0 + 1.5f), 1f);
+            TrafficLight(new Vector3(DnCX - 5f, 0.15f, SW0 + 1.8f), 1f);
 
             // 5-6 storey apartment blocks across the side road and across the avenue (like the street view)
             for (float z = -130f; z < 20f; z += 30f)
-                Apartment(new Vector3(SX2 + 16f + Bend(z) + Rnd(-2f, 3f), Hill(SX2, z), z + Rnd(-3f, 3f)), Rnd(20f, 26f), Rnd(14f, 18f), 5 + rng.Next(2));
+                Apartment(new Vector3(SX2 + 36f + Bend(z) + Rnd(-2f, 3f), Hill(SX2, z), z + Rnd(-3f, 3f)), Rnd(20f, 26f), Rnd(14f, 18f), 5 + rng.Next(2));
             BuildParkAcross();
         }
 
@@ -1839,8 +1856,15 @@ namespace MarmaraForum
         }
 
         // height of the hill east of the mall: flat by the avenue, climbing ~9% towards the back
-        const float HZ0 = 30f, HLEN = 100f, HTOP = 12f;   // climb starts just behind the junction: 12 m over 100 m (~12%)
-        static float Hill(float x, float z) => x < L - 0.01f ? 0f : Mathf.SmoothStep(0f, HTOP, Mathf.Clamp01((HZ0 - z) / HLEN));
+        const float HZ0 = 36f, HLEN = 112f, HTOP = 14f, HEASE = 14f;   // yokus caddenin dibinden baslar: 112 m'de 14 m, neredeyse sabit ~%14 egim
+        static float Hill(float x, float z)
+        {
+            if (x < L - 0.01f) return 0f;
+            float s = Mathf.Clamp(HZ0 - z, 0f, HLEN), g = HTOP / (HLEN - HEASE);   // iki ucta HEASE boyunca yumusak gecis
+            if (s < HEASE) return g * s * s / (2f * HEASE);
+            if (s > HLEN - HEASE) return HTOP - g * (HLEN - s) * (HLEN - s) / (2f * HEASE);
+            return g * (s - HEASE / 2f);
+        }
         static float HillSlope(float z) => (Hill(L, z - 0.5f) - Hill(L, z + 0.5f));
         /// <summary>The side road bends to the left (+x) as it climbs (street view: Bağlar Yolu).</summary>
         // yan yol yokusu kivrilmadan dumduz gider (eskiden z < -10 icin min(45, 0.011*(-10-z)^2) kadar +x yonune kivriliyordu)
@@ -2251,7 +2275,7 @@ namespace MarmaraForum
         }
 
         /// <summary>
-        /// Volvo tirlar (RouteTruck.cs), ikiserli konvoy:
+        /// Volvo tirlar (RouteTruck.cs), tek tek:
         /// 1) Gunes Cd.'nin dogu ucundan cikip 93T'nin yolunu izler (Fikret Yuzatli'dan asagi, caddeden batiya, ayni sona).
         /// 2) Caddenin dogu ucundan (hipodrom yani) batiya gelir, sagdaki donus yolundan Fikret Yuzatli'ya girer, yukari cikar,
         ///    Gunes Cd.'ye saga donup birinci hattin baslangicina kadar gider.
@@ -2260,7 +2284,6 @@ namespace MarmaraForum
         void BuildTrucks(BusFleet fleet, BusLine line1, float cx)
         {
             if (!Resources.Load<GameObject>("Trucks/truck")) return;
-            const float Pair = RouteTruck.Len + 6.5f;   // konvoydaki iki tirin arasi (merkezden merkeze)
             // Cirpici Kosuyolu Sk. (Fikret Yuzatli'nin batisinda, x boyunca): bati ucu iki hattin da baslangic/bitis yeri
             float ex = CrossPt(ZCirpici, 7f).x + 0.5f, xw = ex - 248f;
             // 1) bati uctan doguya (sag serit), Fikret Yuzatli'ya saga donup 93T'nin yoluna katilir
@@ -2282,11 +2305,8 @@ namespace MarmaraForum
             for (int k = 0; k < 4; k++)
             {
                 float s = lineA.Length * (k + 0.3f) / 4f;
-                foreach (float o in new[] { 0f, -Pair })
-                {
-                    var t = RouteTruck.Spawn(dyn, lineA, Mathf.Repeat(s + o, lineA.Length), AV3 + 2.5f);
-                    if (t) { t.shared = line1; t.sharedFrom = sFrom; t.sharedBusS = sJoin; fleet.trucks.Add(t); }
-                }
+                var t = RouteTruck.Spawn(dyn, lineA, s, AV3 + 2.5f);   // tirlar tek tek gelir (konvoy yok)
+                if (t) { t.shared = line1; t.sharedFrom = sFrom; t.sharedBusS = sJoin; fleet.trucks.Add(t); }
             }
 
             var pts = new List<Vector2>();
@@ -2311,11 +2331,8 @@ namespace MarmaraForum
             for (int k = 0; k < 3; k++)
             {
                 float s = line2.Length * (k + 0.5f) / 3f;
-                foreach (float o in new[] { 0f, -Pair })
-                {
-                    var t = RouteTruck.Spawn(dyn, line2, Mathf.Repeat(s + o, line2.Length), AV3 + 2.5f);
-                    if (t) fleet.trucks.Add(t);
-                }
+                var t = RouteTruck.Spawn(dyn, line2, s, AV3 + 2.5f);
+                if (t) fleet.trucks.Add(t);
             }
         }
 
@@ -2385,9 +2402,10 @@ namespace MarmaraForum
         }
 
         /// <summary>Sloped strip between two lateral offsets of the side-road path (vertices clipped to z &lt;= zMax).</summary>
-        void PathMesh(string name, float offA, float offB, float zMax, float yOff, Material m, float uv)
+        void PathMesh(string name, float offA, float offB, float zMax, float yOff, Material m, float uv, float zMin = -1000f)
         {
             var path = SidePath();
+            path.RemoveAll(q => q.c.y < zMin);
             var v = new List<Vector3>(); var uvs = new List<Vector2>(); var tri = new List<int>();
             for (int j = 0; j < path.Count; j++)
             {
@@ -2413,10 +2431,10 @@ namespace MarmaraForum
         }
 
         /// <summary>Sloped strip between two z-dependent x edges (for the bending, climbing side road).</summary>
-        void RoadMesh(string name, System.Func<float, float> xl, System.Func<float, float> xr, float z0, float z1, float yOff, Material m, float uv, System.Func<float, float> height = null)
+        void RoadMesh(string name, System.Func<float, float> xl, System.Func<float, float> xr, float z0, float z1, float yOff, Material m, float uv, System.Func<float, float> height = null, float step = 1.5f)
         {
             var v = new List<Vector3>(); var uvs = new List<Vector2>(); var tri = new List<int>();
-            int n = Mathf.CeilToInt((z1 - z0) / 1.5f);
+            int n = Mathf.CeilToInt((z1 - z0) / step);
             for (int j = 0; j <= n; j++)
             {
                 float z = Mathf.Lerp(z0, z1, j / (float)n), a = xl(z), b = Mathf.Max(xr(z), a + 0.001f), y = (height != null ? height(z) : Hill(L, z)) + yOff;
