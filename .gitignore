@@ -52,3 +52,6 @@ desktop.ini
 
 # Kişisel Claude ayarları
 .claude/settings.local.json
+
+# Karsilastirma fotograflari (yalnizca yerel)
+/Referans/
