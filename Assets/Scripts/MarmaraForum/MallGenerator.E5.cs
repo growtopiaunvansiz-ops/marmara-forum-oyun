@@ -27,7 +27,9 @@ namespace MarmaraForum
         // AVM'nin arkasinda yan yola kadar uzanan devami (Ismail Erez Blv. street view) ve yokustaki otopark girisi
         const float EWX0 = -44f, EWX1 = 93f, EWZ0 = -74f, EWZ1 = -34f;   // kisa kirmizi cephe
         const float DrvZ = -8f;                 // otopark giris yolunun kaldirimi gectigi yer (yan yol)
-        const float GX0 = 85f;        // binanin kuzey-dogu kosesindeki otopark agzi (x GX0..EWX1, z GZ..EWZ1); giris yolu buraya girer
+        // otopark rampasi: kaldirimin icinde, kirmizi cepheye paralel (x RmpX0..RmpX1); RmpZ0'dan RmpZ1'e iner, sonra yer altina girer
+        const float RmpX0 = 97f, RmpX1 = 103f, RmpZ0 = -28f, RmpZ1 = -58f, RmpY = 4.6f;
+        static bool InGarageRamp(float x, float z) => x > RmpX0 && x < RmpX1 && z > RmpZ1 && z < RmpZ0;
 
         // katli otoparkin guneye (bina arkasina) dogru buyutulmus kismi: ayni katlar, on otoparkla birlesik (gri cizim + uydu)
         const float LotX0 = -232f, LotX1 = -79f, LotZ0 = -152f, LotZ1 = FrontDeckZ0;
@@ -335,8 +337,7 @@ namespace MarmaraForum
 
         /// <summary>
         /// AVM'nin arkasindaki kisa devami (Ismail Erez Blv. street view): kiremit kirmizisi, beyaz bantli cephe, catida yesillik.
-        /// Kuzey-dogu kosesinde otopark agzi; yan yolun sag seridinden saga ayrilip kaldirimi gecen ve yokusu izleyerek bu agza
-        /// giren tek giris yolu (kullanicinin cizimi).
+        /// Otopark girisi binaya sagdan girmez: yan yolun sag seridinden capraz ayrilir, cepheye paralel duzelir ve asagi, yer altina iner.
         /// </summary>
         void BuildEastWing()
         {
@@ -345,8 +346,6 @@ namespace MarmaraForum
             var band = B.Lit(new Color(0.9f, 0.9f, 0.88f), 0.4f);
             var roof = B.Lit(new Color(0.55f, 0.56f, 0.57f), 0.1f);
             var dark = B.Lit(new Color(0.05f, 0.05f, 0.06f), 0.05f);
-            const float MZ0 = -33f, MZ1 = -24f;   // yola bakan yuzdeki otopark agzi (x GX0..x1)
-            float fy = Hill(L, (MZ0 + MZ1) / 2), oy = fy + 4.6f;   // agzin zemini ve ust kenari
 
             // govde + AVM'nin yuvarlak ucuna kadar dolgu (aradaki bosluk yok, tek bina gibi): 2 m'lik seritler
             B.Box(stat, new Vector3((x0 + x1) / 2, top / 2, (z0 + z1) / 2), new Vector3(x1 - x0, top, z1 - z0), brick, true, null, "EastWing");
@@ -358,30 +357,12 @@ namespace MarmaraForum
                 float zt = dx >= rr ? z1 : -Mathf.Sqrt(rr * rr - dx * dx) + 0.3f;   // AVM duvarinin biraz icine kadar
                 if (a < L) zt = -R + 0.3f;
                 if (zt <= z1) continue;
-                void Fill(float za, float zb, float ya)
-                {
-                    if (zb - za < 0.05f) return;
-                    B.Box(stat, new Vector3((a + b) / 2, (ya + top) / 2, (za + zb) / 2), new Vector3(b - a, top - ya, zb - za), brick, true, null, "WingFill");
-                }
-                if (b > GX0 + 0.01f)
-                {
-                    Fill(z1, MZ0, 0f);
-                    Fill(MZ0, Mathf.Min(MZ1, zt), oy);
-                    if (zt > MZ1) Fill(MZ1, zt, 0f);
-                }
-                else Fill(z1, zt, 0f);
+                B.Box(stat, new Vector3((a + b) / 2, top / 2, (z1 + zt) / 2), new Vector3(b - a, top, zt - z1), brick, true, null, "WingFill");
             }
             // dolgunun yola bakan yuzunde de bantlar
-            foreach (float by in new[] { top - 1.2f, top - 7.5f })
+            foreach (float by in new[] { top - 1.2f, top - 7.5f, HTOP + 0.6f })
                 B.Box(stat, new Vector3(x1 + 0.08f, by, (z1 - Mathf.Sqrt(rr * rr - (x1 - L) * (x1 - L))) / 2), new Vector3(0.2f, 0.9f, -Mathf.Sqrt(rr * rr - (x1 - L) * (x1 - L)) - z1), band, false, null, "WingBand", false);
-            // agzin ici: karanlik arka duvar, yan duvarlar, tavan, asfalt zemin
-            B.Box(stat, new Vector3(GX0 + 0.05f, oy / 2, (MZ0 + MZ1) / 2), new Vector3(0.1f, oy, MZ1 - MZ0), dark, false, null, "GarageBack", false);
-            B.Box(stat, new Vector3((GX0 + x1) / 2, oy - 0.05f, (MZ0 + MZ1) / 2), new Vector3(x1 - GX0, 0.1f, MZ1 - MZ0), dark, false, null, "GarageCeiling", false);
-            foreach (float sz in new[] { MZ0 + 0.05f, MZ1 - 0.05f })
-                B.Box(stat, new Vector3((GX0 + x1) / 2, oy / 2, sz), new Vector3(x1 - GX0, oy, 0.1f), dark, false, null, "GarageSide", false);
-            B.Box(stat, new Vector3((GX0 + x1) / 2, fy - 0.1f, (MZ0 + MZ1) / 2), new Vector3(x1 - GX0, 0.4f, MZ1 - MZ0), mAsphalt, true, null, "GarageFloor");
-
-            foreach (float by in new[] { top - 1.2f, top - 7.5f, HTOP + 4f })
+            foreach (float by in new[] { top - 1.2f, top - 7.5f, HTOP + 0.6f })
             {
                 B.Box(stat, new Vector3(x1 + 0.08f, by, (z0 + z1) / 2), new Vector3(0.2f, 0.9f, z1 - z0), band, false, null, "WingBand", false);
                 B.Box(stat, new Vector3((x0 + x1) / 2, by, z0 - 0.08f), new Vector3(x1 - x0, 0.9f, 0.2f), band, false, null, "WingBand", false);
@@ -394,16 +375,56 @@ namespace MarmaraForum
             for (float z = z1 - 2f; z > z0 + 1f; z -= 2.6f)
                 B.Sphere(stat, new Vector3(x1 - 1.8f, top + 1.6f + Hash2(z, 5f) * 0.8f, z), new Vector3(3f, 3.2f + Hash2(z, 9f) * 1.5f, 3f), mHedge, false, "RoofGreen");
 
-            // giris yolu: sag seritten saga ayrilir, kaldirimi gecer, yokusu izleyerek agza girer (yolun yuksekligi Hill(z))
-            var pts = new[] { new Vector3(SX1 + 3.5f, 0, DrvZ + 4f), new Vector3(SX1 - 1.5f, 0, DrvZ - 8f), new Vector3(x1 + 1.5f, 0, (MZ0 + MZ1) / 2),
-                              new Vector3(GX0 + 1f, 0, (MZ0 + MZ1) / 2) };
-            for (int i = 0; i < pts.Length - 1; i++)
+            BuildGarageRamp(dark);
+        }
+
+        /// <summary>Otopark girisi (Ismail Erez Blv. street view): sag seritten capraz ayrilan yol, bina boyunca yola paralel inen rampa.</summary>
+        void BuildGarageRamp(Material dark)
+        {
+            var wall = B.Lit(new Color(0.68f, 0.68f, 0.66f), 0.15f);
+            const float edge = SX1 + 0.3f, off = 0.18f, zEnd = RmpZ1 - 14f;
+            // kaldirimdaki bolum: agiz yol kenarinda genis acilir, saga capraz daralip rampaya duzelir
+            float XL(float z) => Mathf.SmoothStep(edge, RmpX0, Mathf.InverseLerp(DrvZ + 3f, DrvZ - 13f, z));
+            float XR(float z) => Mathf.SmoothStep(edge, RmpX1, Mathf.InverseLerp(DrvZ - 5f, DrvZ - 13f, z));
+            RoadMesh("GarageDrive", XL, XR, RmpZ0, DrvZ + 3f, off, mAsphalt, 0.1f);
+            // yol ile kaldirim arasindaki 13 cm'lik basamak yerine egimli pah (arabalar takilmasin)
             {
-                Vector3 p = pts[i], q = pts[i + 1];
-                p.y = Hill(L, p.z) + 0.19f; q.y = Hill(L, q.z) + 0.19f;
-                Vector3 d = q - p;
-                B.Box(stat, (p + q) / 2, new Vector3(MZ1 - MZ0 - 1f, 0.12f, d.magnitude + 1.2f), mAsphalt, true, Quaternion.LookRotation(d), "GarageDrive");
+                var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+                const int n = 12;
+                for (int k = 0; k <= n; k++)
+                {
+                    float z = Mathf.Lerp(DrvZ - 10f, DrvZ + 3f, k / (float)n), y = Hill(L, z);
+                    v.Add(new Vector3(edge, y + off, z)); v.Add(new Vector3(edge + 1f, y + 0.045f, z));
+                    uv.Add(new Vector2(edge, z) * 0.1f); uv.Add(new Vector2(edge + 1f, z) * 0.1f);
+                    if (k < n) { int q = k * 2; tri.AddRange(new[] { q, q + 2, q + 1, q + 1, q + 2, q + 3 }); }
+                }
+                var mesh = new Mesh { name = "GarageLip" };
+                mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                var go = new GameObject("GarageLip"); go.transform.SetParent(stat, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = mAsphalt;
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
+            // asagi inen rampa + yer altindaki duz devami
+            float Y(float z) => Mathf.SmoothStep(Hill(L, RmpZ0) + off, RmpY, Mathf.InverseLerp(RmpZ0, RmpZ1, z));
+            RoadMesh("GarageRamp", z => RmpX0, z => RmpX1, zEnd, RmpZ0, 0f, mAsphalt, 0.1f, Y);
+            // iki yanda istinat duvari (ustu kaldirimdan yarim metre yukarida, yokusu izleyen egimli baslik), iceride karanlik tunel
+            const float ceil = RmpY + 4.4f;
+            for (float z = RmpZ0; z > zEnd + 0.01f; z -= 2f)
+            {
+                bool tunnel = z <= RmpZ1 + 0.01f;
+                float b = RmpY - 0.5f, g0 = Hill(L, z) + 0.6f, g1 = Hill(L, z - 2f) + 0.6f, t = tunnel ? ceil + 0.05f : Mathf.Min(g0, g1);
+                foreach (float x in new[] { RmpX0 - 0.13f, RmpX1 + 0.13f })
+                {
+                    B.Box(stat, new Vector3(x, (b + t) / 2, z - 1f), new Vector3(0.3f, t - b, 2f), tunnel ? dark : wall, true, null, "GarageWall");
+                    if (tunnel) continue;
+                    var d = new Vector3(0, g1 - g0, -2f);
+                    B.Box(stat, new Vector3(x, (g0 + g1) / 2 - 0.12f, z - 1f), new Vector3(0.34f, 0.32f, d.magnitude + 0.03f), wall, false, Quaternion.LookRotation(d), "GarageWallCap", false);
+                }
+            }
+            float cx = (RmpX0 + RmpX1) / 2, w = RmpX1 - RmpX0;
+            B.Box(stat, new Vector3(cx, (ceil + Hill(L, RmpZ1) + 0.6f) / 2, RmpZ1 - 0.15f), new Vector3(w + 0.56f, Hill(L, RmpZ1) + 0.6f - ceil, 0.3f), wall, true, null, "GaragePortal");
+            B.Box(stat, new Vector3(cx, ceil - 0.05f, (RmpZ1 - 0.3f + zEnd) / 2), new Vector3(w, 0.1f, RmpZ1 - 0.3f - zEnd), dark, false, null, "GarageCeiling", false);
+            B.Box(stat, new Vector3(cx, (RmpY + ceil) / 2, zEnd + 0.1f), new Vector3(w, ceil - RmpY, 0.2f), dark, true, null, "GarageBack");
         }
 
         /// <summary>Rastgele sayi cekmeyen agac (Tree() ile ayni: uzak gorunum + gercek model + kesilebilir).</summary>

@@ -1652,7 +1652,7 @@ namespace MarmaraForum
             }
             // sloped paving around the curve + along the side road, sloped asphalt, sidewalk and grass beyond
             HillGrid("EastSidewalk", L, SX1, -150f, SW0, 0.15f, mPaving, 0.25f,
-                (x, z) => new Vector2(x - L, z).magnitude < swR0 - 1.2f || (z > -2f && new Vector2(x - L, z).magnitude > SX1 - L - 0.3f));
+                (x, z) => InGarageRamp(x, z) || new Vector2(x - L, z).magnitude < swR0 - 1.2f || (z > -2f && new Vector2(x - L, z).magnitude > SX1 - L - 0.3f));
             // the side road leaves the avenue in a wide sweep concentric with the mall's round end, then climbs (street view)
             PathMesh("SideRoad", -7f, 7f, AV0, 0.04f, mAsphalt, 0.1f);
             PathMesh("SideRoadWalk", 7f, 11f, SW0, 0.15f, mPaving, 0.25f);
@@ -1833,7 +1833,7 @@ namespace MarmaraForum
         }
 
         // height of the hill east of the mall: flat by the avenue, climbing ~9% towards the back
-        const float HZ0 = 30f, HLEN = 70f, HTOP = 8f;   // climb starts just behind the junction: 8 m over 70 m (~11%)
+        const float HZ0 = 30f, HLEN = 100f, HTOP = 12f;   // climb starts just behind the junction: 12 m over 100 m (~12%)
         static float Hill(float x, float z) => x < L - 0.01f ? 0f : Mathf.SmoothStep(0f, HTOP, Mathf.Clamp01((HZ0 - z) / HLEN));
         static float HillSlope(float z) => (Hill(L, z - 0.5f) - Hill(L, z + 0.5f));
         /// <summary>The side road bends to the left (+x) as it climbs (street view: Bağlar Yolu).</summary>
@@ -2407,13 +2407,13 @@ namespace MarmaraForum
         }
 
         /// <summary>Sloped strip between two z-dependent x edges (for the bending, climbing side road).</summary>
-        void RoadMesh(string name, System.Func<float, float> xl, System.Func<float, float> xr, float z0, float z1, float yOff, Material m, float uv)
+        void RoadMesh(string name, System.Func<float, float> xl, System.Func<float, float> xr, float z0, float z1, float yOff, Material m, float uv, System.Func<float, float> height = null)
         {
             var v = new List<Vector3>(); var uvs = new List<Vector2>(); var tri = new List<int>();
             int n = Mathf.CeilToInt((z1 - z0) / 1.5f);
             for (int j = 0; j <= n; j++)
             {
-                float z = Mathf.Lerp(z0, z1, j / (float)n), a = xl(z), b = Mathf.Max(xr(z), a + 0.001f), y = Hill(L, z) + yOff;
+                float z = Mathf.Lerp(z0, z1, j / (float)n), a = xl(z), b = Mathf.Max(xr(z), a + 0.001f), y = (height != null ? height(z) : Hill(L, z)) + yOff;
                 v.Add(new Vector3(a, y, z)); v.Add(new Vector3(b, y, z));
                 uvs.Add(new Vector2(a, z) * uv); uvs.Add(new Vector2(b, z) * uv);
                 if (j < n) { int k = j * 2; tri.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 }); }
