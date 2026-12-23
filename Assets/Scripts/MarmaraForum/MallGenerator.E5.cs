@@ -28,7 +28,7 @@ namespace MarmaraForum
         const float EWX0 = -44f, EWX1 = 93f, EWZ0 = -74f, EWZ1 = -34f;   // kisa kirmizi cephe
         const float DrvZ = -8f;                 // otopark giris yolunun kaldirimi gectigi yer (yan yol)
         // otopark rampasi: kaldirimin icinde, kirmizi cepheye paralel (x RmpX0..RmpX1); RmpZ0'dan RmpZ1'e iner, sonra yer altina girer
-        const float RmpX0 = 95f, RmpX1 = 101f, RmpZ0 = -28f, RmpZ1 = -58f, RmpY = 5.2f;
+        const float RmpX0 = 95f, RmpX1 = 101f, RmpZ0 = -28f, RmpZ1 = -58f, RmpY = 7f;
         static bool InGarageRamp(float x, float z) => x > RmpX0 && x < RmpX1 && z > RmpZ1 && z < RmpZ0;
 
         // katli otoparkin guneye (bina arkasina) dogru buyutulmus kismi: ayni katlar, on otoparkla birlesik (gri cizim + uydu)
@@ -404,9 +404,9 @@ namespace MarmaraForum
                 B.Box(stat, new Vector3((a + b) / 2, top / 2, (z1 + zt) / 2), new Vector3(b - a, top, zt - z1), brick, true, null, "WingFill");
             }
             // dolgunun yola bakan yuzunde de bantlar
-            foreach (float by in new[] { top - 1.2f, top - 7.5f, HTOP + 0.6f })
+            foreach (float by in new[] { top - 1.2f, top - 4.8f, HTOP + 0.6f })
                 B.Box(stat, new Vector3(x1 + 0.08f, by, (z1 - Mathf.Sqrt(rr * rr - (x1 - L) * (x1 - L))) / 2), new Vector3(0.2f, 0.9f, -Mathf.Sqrt(rr * rr - (x1 - L) * (x1 - L)) - z1), band, false, null, "WingBand", false);
-            foreach (float by in new[] { top - 1.2f, top - 7.5f, HTOP + 0.6f })
+            foreach (float by in new[] { top - 1.2f, top - 4.8f, HTOP + 0.6f })
             {
                 B.Box(stat, new Vector3(x1 + 0.08f, by, (z0 + z1) / 2), new Vector3(0.2f, 0.9f, z1 - z0), band, false, null, "WingBand", false);
                 B.Box(stat, new Vector3((x0 + x1) / 2, by, z0 - 0.08f), new Vector3(x1 - x0, 0.9f, 0.2f), band, false, null, "WingBand", false);

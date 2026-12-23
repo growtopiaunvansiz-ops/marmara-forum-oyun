@@ -1206,7 +1206,7 @@ namespace MarmaraForum
             Chunked("Median", -400f, XL - hw, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
             // junction with İsmail Erez Blv.: the median opens for turning traffic, then a crossing refuge
             // crossing lines up with the "S A" letters on the curve, the median opening is at the side road's mouth
-            float JCX = JunctionX, JX1 = 136f;
+            float JCX = JunctionX, JX1 = 140f;
             Chunked("Median", XR + hw, JCX - 2.5f, AV1, AV2, 0.32f, grassTop, kerb, 0.2f);
             B.Prism(stat, "Refuge", B.Rect(JCX - 2.5f, AV1, JCX + 2.5f, AV2), -0.3f, 0.15f, mPaving, kerb);
             B.Cyl(stat, new Vector3(JCX + 2.5f, 0.075f, zm), (AV2 - AV1) / 2, 0.15f, mPaving, true, null, "RefugeNose");
@@ -1699,6 +1699,7 @@ namespace MarmaraForum
                     foreach (var (off, solid, zTop) in new[] { (OffUp0 + 0.65f, true, 32f), (OffUp1 - 0.4f, true, 32f), (-3.2f, false, 34f), (0.5f, false, 34f) })
                     {
                         var q = mid + n0 * off; if (q.y > zTop) continue;
+                        if (off > OffUp1 - 1f && q.y > UtZ + 1f && q.y < UtZ + UtB - 0.5f) continue;   // U donusunun agzi
                         if (off < OffUp0 + 1f && q.y < DrvZ + 3f && q.y > DrvZ - 12f) continue;   // otopark girisinin agzi
                         float len2 = len * (mid.y > 0f ? (off + RoadRC) / RoadRC : 1f);   // yayda dis cizgiler daha uzun
                         if (!solid && i % 3 != 0) continue;
@@ -1711,7 +1712,7 @@ namespace MarmaraForum
             for (int i = 0; i < 4; i++)
             {
                 float bz = SW0 - 6f - i * 4.2f, by = Hill(SX2, bz) + 0.15f;
-                var bp = new Vector3(SX2 + 25f, by, bz);
+                var bp = new Vector3(SX2 + 29f, by, bz);
                 B.Box(stat, bp + Vector3.up * 0.6f, new Vector3(0.12f, 1.2f, 0.12f), mMetal, false, null, "BillboardLeg");
                 B.Box(stat, bp + Vector3.up * 2.1f, new Vector3(0.2f, 2.0f, 3.8f), adRed, true, null, "Billboard");
                 B.Box(stat, bp + new Vector3(-0.11f, 2.1f, 0), new Vector3(0.02f, 1.7f, 3.4f), B.Lit(Color.white, 0.3f, 0, Tex.Screen(80 + i)), false, null, "BillboardPoster", false);
@@ -1754,7 +1755,7 @@ namespace MarmaraForum
 
             // 5-6 storey apartment blocks across the side road and across the avenue (like the street view)
             for (float z = -130f; z < 20f; z += 30f)
-                Apartment(new Vector3(SX2 + 36f + Bend(z) + Rnd(-2f, 3f), Hill(SX2, z), z + Rnd(-3f, 3f)), Rnd(20f, 26f), Rnd(14f, 18f), 5 + rng.Next(2));
+                Apartment(new Vector3(SX2 + 40f + Bend(z) + Rnd(-2f, 3f), Hill(SX2, z), z + Rnd(-3f, 3f)), Rnd(20f, 26f), Rnd(14f, 18f), 5 + rng.Next(2));
             BuildParkAcross();
         }
 
@@ -1856,7 +1857,7 @@ namespace MarmaraForum
         }
 
         // height of the hill east of the mall: flat by the avenue, climbing ~9% towards the back
-        const float HZ0 = 36f, HLEN = 112f, HTOP = 14f, HEASE = 14f;   // yokus caddenin dibinden baslar: 112 m'de 14 m, neredeyse sabit ~%14 egim
+        const float HZ0 = 36f, HLEN = 112f, HTOP = 17f, HEASE = 14f;   // yokus caddenin dibinden baslar: 112 m'de 17 m, neredeyse sabit ~%17 egim
         static float Hill(float x, float z)
         {
             if (x < L - 0.01f) return 0f;

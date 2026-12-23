@@ -17,7 +17,7 @@ Kod yorumlarındaki kuzey/güney sözleri tutarsızdır, onlara güvenme. Türki
 
 ## Oyundaki yollar (`Assets/Scripts/MarmaraForum/`)
 - Çobançeşme Koşuyolu Bulvarı: x boyunca, z 40..77; şeritler AV0=40..AV1=51 ve AV2=66..AV3=77, arası refüj; kaldırım SW0=36..40. `BuildAvenue()`, MallGenerator.cs.
-- İsmail Erez Bulvarı (yan yol): -z yönüne yokuş çıkar (`Hill`, yaklaşık 14 m). İki kol var: AVM tarafında 3 şeritli çıkan kol (`SideX`, `OffUp0..OffUp1`, yuvarlak binanın etrafında sola kıvrılır) ve caddeye inen 2 şeritli kol (`DnL`/`DnR`, düz iner, ağızda sağa yayla açılır); arada ağaçlı refüj. SX1/SX2 eski mantıksal değerlerdir, değiştirme. MallGenerator.SideRoad.cs ve `BuildEastEnd()`.
+- İsmail Erez Bulvarı (yan yol): -z yönüne yokuş çıkar (`Hill`, yaklaşık 17 m). İki kol var: AVM tarafında 3 şeritli çıkan kol (`SideX`, `OffUp0..OffUp1`, yuvarlak binanın etrafında sola kıvrılır) ve caddeye inen 3 şeritli kol (sol şerit U dönüşüyle AVM koluna bağlanır; `DnL`/`DnR`, düz iner, ağızda sağa yayla açılır); arada ağaçlı refüj. SX1/SX2 eski mantıksal değerlerdir, değiştirme. MallGenerator.SideRoad.cs ve `BuildEastEnd()`.
 - Fikret Yüzatlı Cd.: MallGenerator.FikretEast.cs ve XC0/XC1 kullanan kodlar.
 - Otopark rampası, üst geçit, AVM arkasındaki garaj giriş yolu: MallGenerator.E5.cs (`BuildWestEnd`, `BuildEastWing`).
 Sayıları kullanmadan önce koddan doğrula, değişmiş olabilirler.
