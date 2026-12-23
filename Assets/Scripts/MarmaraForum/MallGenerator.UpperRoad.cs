@@ -10,7 +10,6 @@ namespace MarmaraForum
     /// </summary>
     public partial class MallGenerator
     {
-        const float AptZ1 = -62f;     // apartman sirasi buradan yukariya
         const float StopZ = 30f;      // inen kolun dur cizgisi
 
         void BuildUpperRoad(Material grass, Material stone, Material bollard)
@@ -18,7 +17,7 @@ namespace MarmaraForum
             float V(float z) => Hill(L, z);
 
             // ---- sag taraf: kaldirimin arkasinda cimen; AVM arkasindaki eski dolgu z=-150'den yukari devam eder
-            HillGrid("UpperLawn", L, SX1, HillZ0, -150f, 0.13f, grass, 0.1f, null);
+            HillGrid("UpperLawn", L, SX1 - 4.5f, HillZ0, -150f, 0.13f, grass, 0.1f, (x, z) => z < JnZ0 && z > JnZ1);   // Colak Ibrahim Sk. agzi acik
             var sk = new SideMesh();
             const float k = 1.6f;   // yamac egimi
             float x0 = L + 0.3f, x1 = HillX1 - 0.2f, he = V(HillZ0) + 0.1f;
@@ -40,14 +39,13 @@ namespace MarmaraForum
 
             var bark = B.Lit(Color.white, 0.03f, 0, Tex.Noise("pinebark", new Color(0.3f, 0.2f, 0.14f), 0.2f, 64, 62));
             var needle = B.Lit(Color.white, 0.03f, 0, Tex.Noise("pineleaf", new Color(0.13f, 0.25f, 0.1f), 0.3f, 128, 63), new Vector2(3f, 3f));
-            for (float x = L + 4f; x < HillX1 - 3f; x += 5.5f)   // yolun sonunu kapatan agaclar (yamacin ustunde)
+            for (float x = L + 4f; x < HillX1 - 3f; x += 5.5f)   // yolun sonunu kapatan agaclar (yamacin ustunde); arkasinda adliye
             {
                 float dz = 2.5f + Hash2(x, 21f) * 4f;
                 Pine(new Vector3(x, he - dz / k, HillZ0 - dz), 1.15f + Hash2(x, 22f) * 0.5f, x, bark, needle);
             }
 
             BuildGreyWing(bark, needle);
-            BuildAptRow();
         }
 
         /// <summary>Sag tarafta AVM'nin gri panel cepheli arka binasi, onunde cali cit, agaclar ve bayrak direkleri.</summary>
@@ -65,15 +63,13 @@ namespace MarmaraForum
             B.Box(stat, new Vector3(x1 - 3f, (top + b) / 2 + 0.6f, z1 - 6f), new Vector3(6.6f, top - b + 1.2f, 12f), red, true, null, "GreyWingTower");
             for (float z = z1 - 24f; z > z0 + 8f; z -= 24f)   // catida havalandirma
                 B.Box(stat, new Vector3(x1 - 8f, top + 0.9f, z), new Vector3(4f, 1.8f, 6f), seam, false, null, "RoofHVAC");
-            for (float z = z1 - 1f; z > HillZ0 + 4f; z -= 3f)
+            for (float z = z1 - 1f; z > BayZ0 + 6f; z -= 3f)   // cebin arkasinda duvar ve tel cit var
             {
                 float h = Hash2(z, 31f);
                 B.Sphere(stat, new Vector3(97.6f + Hash2(z, 32f) * 0.8f, Hill(L, z) + 0.7f, z), new Vector3(2f, 1.7f + h * 0.7f, 3.6f), mHedge, false, "UpperHedge");
             }
-            for (float z = -92f; z > HillZ0 + 6f; z -= 13f)
+            for (float z = -92f; z > BayZ0 + 4f; z -= 13f)
                 Pine(new Vector3(95.2f, Hill(L, z), z + Hash2(z, 33f) * 4f), 0.85f + Hash2(z, 34f) * 0.35f, z + 900f, bark, needle);
-            for (float z = z0 - 12f; z > HillZ0 + 10f; z -= 17f)
-                Pine(new Vector3(72f + Hash2(z, 35f) * 16f, Hill(L, z), z), 1f + Hash2(z, 36f) * 0.5f, z + 1300f, bark, needle);
             var trFlag = B.DoubleSided(B.Lit(Color.white, 0.2f, 0, Tex.TurkishFlag())); var plain = B.DoubleSided(B.Lit(new Color(0.93f, 0.94f, 0.95f), 0.2f));
             for (int i = 0; i < 4; i++)
             {
@@ -83,25 +79,21 @@ namespace MarmaraForum
             }
         }
 
-        /// <summary>Soldaki bitisik apartmanlar: krem-sari cephe, kiremit seritler, cikmali balkonlar, zeminde dukkanlar.</summary>
-        void BuildAptRow()
+        /// <summary>Guney kaldirimindaki apartman: cephe rengi, dikey seritler, cikmali balkonlar, istenirse zeminde dukkanlar. z ust (dogu) ucu.</summary>
+        void AptBlock(int n, float z, float w, int floors, float xf, float depth, Color wallCol, Color accent, bool shopsOn)
         {
-            float xf = L + RoadRC + OffWalk + 1.2f;   // cephe kaldirimin hemen arkasinda
-            var cols = new[] { new Color(0.9f, 0.83f, 0.68f), new Color(0.88f, 0.74f, 0.45f), new Color(0.93f, 0.9f, 0.82f), new Color(0.85f, 0.78f, 0.62f) };
-            var brick = B.Lit(new Color(0.55f, 0.24f, 0.17f), 0.15f); var glass = B.Lit(new Color(0.16f, 0.2f, 0.24f), 0.8f, 0.2f);
+            var brick = B.Lit(accent, 0.15f); var glass = B.Lit(new Color(0.16f, 0.2f, 0.24f), 0.8f, 0.2f);
             var frame = B.Lit(new Color(0.9f, 0.9f, 0.88f), 0.3f); var rail = B.Lit(new Color(0.25f, 0.27f, 0.3f), 0.4f, 0.4f);
             var signs = new[] { new Color(0.1f, 0.42f, 0.72f), new Color(0.75f, 0.13f, 0.12f), new Color(0.12f, 0.45f, 0.25f), new Color(0.9f, 0.62f, 0.1f), new Color(0.25f, 0.25f, 0.3f) };
             var names = new[] { "MARKET", "ECZANE", "KUAFÖR", "BÜFE", "EMLAK", "FIRIN", "TERZİ", "KIRTASİYE", "ELEKTRİK", "ÇİÇEKÇİ" };
-            const float fh = 3f, gh = 3.6f, depth = 14f;
-            int n = 0;
-            for (float z = AptZ1; z > HillZ0 + 22f; n++)
+            const float fh = 3f, gh = 3.6f;
             {
-                float w = 15f + Mathf.Floor(Hash2(n, 41f) * 3f) * 1.5f; int floors = 4 + (int)(Hash2(n, 42f) * 1.99f), bays = Mathf.RoundToInt(w / 3.75f);
+                int bays = Mathf.RoundToInt(w / 3.75f);
                 float zc = z - w / 2, lo = Hill(L, z), y0 = Hill(L, z - w) + 0.15f, top = y0 + gh + floors * fh, set = Hash2(n, 43f) * 0.8f, x = xf + set;
-                var wall = B.Lit(cols[n % cols.Length], 0.1f);
-                var front = B.Lit(cols[n % cols.Length], 0.2f, 0, Tex.Apartment(), new Vector2(bays, floors));
+                var wall = B.Lit(wallCol, 0.1f);
+                var front = B.Lit(wallCol, 0.2f, 0, Tex.Apartment(), new Vector2(bays, floors));
                 // govde; ustte pencereli kat bolumu, altta dukkan
-                B.Box(stat, new Vector3(x + depth / 2 + 0.3f, (lo - 0.5f + top) / 2, zc), new Vector3(depth, top - lo + 0.5f, w), wall, true, null, "RowApt");
+                B.Box(stat, new Vector3(x + depth / 2 + 0.3f, (lo - 3f + top) / 2, zc), new Vector3(depth, top - lo + 3f, w), wall, true, null, "RowApt");
                 B.Box(stat, new Vector3(x + depth / 2, y0 + gh + floors * fh / 2, zc), new Vector3(depth + 0.7f, floors * fh, w - 0.1f), front, true, null, "RowAptFloors");
                 B.Box(stat, new Vector3(x + depth / 2, top + 0.45f, zc), new Vector3(depth + 1.3f, 0.9f, w + 0.02f), brick, false, null, "RowAptRoof");
                 foreach (float s in new[] { -1f, 1f })   // iki yanda dikey kiremit serit
@@ -123,15 +115,13 @@ namespace MarmaraForum
                 }
                 // dukkanlar
                 int shops = w > 16f ? 3 : 2; float sw = w / shops;
-                for (int i = 0; i < shops; i++)
+                for (int i = 0; i < shops && shopsOn; i++)
                 {
                     float sz = z - (i + 0.5f) * sw, sy = Hill(L, sz + sw / 2) + 0.15f; int h = n * 3 + i; var sc = signs[(int)(Hash2(h, 44f) * 4.99f)];
                     B.Box(stat, new Vector3(x + 0.27f, (sy + y0 + 2.5f) / 2, sz), new Vector3(0.12f, y0 + 2.5f - sy, sw - 0.7f), glass, false, null, "ShopGlass", false);
                     B.Box(stat, new Vector3(x + 0.05f, y0 + 3f, sz), new Vector3(0.5f, 0.85f, sw - 0.3f), B.Lit(sc, 0.35f), false, null, "ShopSign", false);
                     B.Sign(stat, names[(int)(Hash2(h, 45f) * 9.99f)], new Vector3(x - 0.215f, y0 + 3f, sz), Vector3.left, sw - 1.2f, 0.6f, new Color(0, 0, 0, 0), Color.white, true, 40);
                 }
-                z -= w;
-                if (n % 5 == 4) z -= 7f;   // ara sokak boslugu
             }
         }
 
@@ -158,13 +148,13 @@ namespace MarmaraForum
             CarRoute Through(float lane, float down, float cruise)
             {
                 float R1 = lane, xu = L + R1, R2 = DnCX - down;
-                var r = new CarRoute { laneZ = lane, cruise = cruise };
+                var r = new CarRoute { laneZ = lane, cruise = cruise, upLight = -165f, downLight = -188f };
                 r.Add(new Vector3(-320f, 0.04f, lane)); r.Add(new Vector3(L, 0.04f, lane));
                 for (float a = 87f; a > 0.1f; a -= 3f) { float z = R1 * Mathf.Sin(a * Mathf.Deg2Rad); r.Add(new Vector3(L + R1 * Mathf.Cos(a * Mathf.Deg2Rad), Y(z), z), 8f); }
                 for (float z = 0f; z > zTop; z -= 5f) r.Add(new Vector3(xu, Y(z), z));
                 r.Add(new Vector3(xu, Y(zTop), zTop));
                 r.Hide(28f);   // tepede gozden uzakta doner
-                for (float z = zTop; z < DnCZ; z += 5f) r.Add(new Vector3(down, Y(z), z));
+                for (float z = zTop; z < DnCZ; z += 5f) r.Add(new Vector3(down + DnShift(z), Y(z), z));
                 r.stopZ = StopZ;
                 for (float a = 180f; a > 90.1f; a -= 4f)
                 {
@@ -177,9 +167,9 @@ namespace MarmaraForum
             }
             CarRoute Turn()
             {
-                var r = new CarRoute { laneZ = float.NaN, cruise = 10f };
+                var r = new CarRoute { laneZ = float.NaN, cruise = 10f, upLight = -165f, downLight = -188f };
                 float xd = DnL(0f) + 1.95f, xt = DnL(UtZ) + 1.95f, rx = (xt - 112.9f) / 2, cx = xt - rx;
-                for (float z = zTop; z < -0.1f; z += 5f) r.Add(new Vector3(xd, Y(z), z));
+                for (float z = zTop; z < -0.1f; z += 5f) r.Add(new Vector3(xd + DnShift(z), Y(z), z));
                 for (float z = 0f; z < UtZ - 0.1f; z += 2f) r.Add(new Vector3(Mathf.Lerp(xd, xt, z / UtZ), Y(z), z), 6f);
                 for (float a = 0f; a < 180.1f; a += 10f)
                 {
@@ -193,7 +183,7 @@ namespace MarmaraForum
             var a1 = Through(AV0 + 1.66f, 132.14f, 10.5f); var a2 = Through(AV0 + 4.99f, DnCX - (AV0 + 4.99f - DnCZ), 11.5f); var ut = Turn();
             var paints = new[] { new Color(0.93f, 0.94f, 0.95f), new Color(0.35f, 0.37f, 0.4f), new Color(0.6f, 0.12f, 0.1f), new Color(0.12f, 0.2f, 0.4f) };
             int keepIdx = carModelIdx, k = 0;
-            foreach (var (route, at) in new[] { (a1, 0.05f), (a1, 0.42f), (a1, 0.66f), (a1, 0.85f), (a2, 0.22f), (a2, 0.5f), (a2, 0.74f), (ut, 0.1f), (ut, 0.45f), (ut, 0.8f) })
+            foreach (var (route, at) in new[] { (a1, 0.05f), (a1, 0.42f), (a1, 0.66f), (a1, 0.85f), (a2, 0.22f), (a2, 0.5f), (a2, 0.74f), (ut, 0.1f), (ut, 0.45f), (ut, 0.8f), (a1, 0.55f), (a1, 0.75f), (a2, 0.4f), (a2, 0.62f), (ut, 0.28f), (ut, 0.62f) })
             {
                 carModelIdx = 3 + k * 5 % 7 + k;
                 float s = route.Total * at;
@@ -212,7 +202,9 @@ namespace MarmaraForum
     public class CarRoute
     {
         readonly List<Vector3> p = new List<Vector3>(); readonly List<float> cum = new List<float>(), lim = new List<float>(); readonly List<bool> hid = new List<bool>();
-        public float laneZ, cruise = 11f, stopZ = float.NaN, mergeX;
+        public float laneZ, cruise = 11f, stopZ = float.NaN, mergeX, upLight = float.NaN, downLight = float.NaN;
+        /// <summary>Colak Ibrahim / Firin Sk. kavsagindaki dur cizgileri (yol uzerindeki yerleri); caddenin isigiyla ayni anda yanar.</summary>
+        public readonly List<float> Lights = new List<float>();
         public float Total { get; private set; }
         /// <summary>Yan yoldaki dur cizgisinin yol uzerindeki yeri (yoksa NaN).</summary>
         public float StopS { get; private set; } = float.NaN;
@@ -223,6 +215,12 @@ namespace MarmaraForum
             float s = p.Count == 0 ? 0f : cum[cum.Count - 1] + (hid[hid.Count - 1] ? gap : (q - p[p.Count - 1]).magnitude);
             if (!float.IsNaN(stopZ) && float.IsNaN(StopS) && q.z >= stopZ && p.Count > 0)
                 StopS = Mathf.Lerp(cum[cum.Count - 1], s, Mathf.InverseLerp(p[p.Count - 1].z, q.z, stopZ));
+            if (p.Count > 0 && !hid[hid.Count - 1])
+            {
+                float pz = p[p.Count - 1].z;
+                if (pz > upLight && q.z <= upLight) Lights.Add(Mathf.Lerp(cum[cum.Count - 1], s, Mathf.InverseLerp(pz, q.z, upLight)));
+                if (pz < downLight && q.z >= downLight) Lights.Add(Mathf.Lerp(cum[cum.Count - 1], s, Mathf.InverseLerp(pz, q.z, downLight)));
+            }
             p.Add(q); cum.Add(s); lim.Add(limit); hid.Add(false);
         }
         float gap;

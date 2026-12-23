@@ -69,6 +69,18 @@ namespace MarmaraForum
         /// <summary>Carpisma/zemin kontrolunde sayilmayanlar: arabanin kendi parcalari ve zombiler.</summary>
         static bool Ignore(Collider c, Transform car) => c.transform.IsChildOf(car) || c.GetComponentInParent<Zombie>() || c.GetComponentInParent<NPCWalker>() || c.GetComponent<CarDebris>();
 
+        /// <summary>Aracin egimi (one-arkaya), yonu yaw olan donusle: carpisma kutusu yokusta zemine paralel dursun.</summary>
+        static Quaternion Pitched(Transform t, Quaternion rot) => rot * Quaternion.Euler(Mathf.Clamp(Mathf.DeltaAngle(0f, t.eulerAngles.x), -30f, 30f), 0, 0);
+
+        /// <summary>Kutunun degdigi sey duvar degil, uzerine cikilabilen zemin mi (yokus asfalti, kaldirim)? Degme noktasinin
+        /// hemen otesinde ayni carpistiricinin ustune bakilir: arac duzleminden en cok 35 cm yuksekse zemindir.</summary>
+        static bool IsFloor(RaycastHit h, Vector3 pos, Quaternion slope, Vector3 flatDir)
+        {
+            Vector3 p = h.point + flatDir * 0.12f, up = slope * Vector3.up;
+            float plane = pos.y - (up.x * (p.x - pos.x) + up.z * (p.z - pos.z)) / Mathf.Max(0.5f, up.y);
+            return h.collider.Raycast(new Ray(new Vector3(p.x, plane + 1.6f, p.z), Vector3.down), out var g, 3.2f) && g.normal.y > 0.6f && g.point.y < plane + 0.35f;
+        }
+
         void DriveUpdate(Keyboard kb, Mouse ms, float dt)
         {
             var car = DrivenCar;
@@ -141,15 +153,16 @@ namespace MarmaraForum
             if (delta.sqrMagnitude > 1e-8f)
             {
                 float dist = delta.magnitude; Vector3 dir = delta / dist;
-                Vector3 center = pos + Vector3.up * (0.45f + HalfBox.y);
+                var slope = Pitched(ct, rot); Vector3 cast = slope * Vector3.forward * Mathf.Sign(carSpeed);
+                Vector3 center = pos + slope * Vector3.up * (0.45f + HalfBox.y);
                 float allowed = dist;
                 bool hitSomething = false;
                 RoadVehicle colV = null;   // carptigimiz kutu baska bir araca aitse (carpisma kutusu arabanin "Hits" kutusundan buyuk olabilir)
-                foreach (var h in Physics.BoxCastAll(center, HalfBox, dir, rot, dist + 0.05f, ~0, QueryTriggerInteraction.Ignore))
+                foreach (var h in Physics.BoxCastAll(center, HalfBox, cast, slope, dist + 0.05f, ~0, QueryTriggerInteraction.Ignore))
                 {
                     if (h.distance <= 0f) continue;                     // basta zaten degiyor: geri cikabilsin
                     if (Ignore(h.collider, ct)) continue;                    // kendi arabamiz, zombiler (ezilir)
-                    if (h.normal.y > 0.6f) continue;                      // yokus/rampa: duvar degil
+                    if (h.normal.y > 0.6f || IsFloor(h, pos, slope, dir)) continue;   // yokus/rampa/kaldirim: duvar degil
                     if (h.distance - 0.05f < allowed) { allowed = Mathf.Max(0f, h.distance - 0.05f); hitSomething = true; colV = h.collider.GetComponentInParent<RoadVehicle>(); }
                 }
                 Vector3 nose = pos + dir * (HalfBox.z + allowed) + Vector3.up * 0.9f;
@@ -196,15 +209,15 @@ namespace MarmaraForum
             foreach (var h in Physics.RaycastAll(pos + Vector3.up * 1.2f, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore))
                 if (h.normal.y > 0.6f && !Ignore(h.collider, ct) && h.point.y < pos.y + 0.6f && h.point.y > bestY) bestY = h.point.y;
             if (bestY > float.NegativeInfinity) groundY = bestY;
-            pos.y = Mathf.Lerp(pos.y, groundY, 1f - Mathf.Exp(-12f * dt));
+            pos.y = Mathf.Lerp(pos.y, groundY, 1f - Mathf.Exp(-(12f + 1.5f * Mathf.Abs(carSpeed)) * dt));   // hizliyken yokusun altinda kalmasin
 
             car.Cabin.Headlights(WorldClock.Darkness > 0.35f);   // gece farlar
             car.Drive(pos, newYaw, carSpeed, dt, carSteer * maxSteer);   // on tekerlekler direksiyonla doner
 
             // ---- hasarli motor: kaputtan duman tuter
-            if (car.Damage > 1.5f)
+            if (car.Damage > CarExplosion.SmokeAt)
             {
-                engineSmokeT += dt * Mathf.Min(10f, 3f * car.Damage);
+                engineSmokeT += dt * Mathf.Min(10f, 1.5f * car.Damage);
                 while (engineSmokeT >= 1f) { engineSmokeT -= 1f; TireSmoke.Emit(ct.TransformPoint(new Vector3(Random.Range(-0.4f, 0.4f), 1.05f, 1.3f)), rot * Vector3.forward * carSpeed, true); }
             }
 

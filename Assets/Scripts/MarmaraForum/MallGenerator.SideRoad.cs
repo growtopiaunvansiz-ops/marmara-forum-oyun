@@ -18,7 +18,7 @@ namespace MarmaraForum
         // caddeye inen kol: sol kenari hafif sola yatik iner, sag kenari caddeye DnRad yaricapli yayla saga acilir
         const float HillX1 = L + RoadRC + OffGrass;
         const float DnRad = 18f, DnCX = L + RoadRC + OffDn1 + DnRad, DnCZ = 40f - DnRad;   // sag kose yayinin merkezi (caddede yay biter: x = DnCX)
-        static float DnL(float z) => L + RoadRC + OffDn0 - (z > 0f ? 5.2f * Mathf.Pow(z / 40f, 1.5f) : 0f);
+        static float DnL(float z) => L + RoadRC + OffDn0 - (z > 0f ? 5.2f * Mathf.Pow(z / 40f, 1.5f) : 0f) + DnShift(z);
         static float DnArc(float r, float z) => z <= DnCZ ? DnCX - r : DnCX - Mathf.Sqrt(Mathf.Max(0f, r * r - (z - DnCZ) * (z - DnCZ)));
         static float DnR(float z) => DnArc(DnRad, z);
         static float WalkR(float z) => DnArc(DnRad - (OffWalk - OffDn1), z);
@@ -36,7 +36,7 @@ namespace MarmaraForum
             var earth = B.Lit(Color.white, 0.03f, 0, Tex.Noise("medianearth", new Color(0.36f, 0.28f, 0.2f), 0.22f, 128, 61));
 
             const float kw = 0.35f, top = 0.24f; float nr = UtR, zn = UtZ + nr;
-            var mk = new SideMesh(); var my = new SideMesh(); var me = new SideMesh();
+            var mk = new SideMesh(); var my = new SideMesh(); var me = new SideMesh(); var mg = new SideMesh();
             Vector3 V(float x, float y, float z) => new Vector3(x, Hill(L, z) + y, z);
 
             // ---- orta refuj: yukarida dar serit, U donusunde yuvarlak burunla biter
@@ -50,14 +50,19 @@ namespace MarmaraForum
             for (int i = 0; i < zs.Count - 1; i++)
             {
                 float a = zs[i], b = zs[i + 1]; var m = i % 3 == 0 ? my : mk;   // fotograftaki solmus sari bordur taslari
+                if (MedianCut((a + b) / 2)) continue;   // kavsak ve yaya gecitleri
+                var soil = a > -35f ? me : mg;          // camlarin alti toprak, yukarisi kuru cim
                 m.Quad(V(MR(a), -0.05f, a), V(MR(b), -0.05f, b), V(MR(a), top, a), V(MR(b), top, b), false);
                 m.Quad(V(MR(a), top, a), V(MR(b), top, b), V(MR(a) - kw, top, a), V(MR(b) - kw, top, b), false);
                 m.Quad(V(ML(a), -0.05f, a), V(ML(b), -0.05f, b), V(ML(a), top, a), V(ML(b), top, b), true);
                 m.Quad(V(ML(a), top, a), V(ML(b), top, b), V(ML(a) + kw, top, a), V(ML(b) + kw, top, b), true);
                 float ha = 0.12f * Mathf.Clamp01((zn - a) / 3f), hb = 0.12f * Mathf.Clamp01((zn - b) / 3f), ca = (ML(a) + MR(a)) / 2, cb = (ML(b) + MR(b)) / 2;
-                me.Quad(V(MR(a) - kw, top - 0.02f, a), V(MR(b) - kw, top - 0.02f, b), V(ca, top - 0.02f + ha, a), V(cb, top - 0.02f + hb, b), false);
-                me.Quad(V(ML(a) + kw, top - 0.02f, a), V(ML(b) + kw, top - 0.02f, b), V(ca, top - 0.02f + ha, a), V(cb, top - 0.02f + hb, b), true);
+                soil.Quad(V(MR(a) - kw, top - 0.02f, a), V(MR(b) - kw, top - 0.02f, b), V(ca, top - 0.02f + ha, a), V(cb, top - 0.02f + hb, b), false);
+                soil.Quad(V(ML(a) + kw, top - 0.02f, a), V(ML(b) + kw, top - 0.02f, b), V(ca, top - 0.02f + ha, a), V(cb, top - 0.02f + hb, b), true);
             }
+
+            foreach (var (ca0, cb0) in MedianCuts) foreach (var (z, up) in new[] { (ca0, true), (cb0, false) })   // kesiklerin uclarinda bordur
+                mk.Quad(V(ML(z), -0.05f, z), V(MR(z), -0.05f, z), V(ML(z), top + 0.01f, z), V(MR(z), top + 0.01f, z), up);
 
             // ---- U donusu ile cadde arasindaki ucgen ada. Sinir dort egriden: donusun dis kenari, AVM kolu, cadde, inen kol
             const float zi = 36.5f;
@@ -124,6 +129,7 @@ namespace MarmaraForum
             for (int i = 0; i < zs.Count - 1; i++)
             {
                 float a = zs[i], b = zs[i + 1]; var m = i % 3 == 0 ? my : mk;
+                if (SouthMouth((a + b) / 2)) continue;   // ara sokak agzi
                 m.Quad(V(DnR(a) - 0.04f, -0.05f, a), V(DnR(b) - 0.04f, -0.05f, b), V(DnR(a) - 0.04f, 0.18f, a), V(DnR(b) - 0.04f, 0.18f, b), true);
                 m.Quad(V(DnR(a) - 0.04f, 0.18f, a), V(DnR(b) - 0.04f, 0.18f, b), V(DnArc(DnRad - 0.35f, a), 0.18f, a), V(DnArc(DnRad - 0.35f, b), 0.18f, b), true);
             }
@@ -141,10 +147,12 @@ namespace MarmaraForum
             {
                 var m = i % 3 == 0 ? my : mk; const float oi = OffUp0 + 0.3f;
                 if ((path[i].c + path[i].n * oi).y >= SW0 || (path[i + 1].c.y <= DrvZ + 2.5f && path[i].c.y >= DrvZ - 11f)) continue;
+                if (NorthOpen((path[i].c.y + path[i + 1].c.y) / 2)) continue;   // durak cebi, Colak Ibrahim Sk.
                 m.Quad(P(i, oi, -0.05f), P(i + 1, oi, -0.05f), P(i, oi, 0.18f), P(i + 1, oi, 0.18f), false);
                 m.Quad(P(i, oi, 0.18f), P(i + 1, oi, 0.18f), P(i, oi - 0.35f, 0.18f), P(i + 1, oi - 0.35f, 0.18f), false);
             }
             mk.Build(stat, "SideKerb", kerbM, 0.5f); my.Build(stat, "SideKerbYellow", kerbY, 0.5f); me.Build(stat, "SideMedian", earth, 0.12f);
+            mg.Build(stat, "SideMedianGrass", B.Lit(Color.white, 0.03f, 0, Tex.Noise("mediandry", new Color(0.5f, 0.5f, 0.26f), 0.24f, 128, 66)), 0.12f);
 
             // ---- inen kolun cizgileri: iki kenar + ortada kesik serit, caddede dur cizgisi
             void Line(System.Func<float, float> x, float z0, float z1)
@@ -156,9 +164,11 @@ namespace MarmaraForum
             for (float z = 34f; z > HillZ0 + 1f; z -= 2f)
             {
                 bool dash = Mathf.RoundToInt((34f - z) / 2f) % 3 == 0;
+                if (InJunction(z - 1f)) continue;
                 if (z <= UtZ) Line(q => DnL(q) + 0.45f, z, z - 2f);
-                Line(q => DnArc(DnRad + 0.45f, q), z, z - 2f);
-                if (dash && z < StopZ - 1f) Line(q => (IR(q) + RE(q)) / 2, z, z - 2f);      // caddeye giden iki seridin arasi
+                if (!SouthMouth(z - 1f)) Line(q => DnArc(DnRad + 0.45f, q), z, z - 2f);
+                if (z < -46f && !SouthMouth(z - 1f)) Line(q => RE(q) + DnShift(q), z, z - 2f);   // park yeri cizgisi
+                if (dash && z < StopZ - 1f) Line(q => (IR(q) + RE(q) + DnShift(q)) / 2, z, z - 2f);      // caddeye giden iki seridin arasi
                 if (z > 14f) Line(q => IR(q) + 0.4f, z, z - 2f);          // ada kenari
                 else if (z > -22f || dash) Line(q => IR(q), z, z - 2f);   // donus seridi: agza yakin duz cizgi, yukarida kesik
             }
@@ -194,7 +204,7 @@ namespace MarmaraForum
             // ---- refujdeki camlar: egri govde, koyu ve yayvan tepe
             var bark = B.Lit(Color.white, 0.03f, 0, Tex.Noise("pinebark", new Color(0.3f, 0.2f, 0.14f), 0.2f, 64, 62));
             var needle = B.Lit(Color.white, 0.03f, 0, Tex.Noise("pineleaf", new Color(0.13f, 0.25f, 0.1f), 0.3f, 128, 63), new Vector2(3f, 3f));
-            for (float z = 1f; z > HillZ0 + 6f; z -= z > -60f ? 10.5f : 21f)   // yukarida seyrek (fotograf)
+            for (float z = 1f; z > -36f; z -= 10.5f)   // camlar sadece asagida; yukarisi seyrek yaprakli agac (ErezMedian)
             {
                 float zz = z + (Hash2(z, 2f) - 0.5f) * 4f, x = Mathf.Lerp(SideX(OffUp1, zz), DnL(zz), 0.5f + (Hash2(z, 1f) - 0.5f) * 0.25f);
                 Pine(new Vector3(x, Hill(L, zz) + 0.25f, zz), 0.9f + Hash2(z, 3f) * 0.4f, z, bark, needle);
@@ -209,7 +219,7 @@ namespace MarmaraForum
             var pillar = B.Lit(new Color(0.5f, 0.27f, 0.2f), 0.15f);
             var rail = B.Lit(new Color(0.72f, 0.73f, 0.74f), 0.4f, 0.3f);
             const float step = 5f;
-            for (float z = 14f; z > AptZ1 + 3f; z -= step)
+            for (float z = 14f; z > -4f; z -= step)
             {
                 var a = new Vector3((WalkR(z) + 0.2f), 0, z); var b = new Vector3((WalkR(z - step) + 0.2f), 0, z - step);
                 float ya = Hill(L, a.z), yb = Hill(L, b.z), lo = Mathf.Min(ya, yb) - 0.3f, hi = Mathf.Max(ya, yb) + 1.0f;

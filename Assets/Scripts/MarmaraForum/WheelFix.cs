@@ -15,16 +15,64 @@ namespace MarmaraForum
         public class Fixed { public Vector3 c; public float r; public Mesh spin, body, hub; public int[] spinMats, bodyMats, hubMats; }
         static readonly Dictionary<Mesh, Fixed> cache = new Dictionary<Mesh, Fixed>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => cache.Clear();
+        static void ResetStatics() { cache.Clear(); rest.Clear(); }
+
+        // Lastik malzemeleri: her zaman tekerlekle doner. CarBake lastigin ust kismini bazen govdede birakti (merkez kayik oldugu icin); geri alinir.
+        static readonly HashSet<string> Tyres = new HashSet<string> { "Michelin", "Tire", "TIRES", "pab_v55_tire", "BMW_M5CSRewardRecycled_2022_Wheel1A_3D_3DWheel1A_Material" };
+        static readonly Dictionary<Mesh, Mesh> rest = new Dictionary<Mesh, Mesh>();   // govdedeki lastik mesh'i -> parcalari alinmis hali (null: bos kaldi)
+
+        /// <summary>Govdede kalmis lastik parcalarini tekerlek mesh'lerine ekler.</summary>
+        static Dictionary<MeshFilter, Mesh> Reclaim(Transform model, List<MeshFilter> wheels)
+        {
+            var res = new Dictionary<MeshFilter, Mesh>();
+            foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mr = mf.GetComponent<MeshRenderer>();
+                if (mf.name == "WheelSpin" || !mr || !mr.sharedMaterial || !Tyres.Contains(mr.sharedMaterial.name) || !mf.sharedMesh || !mf.sharedMesh.isReadable) continue;
+                var src = mf.sharedMesh; var v = src.vertices; var n = src.normals; var u = src.uv; var tg = src.tangents; var left = new List<int>(src.triangles);
+                foreach (var wf in wheels)
+                {
+                    if (cache.TryGetValue(wf.sharedMesh, out var done) && done.spin) continue;
+                    int sub = System.Array.FindIndex(wf.GetComponent<MeshRenderer>().sharedMaterials, m => m == mr.sharedMaterial); if (sub < 0) continue;
+                    FitCircle(wf.sharedMesh.vertices, out var c, out float r);
+                    var M = wf.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                    bool In(int i) { var p = M.MultiplyPoint3x4(v[i]); float d = new Vector2(p.y - c.x, p.z - c.y).magnitude; return Mathf.Abs(p.x) < 0.19f && d < r + 0.02f; }
+                    var take = new List<int>(); var keep = new List<int>();
+                    for (int i = 0; i < left.Count; i += 3) { var to = In(left[i]) && In(left[i + 1]) && In(left[i + 2]) ? take : keep; to.Add(left[i]); to.Add(left[i + 1]); to.Add(left[i + 2]); }
+                    if (take.Count == 0) continue;
+                    left = keep;
+                    var w = Object.Instantiate(res.TryGetValue(wf, out var prev) ? prev : wf.sharedMesh); w.name = wf.sharedMesh.name;
+                    var wv = new List<Vector3>(w.vertices); var wn = new List<Vector3>(w.normals); var wu = new List<Vector2>(w.uv); var wt = new List<Vector4>(w.tangents);
+                    var tri = new List<int>(w.GetTriangles(sub)); var map = new Dictionary<int, int>();
+                    foreach (int i in take)
+                    {
+                        if (!map.TryGetValue(i, out int k))
+                        {
+                            map[i] = k = wv.Count; wv.Add(M.MultiplyPoint3x4(v[i]));
+                            wn.Add(n.Length == v.Length ? M.MultiplyVector(n[i]).normalized : Vector3.up); wu.Add(u.Length == v.Length ? u[i] : Vector2.zero);
+                            if (tg.Length == v.Length) { var q = M.MultiplyVector(tg[i]).normalized; wt.Add(new Vector4(q.x, q.y, q.z, tg[i].w)); } else wt.Add(new Vector4(1, 0, 0, 1));
+                        }
+                        tri.Add(k);
+                    }
+                    w.indexFormat = IndexFormat.UInt32; w.SetVertices(wv);
+                    if (wn.Count == wv.Count) w.SetNormals(wn); if (wu.Count == wv.Count) w.SetUVs(0, wu); if (wt.Count == wv.Count) w.SetTangents(wt);
+                    w.SetTriangles(tri, sub); w.RecalculateBounds(); res[wf] = w;
+                }
+                if (!rest.TryGetValue(src, out var rm)) rest[src] = rm = left.Count == 0 ? null : left.Count == src.triangles.Length ? src : Sub(src, new List<int[]> { left.ToArray() }, Vector3.zero);
+                if (rm) mf.sharedMesh = rm; else mr.enabled = false;
+            }
+            return res;
+        }
 
         public static void Apply(Transform model)
         {
             var list = new List<MeshFilter>();
             foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true)) if (mf.name == "WheelSpin" && mf.sharedMesh && mf.sharedMesh.isReadable) list.Add(mf);
+            var full = Reclaim(model, list);
             foreach (var mf in list)
             {
-                if (!cache.TryGetValue(mf.sharedMesh, out var f) || !f.spin) cache[mf.sharedMesh] = f = Make(mf.sharedMesh);
                 var mats = mf.GetComponent<MeshRenderer>().sharedMaterials; var t = mf.transform;
+                if (!cache.TryGetValue(mf.sharedMesh, out var f) || !f.spin) cache[mf.sharedMesh] = f = Make(full.TryGetValue(mf, out var fm) ? fm : mf.sharedMesh, mats);
                 if (f.body) Part("WheelArch", t, f.body, f.bodyMats, mats, Vector3.zero);
                 t.localPosition += t.localRotation * f.c;
                 if (f.hub) Part("WheelSteer", t, f.hub, f.hubMats, mats, Vector3.zero);
@@ -76,7 +124,7 @@ namespace MarmaraForum
             }
         }
 
-        static Fixed Make(Mesh m)
+        static Fixed Make(Mesh m, Material[] mats)
         {
             var v = m.vertices; var f = new Fixed();
             FitCircle(v, out var c, out f.r);
@@ -85,13 +133,14 @@ namespace MarmaraForum
             var spin = new List<int[]>(); var spinM = new List<int>(); var body = new List<int[]>(); var bodyM = new List<int>(); var hub = new List<int[]>(); var hubM = new List<int>();
             for (int s = 0; s < m.subMeshCount; s++)
             {
+                bool tyre = s < mats.Length && mats[s] && Tyres.Contains(mats[s].name);
                 var t = m.GetTriangles(s); var keep = new List<int>(); var drop = new List<int>();
                 Vector2 cen = Vector2.zero; float area = 0f, far = 0f;
                 for (int i = 0; i < t.Length; i += 3)
                 {
                     float R(int k) => new Vector2(v[t[k]].y - f.c.y, v[t[k]].z - f.c.z).magnitude;
                     float mr = Mathf.Max(R(i), Mathf.Max(R(i + 1), R(i + 2)));
-                    if (mr > rmax) { drop.Add(t[i]); drop.Add(t[i + 1]); drop.Add(t[i + 2]); continue; }
+                    if (mr > rmax && !tyre) { drop.Add(t[i]); drop.Add(t[i + 1]); drop.Add(t[i + 2]); continue; }
                     keep.Add(t[i]); keep.Add(t[i + 1]); keep.Add(t[i + 2]);
                     Vector3 a = v[t[i]], b = v[t[i + 1]], d = v[t[i + 2]]; float ar = Vector3.Cross(b - a, d - a).magnitude;
                     var mid = (a + b + d) / 3f - f.c; cen += new Vector2(mid.y, mid.z) * ar; area += ar; far = Mathf.Max(far, mr);
@@ -114,7 +163,7 @@ namespace MarmaraForum
                 if (drop.Count > 0) { body.Add(drop.ToArray()); bodyM.Add(s); }
                 if (keep.Count == 0) continue;
                 // agirlik merkezi akstan kayik: tekerlek gibi donmeyen parca (kaliper, suspansiyon, camurluk ici)
-                bool off = area > 1e-7f && (cen / area).magnitude > 0.035f;
+                bool off = !tyre && area > 1e-7f && (cen / area).magnitude > 0.035f;
                 if (!off) { spin.Add(keep.ToArray()); spinM.Add(s); }
                 else if (far < f.r * 0.85f) { hub.Add(keep.ToArray()); hubM.Add(s); }
                 else { body.Add(keep.ToArray()); bodyM.Add(s); }

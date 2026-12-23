@@ -1030,6 +1030,11 @@ namespace MarmaraForum
                     if (cs == 1 && dist < 6f) continue;
                     if (dist > -0.5f && dist < 45f) target = Mathf.Min(target, Mathf.Max(0f, dist * 0.7f));
                 }
+            foreach (float ls in route.Lights)   // yukaridaki kavsak: caddenin isigiyla ayni anda
+            {
+                float dist = ls - 0.6f - simS - halfLen;
+                if ((cs == 2 || (cs == 1 && dist > 7f)) && dist > -0.5f && dist < 45f) target = Mathf.Min(target, Mathf.Max(0f, dist * 0.7f));
+            }
             if (!float.IsNaN(route.StopS))
             {
                 float dist = route.StopS - 0.6f - simS - halfLen;

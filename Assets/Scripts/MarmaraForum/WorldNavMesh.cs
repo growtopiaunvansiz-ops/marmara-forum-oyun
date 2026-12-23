@@ -23,7 +23,7 @@ namespace MarmaraForum
         // Dis dunya (AVM cevresi, cadde, park) ve AVM ici (z = -2500'de) iki ayri bolge
         static readonly Bounds[] Regions =
         {
-            new Bounds(new Vector3(180f, 10f, 285f), new Vector3(800f, 60f, 830f)),   // x -220..580, z -130..700 (Fikret Yuzatli Cd. ve ucundaki kavsak dahil)
+            new Bounds(new Vector3(180f, 10f, 85f), new Vector3(800f, 60f, 1230f)),   // x -220..580, z -530..700 (Ismail Erez Blv. yukarisi, Fikret Yuzatli Cd. ve ucundaki kavsak dahil)
             new Bounds(new Vector3(0f, 14f, -2500f), new Vector3(210f, 44f, 160f)),
         };
 

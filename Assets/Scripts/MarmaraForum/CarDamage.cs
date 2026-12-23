@@ -54,7 +54,7 @@ namespace MarmaraForum
                       carVel * 0.5f + outward * Random.Range(1f, 4f) + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f), 0.05f);
             }
             Dent(car.transform, local, severity, 1f);
-            if (car.Damage >= CarExplosion.Threshold && !car.Exploded) CarExplosion.Blow(car);   // cok hasar: patlar
+            if (car.Damage >= CarExplosion.Threshold && !car.Exploded) CarExplosion.Ignite(car);   // cok hasar: once motor yanar, sonra patlar
             Sfx.At(SfxBank.MetalHit, hit, Mathf.Lerp(0.5f, 1f, severity), Random.Range(0.6f, 0.8f), 60f);
             Sfx.At(SfxBank.WoodHit, hit, 0.5f * severity, 1.6f, 40f);   // cam kirilmasi gibi cizirti
             for (int i = 0; i < 4 + severity * 6; i++) TireSmoke.Emit(hit + Random.insideUnitSphere * 0.3f, carVel * 0.2f);   // toz

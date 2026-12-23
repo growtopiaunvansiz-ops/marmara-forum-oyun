@@ -109,15 +109,16 @@ namespace MarmaraForum
             {
                 float dist = delta.magnitude; Vector3 dir = delta / dist;
                 var half = new Vector3(1.25f, 1.6f, RouteTruck.Len / 2f - 0.1f);
-                Vector3 center = pos + Vector3.up * 2.4f;
+                var slope = Pitched(tt, rot); Vector3 cast = slope * Vector3.forward * Mathf.Sign(truckSpeed);
+                Vector3 center = pos + slope * Vector3.up * 2.4f;
                 float allowed = dist;
                 Collider hitCol = null;
-                foreach (var h in Physics.BoxCastAll(center, half, dir, rot, dist + 0.05f, ~0, QueryTriggerInteraction.Ignore))
+                foreach (var h in Physics.BoxCastAll(center, half, cast, slope, dist + 0.05f, ~0, QueryTriggerInteraction.Ignore))
                 {
                     if (h.distance <= 0f) continue;
                     var c = h.collider;
                     if (c.transform.IsChildOf(tt) || c.transform.IsChildOf(transform) || c.GetComponentInParent<Zombie>() || c.GetComponent<CarDebris>()) continue;
-                    if (h.normal.y > 0.6f) continue;
+                    if (h.normal.y > 0.6f || IsFloor(h, pos, slope, dir)) continue;
                     if (h.distance - 0.05f < allowed) { allowed = Mathf.Max(0f, h.distance - 0.05f); hitCol = c; }
                 }
                 Vector3 nose = pos + Vector3.up * 1f + dir * (half.z + allowed + 0.1f);
@@ -154,7 +155,7 @@ namespace MarmaraForum
             float bestY = float.NegativeInfinity;
             foreach (var h in Physics.RaycastAll(pos + Vector3.up * 1.2f, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore))
                 if (h.normal.y > 0.6f && !h.collider.transform.IsChildOf(tt) && !h.collider.transform.IsChildOf(transform) && !h.collider.GetComponent<CarDebris>() && h.point.y < pos.y + 0.6f && h.point.y > bestY) bestY = h.point.y;
-            if (bestY > float.NegativeInfinity) pos.y = Mathf.Lerp(pos.y, bestY, 1f - Mathf.Exp(-12f * dt));
+            if (bestY > float.NegativeInfinity) pos.y = Mathf.Lerp(pos.y, bestY, 1f - Mathf.Exp(-(12f + 1.5f * Mathf.Abs(truckSpeed)) * dt));
 
             t.Drive(pos, rot, truckSpeed);
             transform.SetPositionAndRotation(pos + rot * TruckSeat, rot);   // oyuncu kabinde (ag bunu yazar)

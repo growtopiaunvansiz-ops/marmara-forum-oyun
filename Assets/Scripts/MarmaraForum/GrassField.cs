@@ -71,7 +71,7 @@ namespace MarmaraForum
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
             {
                 var b = r.bounds;
-                if (b.size.y > 1.2f || b.min.y > 9f || b.size.x < 0.4f || b.size.z < 0.4f || b.min.z < -400f) continue;
+                if (b.size.y > 1.2f || b.min.y > 9f || b.size.x < 0.4f || b.size.z < 0.4f || b.min.z < -620f) continue;
                 var col = r.GetComponent<Collider>();
                 bool had = col;
                 if (r.sharedMaterial && r.sharedMaterial.mainTexture == grassTex) continue;
@@ -173,7 +173,7 @@ namespace MarmaraForum
         {
             if (meshes == null || !mat || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
             Vector3 c = cam.transform.position;
-            if (c.y > 60f || c.z < -400f) return;   // cok yuksekte ya da AVM icinde
+            if (c.y > 60f || c.z < -620f) return;   // cok yuksekte ya da AVM icinde
             float far = Far, near = NearR;
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             if (budgetFrame != Time.frameCount) { budgetFrame = Time.frameCount; budget = Application.isPlaying ? 2 : 400; }

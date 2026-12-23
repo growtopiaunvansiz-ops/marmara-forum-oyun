@@ -12,8 +12,21 @@ namespace MarmaraForum
     public static class CarExplosion
     {
         /// <summary>Bu kadar toplam hasarda patlar (sert bir kafa kafaya carpma ~1, sopa darbesi ~0.15-0.35).</summary>
-        public const float Threshold = 3f;
+        public const float Threshold = 7.5f;
+        /// <summary>Hasar dolunca motor once bu kadar saniye yanar, sonra araba patlar (icindeki inip kacabilsin).</summary>
+        public const float FuseTime = 6f;
+        /// <summary>Bu hasardan sonra kaputtan duman cikar.</summary>
+        public const float SmokeAt = 3.5f;
         static Material burnt;
+
+        /// <summary>Hasar doldu: motor alev alir, FuseTime sonra patlar.</summary>
+        public static void Ignite(AvenueCar car)
+        {
+            if (!car || car.Exploded || car.GetComponent<CarFuse>()) return;
+            car.gameObject.AddComponent<CarFuse>();
+            var pc = PlayerController.Instance;
+            if (pc && pc.DrivenCar == car && NetPlayer.Local) NetPlayer.Local.Notify("Motor yanıyor! Dur ve arabadan çık (E)");
+        }
 
         public static void Blow(AvenueCar car)
         {
@@ -56,6 +69,37 @@ namespace MarmaraForum
         }
     }
 
+    /// <summary>Motoru yanan araba: kaputtan gittikce buyuyen alev, sure dolunca patlama.</summary>
+    public class CarFuse : MonoBehaviour
+    {
+        ParticleSystem fire; Light glow; float t, emitT, smokeT;
+
+        void Start() { CarWreck.MakeFire(transform, new Vector3(0, 0.9f, 1.3f), out fire, out glow); glow.range = 8f; glow.intensity = 2f; }
+
+        void Update()
+        {
+            var car = GetComponent<AvenueCar>();
+            if (!car || car.Exploded) { End(); return; }
+            t += Time.deltaTime;
+            float k = Mathf.Clamp01(t / CarExplosion.FuseTime);
+            emitT += Time.deltaTime * Mathf.Lerp(12f, 40f, k); smokeT += Time.deltaTime * Mathf.Lerp(5f, 12f, k);
+            while (emitT >= 1f)
+            {
+                emitT -= 1f;
+                fire.Emit(new ParticleSystem.EmitParams
+                {
+                    position = transform.TransformPoint(new Vector3(Random.Range(-0.5f, 0.5f), 0.95f, Random.Range(0.9f, 1.8f))),
+                    velocity = Vector3.up * Random.Range(1f, 2f), startSize = Random.Range(0.3f, 0.6f) * (1f + k), startLifetime = Random.Range(0.35f, 0.7f), startColor = Color.white
+                }, 1);
+            }
+            while (smokeT >= 1f) { smokeT -= 1f; TireSmoke.Emit(transform.TransformPoint(new Vector3(Random.Range(-0.4f, 0.4f), 1.4f, 1.3f)), Vector3.up * 1.5f, true); }
+            glow.intensity = Mathf.Lerp(2f, 7f, k) * (0.7f + 0.3f * Mathf.PerlinNoise(t * 8f, 0.7f));
+            if (t >= CarExplosion.FuseTime) { End(); CarExplosion.Blow(car); }
+        }
+
+        void End() { if (fire) Destroy(fire.gameObject); Destroy(this); }
+    }
+
     /// <summary>Patlamis araba: kararmis govde, ates ve duman. Trafikteki araba bir sure sonra yenilenir.</summary>
     public class CarWreck : MonoBehaviour
     {
@@ -78,7 +122,7 @@ namespace MarmaraForum
                 for (int k = 0; k < ms.Length; k++) ms[k] = burnt;
                 r.sharedMaterials = ms;
             }
-            BuildFire();
+            MakeFire(transform, Vector3.up * 0.9f, out fire, out glow);
             // ilk parlama
             for (int i = 0; i < 40; i++) fire.Emit(new ParticleSystem.EmitParams
             {
@@ -90,11 +134,11 @@ namespace MarmaraForum
             for (int i = 0; i < 25; i++) TireSmoke.Emit(transform.position + Vector3.up * 1.5f + Random.insideUnitSphere * 1.5f, Random.insideUnitSphere * 4f + Vector3.up * 3f, true);
         }
 
-        void BuildFire()
+        public static void MakeFire(Transform parent, Vector3 at, out ParticleSystem fire, out Light glow)
         {
             var go = new GameObject("CarFire");
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = Vector3.up * 0.9f;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at;
             fire = go.AddComponent<ParticleSystem>();
             fire.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = fire.main;

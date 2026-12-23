@@ -55,3 +55,7 @@ desktop.ini
 
 # Karsilastirma fotograflari (yalnizca yerel)
 /Referans/
+
+# Yalnizca yerel NPC modeli (GitHub'a gonderilmez)
+/Assets/Resources/People/Local/
+/Assets/Resources/People/Local.meta
