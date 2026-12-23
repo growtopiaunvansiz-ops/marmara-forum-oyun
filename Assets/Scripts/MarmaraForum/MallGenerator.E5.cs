@@ -164,15 +164,30 @@ namespace MarmaraForum
                 for (float t = 0f; t <= 1f; t += 1.6f / sl)
                     B.Box(stat, RP(t, y - 0.45f) + new Vector3(0, 0, dz), new Vector3(0.05f, 0.9f, 0.05f), blueRail, false, null, "RampPost", false);
             }
-            // rampanin alt ucu kaldirimi kesip caddenin ilk seridine baglanir (asfalt gecis + kesik serit cizgisi)
-            for (int i = 0; i < 16; i++)
+            // rampanin alt ucu kaldirimi kesip caddenin ilk seridine baglanir: kaldirimda duz, yol kenarinda asfalta sifir inen
+            // tek parca egimli yuzey (basamak yok), kenarinda kesik cizgi
             {
-                float x0 = rx0 + i * 1f, w = rw * (1f - i / 16f);
-                B.Box(stat, new Vector3(x0 + 0.5f, 0.09f, SW0 + (AV0 - SW0) - w / 2 + 0.6f), new Vector3(1.02f, 0.18f, w + 1.2f), mAsphalt, true, null, "RampMerge");
+                var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+                const float yTop = 0.17f, lipOut = 0.95f;
+                float xs = rx0 - yTop * rlen / rh;   // rampanin ustu tam burada yTop yuksekliginde
+                const int n = 18;
+                for (int i = 0; i <= n; i++)
+                {
+                    float x = Mathf.Lerp(xs, rx0 + 16f, i / (float)n), w = rw * (1f - Mathf.Clamp01((x - rx0) / 16f));
+                    v.Add(new Vector3(x, yTop, AV0 - w)); v.Add(new Vector3(x, yTop, AV0 + 0.02f)); v.Add(new Vector3(x, 0.042f, AV0 + lipOut));
+                    for (int k = 0; k < 3; k++) uv.Add(new Vector2(x, v[i * 3 + k].z) * 0.1f);
+                    if (i == n) break;
+                    for (int k = 0; k < 2; k++) { int q = i * 3 + k; tri.AddRange(new[] { q, q + 1, q + 3, q + 1, q + 4, q + 3 }); }
+                }
+                var mesh = new Mesh { name = "RampMerge" };
+                mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                var go = new GameObject("RampMerge"); go.transform.SetParent(stat, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = mAsphalt;
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
             var wline = B.Unlit(new Color(0.92f, 0.92f, 0.9f));
-            for (float x = rx0; x < rx0 + 26f; x += 3f)
-                B.Box(stat, new Vector3(x + 0.8f, 0.03f, AV0 + 3.6f), new Vector3(1.6f, 0.02f, 0.15f), wline, false, null, "RampMergeLine", false);
+            for (float x = rx0; x < rx0 + 16f; x += 3f)
+                B.Box(stat, new Vector3(x + 0.8f, 0.05f, AV0 + 1.1f), new Vector3(1.6f, 0.01f, 0.15f), wline, false, null, "RampMergeLine", false);
             // rampanin altinda kolonlar ve ust ucta catiya baglanan duz sahanlik
             for (float t = 0.2f; t < 1f; t += 0.12f)
             {

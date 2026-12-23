@@ -1668,6 +1668,12 @@ namespace MarmaraForum
                 float h = Hill(L, z + 3f) + 0.15f;
                 B.Box(stat, new Vector3(L - 0.25f, h / 2, z + 3f), new Vector3(0.5f, h, 6.05f), stone, true, null, "BackWall");
             }
+            // yokusun arka ucu: yukseltilmis zemin z=-150'de bosluga acilmasin; yol ve kaldirimda 1 m'lik korkuluk payi
+            {
+                float he = Hill(L, -150f), xr = SX2 + 73f;
+                B.Box(stat, new Vector3((L - 0.5f + xr) / 2, he / 2, -150.25f), new Vector3(xr - L + 0.5f, he, 0.5f), stone, true, null, "HillEndWall");
+                B.Box(stat, new Vector3((L - 0.5f + SX2 + 4f) / 2, he + 0.5f, -150.25f), new Vector3(SX2 + 4.5f - L, 1.1f, 0.5f), stone, true, null, "HillEndParapet");
+            }
             {
                 var path = SidePath();
                 for (int i = 0; i < path.Count - 1; i++)
