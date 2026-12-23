@@ -308,8 +308,17 @@ namespace MarmaraForum
                 float w = a.y - a.x, d = a.w - a.z;
                 int cars = 0;   // performans: her bolumde en fazla 28 basit araba, alana yayilir
                 float carP = 28f / (w / bay * d / mod * 2f);
-                var m = B.Lit(Color.white, 0.15f, 0, tex, new Vector2(w / bay, d / mod));
-                B.Box(stat, new Vector3((a.x + a.y) / 2, yt + 0.02f, (a.z + a.w) / 2), new Vector3(w - 0.6f, 0.04f, d - 0.6f), m, false, null, "RoofAsphalt", false);
+                // desen dogrudan konumdan: cizgiler a.x + 2.5k'da, yarim modul a.z'den baslar (kutu yuzunde desen ters donuyordu,
+                // arabalar cizgilerin ustune geliyordu)
+                var quad = new Mesh { name = "RoofAsphalt" };
+                float qx0 = a.x + 0.3f, qx1 = a.y - 0.3f, qz0 = a.z + 0.3f, qz1 = a.w - 0.3f, qy = yt + 0.04f;
+                Vector2 Uv(float x, float z) => new Vector2((x - a.x) / bay, (z - a.z) / mod);
+                quad.vertices = new[] { new Vector3(qx0, qy, qz0), new Vector3(qx0, qy, qz1), new Vector3(qx1, qy, qz1), new Vector3(qx1, qy, qz0) };
+                quad.uv = new[] { Uv(qx0, qz0), Uv(qx0, qz1), Uv(qx1, qz1), Uv(qx1, qz0) };
+                quad.triangles = new[] { 0, 1, 2, 0, 2, 3 }; quad.RecalculateNormals(); quad.RecalculateBounds();
+                var qgo = new GameObject("RoofAsphalt", typeof(MeshFilter), typeof(MeshRenderer)); qgo.transform.SetParent(stat, false);
+                qgo.GetComponent<MeshFilter>().sharedMesh = quad;
+                var qr = qgo.GetComponent<MeshRenderer>(); qr.sharedMaterial = B.Lit(Color.white, 0.15f, 0, tex); qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 // park etmis arabalar (desene oturur: modulun 2.5 ve 7.5 m'sinde, burun cizgiye dogru)
                 for (float z = a.z; z + 10f < a.w; z += mod)
                     foreach (float off in new[] { 2.5f, 7.5f })
@@ -318,7 +327,7 @@ namespace MarmaraForum
                         if (Mathf.Abs(cz - walkZ) < walkW / 2 + 3f) continue;
                         for (float x = a.x + 3f + bay / 2; x < a.y - 3f; x += bay)
                             if (R01() < carP && cars++ < 28)
-                                Hatchback(stat, new Vector3(x, yt + 0.04f, cz), off < 5f ? 180f : 0f, CarColor(R01()));
+                                Hatchback(stat, new Vector3(x - 0.5f, yt + 0.04f, cz), off < 5f ? 180f : 0f, CarColor(R01()));
                     }
             }
 

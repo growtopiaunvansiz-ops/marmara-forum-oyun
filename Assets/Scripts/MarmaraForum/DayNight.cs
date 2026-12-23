@@ -44,7 +44,7 @@ namespace MarmaraForum
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (instance) return;   // Gezinti modunda saat calismaz, isik hep gunduz kalir
+            if (instance) return;
             var go = new GameObject("DayNight");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<DayNight>();
@@ -190,10 +190,16 @@ namespace MarmaraForum
             int day = WorldClock.Day;
             float np = WorldClock.NightProgress;
             int key = -1; string msg = null;
-            if (!night && h >= 19f && h < 20f) { key = day * 10 + 1; msg = "<color=#FFB040>Gece yaklaşıyor!</color>\n<size=26>Bir sığınak bul ya da üssüne dön</size>"; }
+            if (!Outbreak.Enabled)   // Gezinti: zombi uyarisi yok
+            {
+                if (!night && h >= 19f && h < 20f) { key = day * 10 + 1; msg = "<color=#FFB040>Akşam oluyor</color>"; }
+                else if (night && np >= 0f && np < 0.03f) { key = day * 10 + 2; msg = "<color=#8FA8FF>Gece oldu</color>\n<size=26>F: el feneri</size>"; }
+                else if (!night && h >= 6f && h < 6.5f && day > 1) { key = day * 10 + 9; msg = "<color=#FFE080>Günaydın</color>"; }
+            }
+            else if (!night && h >= 19f && h < 20f) { key = day * 10 + 1; msg = "<color=#FFB040>Gece yaklaşıyor!</color>\n<size=26>Bir sığınak bul ya da üssüne dön</size>"; }
             else if (night && np >= 0f && np < 0.03f) { key = day * 10 + 2; msg = $"<color=#FF5040>GECE {day}</color>\n<size=26>Zombiler daha hızlı ve daha iyi duyuyor  •  F: el feneri</size>"; }
             else if (!night && h >= 6f && h < 6.5f && day > 1) { key = day * 10 + 9; msg = $"<color=#FFE080>Sabah oldu</color>\n<size=26>{day - 1}. geceden sağ çıktın</size>"; }
-            for (int i = 0; i < WorldClock.WaveAt.Length; i++)
+            for (int i = 0; Outbreak.Enabled && i < WorldClock.WaveAt.Length; i++)
                 if (night && np >= WorldClock.WaveAt[i] && np < WorldClock.WaveAt[i] + 0.03f)
                 { key = day * 10 + 3 + i; msg = $"<color=#FF3030>SÜRÜ GELİYOR!</color>\n<size=26>{i + 1}. dalga</size>"; }
             if (key >= 0 && key != lastEventKey) { lastEventKey = key; banner.text = msg; bannerUntil = Time.time + 5f; }

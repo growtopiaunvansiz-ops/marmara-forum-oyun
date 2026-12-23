@@ -155,7 +155,7 @@ namespace MarmaraForum
         public void Drive(Vector3 pos, Quaternion rot, float v)
         {
             float signed = Vector3.Dot(pos - transform.position, rot * Vector3.forward);
-            transform.SetPositionAndRotation(pos, rot);
+            transform.SetPositionAndRotation(pos, Settle(pos, rot.eulerAngles.y, 3.2f, 1f, Time.deltaTime));
             speed = v;
             Visual(signed, rot * Vector3.forward);
         }
@@ -175,7 +175,7 @@ namespace MarmaraForum
             var nr = Quaternion.Slerp(transform.rotation, rot, 1f - Mathf.Exp(-12f * dt));
             float signed = Vector3.Dot(np - transform.position, nr * Vector3.forward);
             speed = signed / dt;
-            transform.SetPositionAndRotation(np, nr);
+            transform.SetPositionAndRotation(np, Settle(np, nr.eulerAngles.y, 3.2f, 1f, Time.deltaTime));
             Visual(signed, nr * Vector3.forward);
         }
 

@@ -85,7 +85,7 @@ namespace MarmaraForum
                 else if (wheel < -0.1f) SelectSlot((selected.Value + 1) % HotbarSlots);
             }
 
-            if (kb.eKey.wasPressedThisFrame)
+            if (kb.eKey.wasPressedThisFrame && Time.time - pc.LastSitChange > 0.3f)
             {
                 if (Sleeping) SleepRpc(false, 0);   // uyurken E: kalk
                 else if (LookTarget) PickupRpc(LookTarget.NetworkObjectId);
@@ -94,6 +94,7 @@ namespace MarmaraForum
                 else if (LookTruck) pc.EnterTruck(LookTruck);   // tira bin (PlayerController.Truck.cs)
                 else if (LookHorse) pc.MountHorse(LookHorse);   // ata bin (PlayerController.Ride.cs)
                 else if (LookCar) RequestSteal();   // arabayi cal (NetPlayer.Car.cs)
+                else if (LookBench) SitOnBench(pc);   // banka otur (PlayerController.Sit.cs)
             }
             if (kb.gKey.wasPressedThisFrame && !Held.IsEmpty) DropRpc((byte)selected.Value);
             if (kb.rKey.wasPressedThisFrame) TryReload();

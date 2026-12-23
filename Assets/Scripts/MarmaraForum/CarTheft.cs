@@ -46,12 +46,12 @@ namespace MarmaraForum
                     if (pc && pc.PendingExitCar == st.car) pc.PendingExitCar = -1;
                     if (pc && pc.DrivenCar == car) continue;
                     car.Park(st.pos, st.yaw);
-                    car.ShowDriver(false);
+                    car.ShowDriver(false); car.ShowPlayer(-1, false);
                 }
                 else if (st.driver == me)
                 {
                     if (!pc) continue;
-                    if (pc.DrivenCar == car) { car.ShowDriver(pc.ThirdPersonCar); continue; }
+                    if (pc.DrivenCar == car) { car.ShowPlayer(PlayerAvatar.Selected, !pc.ThirdPersonCar); continue; }   // kendi karakterimiz
                     if (pc.PendingExitCar == st.car) continue;   // indik, sunucu henuz duymadi
                     if (!pc.DrivenCar && !pc.Dead && !car.Exploded) pc.EnterCar(car);
                 }
@@ -61,7 +61,7 @@ namespace MarmaraForum
                     var np = NetPlayer.Find(st.driver);
                     if (np) car.Follow(np.transform.position, np.transform.eulerAngles.y);
                     else car.Park(st.pos, st.yaw);
-                    car.ShowDriver(np);
+                    car.ShowDriver(false); car.ShowPlayer(np ? np.Character : -1, false);
                 }
             }
         }
@@ -86,7 +86,10 @@ namespace MarmaraForum
             Colors(r, out var shirt, out var pants, out var skin, out var hair);
             var root = new GameObject("Driver").transform;
             root.SetParent(car, false);
-            root.localPosition = SeatLocal;
+            // figur 1.45 m'ye kadar uzanir: arabanin tavanina gore kuculsun, kafasi tavandan cikmasin (CarCabin olculeri)
+            var cab = CarCabin.Of(car); float s = Mathf.Min(1f, (cab.Roof - 0.06f - 0.42f) / (1.45f - 0.52f));
+            root.localPosition = cab.Seat + Vector3.up * (0.42f - 0.52f * s);
+            root.localScale = Vector3.one * s;
             // kalca 0.55 m'de, govde hafif arkaya yaslanmis
             B.Box(root, new Vector3(0, 0.88f, -0.05f), new Vector3(0.42f, 0.6f, 0.24f), shirt, false, Quaternion.Euler(-10f, 0, 0), "Torso", false);
             B.Sphere(root, new Vector3(0, 1.3f, -0.08f), Vector3.one * 0.24f, skin, false, "Head", false);
@@ -151,10 +154,26 @@ namespace MarmaraForum
             Sfx.At(SfxBank.Hurt, door, 0.7f, 1.3f);   // kisa bir cigligi
         }
 
+        bool dead; Vector3 fall;
+
         void Update()
         {
             float dt = Time.deltaTime;
             t += dt;
+            if (dead)
+            {
+                if (fall != Vector3.zero) { transform.position += fall * dt; fall = Vector3.MoveTowards(fall, Vector3.zero, 11f * dt); }
+                if (t > 30f) Destroy(gameObject);
+                return;
+            }
+            foreach (var v in RoadVehicle.All)   // kacarken arac carparsa olur
+                if (v && v.Speed > 3f && t > 1f && v.Hits(transform.position + Vector3.up * 0.9f, 0.25f))
+                {
+                    dead = true; t = 0f; fall = Vector3.ProjectOnPlane(transform.position - v.transform.position, Vector3.up).normalized * Mathf.Min(v.Speed, 14f) * 0.7f;
+                    transform.rotation = Quaternion.Euler(-88f, transform.eulerAngles.y, 0); transform.position += Vector3.up * 0.15f;
+                    Sfx.At(SfxBank.BatHit, transform.position + Vector3.up, 1f, 0.7f); Sfx.At(SfxBank.Hurt, transform.position + Vector3.up, 0.9f);
+                    return;
+                }
             // ilk yarim saniye: kapidan cikis (yavas), sonra kos
             float speed = t < 0.5f ? 1.5f : 5.5f;
             transform.position += dir * speed * dt;

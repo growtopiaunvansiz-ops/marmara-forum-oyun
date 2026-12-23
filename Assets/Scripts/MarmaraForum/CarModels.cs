@@ -51,6 +51,9 @@ namespace MarmaraForum
             return true;
         }
 
+        /// <summary>Adi verilen modeli takar (sadece goruntu testi: Editor/ShotTool).</summary>
+        public static void AttachNamed(Transform car, string name) => Attach(car, Resources.Load<GameObject>("Cars/" + name), null);
+
         static void Attach(Transform car, GameObject i20, System.Action<Transform> dress)
         {
             var simple = car.GetComponentsInChildren<Renderer>();
@@ -58,6 +61,7 @@ namespace MarmaraForum
             model.name = "i20Model";
             model.localPosition = Vector3.zero; model.localRotation = Quaternion.identity;
             dress?.Invoke(model);
+            CarCabin.Fit(car, model, i20.name);   // donen direksiyon (CarCabin.cs)
             var rends = model.GetComponentsInChildren<Renderer>();
             // golge: gorunmez basit govde (734 bin ucgenli modelin golgesinden cok daha ucuz)
             var body = car.Find("Body");

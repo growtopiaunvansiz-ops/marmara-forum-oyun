@@ -13,7 +13,7 @@ namespace MarmaraForum
     {
         public static readonly List<Horse> All = new List<Horse>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => All.Clear();
+        static void ResetStatics() { All.Clear(); coats.Clear(); }
         static GameObject model;
 
         /// <summary>Eyerin (oyuncunun ayak noktasinin) atin ayak noktasina gore yuksekligi ve geriligi.</summary>
@@ -23,6 +23,55 @@ namespace MarmaraForum
         [System.NonSerialized] public bool RiddenLocally;
         /// <summary>Hiz (m/s): animasyon hizi bundan.</summary>
         [System.NonSerialized] public float Speed;
+
+        // atlarin cinsi: don (renk), ad, hiz ve dayaniklilik carpani. Numara (Index) her bilgisayarda ayni -> ayni at ayni renkte.
+        // Yaris icin secilebilir liste: Horse.All + Name/Coat/SpeedMul/Endurance.
+        public struct Breed { public string name, coat, coatName; public float speed, endurance; }
+        public static readonly Breed[] Breeds =
+        {
+            new Breed { name = "Pamuk", coat = "beyaz", coatName = "beyaz", speed = 1f, endurance = 1.1f },
+            new Breed { name = "Karayel", coat = "siyah", coatName = "siyah", speed = 1.1f, endurance = 0.85f },
+            new Breed { name = "Rüzgâr", coat = null, coatName = "doru", speed = 1.03f, endurance = 1f },
+            new Breed { name = "Bulut", coat = "kir", coatName = "kır", speed = 0.95f, endurance = 1.3f },
+            new Breed { name = "Güneş", coat = "altin", coatName = "altın", speed = 1.06f, endurance = 0.95f },
+            new Breed { name = "Şimşek", coat = "yagiz", coatName = "kestane", speed = 1.08f, endurance = 0.9f },
+            new Breed { name = "Yıldız", coat = "siyah", coatName = "siyah", speed = 0.98f, endurance = 1.2f },
+        };
+        Breed? breed;
+        public Breed Info => breed ?? (breed = Breeds[Mathf.Max(0, Index) % Breeds.Length]).Value;
+
+        /// <summary>Guc (0..1): dortnalda biter, yavasken dolar. Tukenince %30'a gelene kadar dortnala kalkamaz.</summary>
+        [System.NonSerialized] public float Stamina = 1f;
+        public bool Exhausted { get; private set; }
+        public void TickStamina(bool galloping, float dt)
+        {
+            if (galloping) Stamina -= dt / (12f * Info.endurance);
+            else Stamina += dt / (Speed < 1f ? 14f : 24f);
+            Stamina = Mathf.Clamp01(Stamina);
+            if (Stamina <= 0f) Exhausted = true; else if (Stamina >= 0.3f) Exhausted = false;
+        }
+
+        static readonly Dictionary<(Material, string), Material> coats = new Dictionary<(Material, string), Material>();
+        void ApplyCoat()
+        {
+            var tex = Info.coat == null ? null : Resources.Load<Texture2D>("Horses/coat_" + Info.coat);
+            if (!tex) return;
+            foreach (var r in GetComponentsInChildren<Renderer>())
+            {
+                var ms = r.sharedMaterials;
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    if (!ms[i]) continue;
+                    if (!coats.TryGetValue((ms[i], Info.coat), out var m) || !m)
+                    {
+                        coats[(ms[i], Info.coat)] = m = new Material(ms[i]);
+                        foreach (var p in new[] { "baseColorTexture", "_BaseMap", "_MainTex" }) if (m.HasProperty(p)) { m.SetTexture(p, tex); break; }
+                    }
+                    ms[i] = m;
+                }
+                r.sharedMaterials = ms;
+            }
+        }
 
         Animation anim;
         AnimationState walk;
@@ -55,6 +104,7 @@ namespace MarmaraForum
 
         void Start()
         {
+            ApplyCoat();
             anim = GetComponentInChildren<Animation>();
             if (anim)
             {
@@ -117,6 +167,7 @@ namespace MarmaraForum
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
             if (!RiddenLocally)
             {
+                TickStamina(false, dt);
                 var r = RemoteRider;
                 if (r)
                 {

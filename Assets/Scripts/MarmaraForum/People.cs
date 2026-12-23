@@ -240,6 +240,46 @@ namespace MarmaraForum
             if (model) model.SetDown(true);
         }
 
+        bool runOver;          // araba carpti: olu; uzun sure yerde kalir, kimse bakmazken yerine yenisi gelir
+        Vector3 throwVel; float throwY; int hitCheck;
+
+        /// <summary>Hareket eden bir arac (trafik, otobus, kamyon ya da oyuncunun arabasi) govdesiyle degiyorsa: savrulur ve olur.</summary>
+        bool HitByVehicle(Vector3 p)
+        {
+            if (runOver || (hitCheck++ + seed) % 2 != 0) return false;
+            if (!float.IsNaN(groundY)) p.y = groundY;
+            foreach (var v in RoadVehicle.All)
+            {
+                if (!v || v.Speed < 2.5f) continue;
+                Vector3 rel = v.transform.position - p;
+                float reach = v.halfLen + 2f;
+                if (rel.x * rel.x + rel.z * rel.z > reach * reach || !v.Hits(p + Vector3.up * 0.9f, 0.3f)) continue;
+                Vector3 side = Vector3.ProjectOnPlane(-rel, Vector3.up).normalized;
+                Vector3 fwd = v.longX ? v.transform.right * (Vector3.Dot(v.transform.right, -rel) >= 0f ? 1f : -1f) : v.transform.forward * (Vector3.Dot(v.transform.forward, -rel) >= -1f ? 1f : -1f);
+                fwd.y = 0f;
+                throwVel = (fwd.normalized * 0.8f + side * 0.35f) * Mathf.Min(v.Speed, 16f) * 0.75f + Vector3.up * Mathf.Min(2f + v.Speed * 0.22f, 5f);
+                throwY = 0f; runOver = true; hp = 0;
+                mood = Mood.Down; moodUntil = Time.time + 45f;
+                if (model) model.SetDown(true);
+                Sfx.At(SfxBank.BatHit, transform.position + Vector3.up, 1f, 0.7f, 40f);
+                Sfx.At(SfxBank.Hurt, transform.position + Vector3.up, 0.9f, Random.Range(0.8f, 1.1f), 30f);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Carpma sonrasi savrulma: once havada, sonra yerde suruklenip durur; duvarda kesilir.</summary>
+        void Thrown(float dt)
+        {
+            if (throwVel == Vector3.zero) return;
+            Vector3 flat = new Vector3(throwVel.x, 0, throwVel.z), p = transform.position; float step = flat.magnitude * dt;
+            if (step > 1e-4f && Physics.Raycast(p + Vector3.up * 0.6f, flat, out var hit, step + 0.4f, ~0, QueryTriggerInteraction.Ignore)
+                && !hit.collider.GetComponentInParent<RoadVehicle>() && !hit.collider.GetComponentInParent<NPCWalker>()) { throwVel.x = throwVel.z = 0f; flat = Vector3.zero; }
+            throwVel.y -= 12f * dt; throwY += throwVel.y * dt;
+            if (throwY <= 0f) { throwY = 0f; throwVel.y = 0f; flat = Vector3.MoveTowards(flat, Vector3.zero, 11f * dt); throwVel = flat; }
+            transform.position = p + flat * dt;
+        }
+
         void TakeHit(int dmg, Transform from)
         {
             hp -= dmg; hits++;
@@ -273,8 +313,22 @@ namespace MarmaraForum
             if (mood == Mood.Calm) return false;
             float now = Time.time;
             Vector3 p = transform.position;
+            if (HitByVehicle(p)) return true;
             switch (mood)
             {
+                case Mood.Down when runOver:
+                {
+                    Thrown(dt);
+                    var cam = Camera.main;   // kimse gormezken yenisi gelsin
+                    if (now >= moodUntil && (!cam || ((cam.transform.position - p).sqrMagnitude > 900f && (cam.transform.position - calmPos).sqrMagnitude > 900f)))
+                    {
+                        runOver = false; hp = MaxHp; hits = 0; mood = Mood.Calm; foe = null; throwY = 0f; groundY = float.NaN;
+                        if (model) model.SetDown(false);
+                        transform.position = lastPos = calmPos;
+                        return false;
+                    }
+                    break;
+                }
                 case Mood.Down:
                     if (now >= moodUntil) { hp = MaxHp; hits = 0; mood = Mood.Return; if (model) model.SetDown(false); }
                     break;
@@ -353,6 +407,7 @@ namespace MarmaraForum
             }
             if (float.IsNaN(groundY)) return;
             p.y = Mathf.Abs(p.y - groundY) > 0.6f ? groundY : Mathf.Lerp(p.y, groundY, 1f - Mathf.Exp(-12f * dt));
+            if (runOver) p.y = groundY + throwY;
             transform.position = p;
         }
 

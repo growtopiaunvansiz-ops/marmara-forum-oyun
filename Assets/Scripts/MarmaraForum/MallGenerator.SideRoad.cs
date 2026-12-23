@@ -43,7 +43,7 @@ namespace MarmaraForum
             var zs = new List<float>();
             for (float t = 90f; t > 0.1f; t -= 15f) zs.Add(zn - nr + nr * Mathf.Sin(t * Mathf.Deg2Rad));
             for (float z = zn - nr; z > 0.1f; z -= 1.5f) zs.Add(z);
-            for (float z = 0f; z >= -150f; z -= 2f) zs.Add(z);
+            for (float z = 0f; z >= HillZ0; z -= 2f) zs.Add(z);
             float Inset(float z) { float u = z - (zn - nr); return u <= 0f ? 0f : nr - Mathf.Sqrt(Mathf.Max(0f, nr * nr - u * u)); }
             float ML(float z) => SideX(OffUp1, z) + Inset(z);
             float MR(float z) => DnL(z) - Inset(z);
@@ -120,7 +120,7 @@ namespace MarmaraForum
             // ---- inen kolun sag kenarinda bordur (kosede caddeye kadar doner)
             zs.Clear();
             for (float t = 90f; t > 0.1f; t -= 5f) zs.Add(DnCZ + DnRad * Mathf.Sin(t * Mathf.Deg2Rad));
-            for (float z = DnCZ; z >= -150f; z -= 2f) zs.Add(z);
+            for (float z = DnCZ; z >= HillZ0; z -= 2f) zs.Add(z);
             for (int i = 0; i < zs.Count - 1; i++)
             {
                 float a = zs[i], b = zs[i + 1]; var m = i % 3 == 0 ? my : mk;
@@ -135,7 +135,7 @@ namespace MarmaraForum
                 var d = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
                 path.Add((new Vector2(L, 0) + d * RoadRC, d));
             }
-            for (float z = 0f; z >= -150f; z -= 2f) path.Add((new Vector2(L + RoadRC, z), Vector2.right));
+            for (float z = 0f; z >= HillZ0; z -= 2f) path.Add((new Vector2(L + RoadRC, z), Vector2.right));
             Vector3 P(int i, float off, float y) { var q = path[i].c + path[i].n * off; return V(q.x, y, q.y); }
             for (int i = 0; i < path.Count - 1; i++)
             {
@@ -153,12 +153,12 @@ namespace MarmaraForum
                 B.Box(stat, (a + b) / 2, new Vector3(0.15f, 0.01f, (b - a).magnitude + 0.03f), mLine, false, Quaternion.LookRotation(b - a), "SideLine", false);
             }
             float RE(float q) => DnCX - DnRad;                       // sag kenar (agizdaki acilma haric)
-            for (float z = 34f; z > -149f; z -= 2f)
+            for (float z = 34f; z > HillZ0 + 1f; z -= 2f)
             {
                 bool dash = Mathf.RoundToInt((34f - z) / 2f) % 3 == 0;
                 if (z <= UtZ) Line(q => DnL(q) + 0.45f, z, z - 2f);
                 Line(q => DnArc(DnRad + 0.45f, q), z, z - 2f);
-                if (dash) Line(q => (IR(q) + RE(q)) / 2, z, z - 2f);      // caddeye giden iki seridin arasi
+                if (dash && z < StopZ - 1f) Line(q => (IR(q) + RE(q)) / 2, z, z - 2f);      // caddeye giden iki seridin arasi
                 if (z > 14f) Line(q => IR(q) + 0.4f, z, z - 2f);          // ada kenari
                 else if (z > -22f || dash) Line(q => IR(q), z, z - 2f);   // donus seridi: agza yakin duz cizgi, yukarida kesik
             }
@@ -173,7 +173,7 @@ namespace MarmaraForum
             }
             Arc(UtR + 0.45f, UtR + 0.45f, 0f, 180f);      // burnun etrafi
             Arc(UtA - 0.4f, UtB - 0.4f, 30f, 114f);       // donusun dis kenari
-            B.Box(stat, new Vector3((IR(36f) + RE(36f) + 1f) / 2, Hill(L, 36f) + 0.05f, 36f), new Vector3(RE(36f) - IR(36f), 0.01f, 0.4f), mLine, false, null, "StopLine", false);
+            B.Box(stat, new Vector3((IR(StopZ) + RE(StopZ) + 0.6f) / 2, Hill(L, StopZ) + 0.055f, StopZ), new Vector3(RE(StopZ) - IR(StopZ), 0.01f, 0.45f), mLine, false, null, "StopLine", false);
 
             // ---- adanin donuse ve inen kola bakan kenarlarinda celik oto korkuluk (fotograf)
             var steel = B.Lit(new Color(0.62f, 0.64f, 0.66f), 0.45f, 0.6f);
@@ -194,7 +194,7 @@ namespace MarmaraForum
             // ---- refujdeki camlar: egri govde, koyu ve yayvan tepe
             var bark = B.Lit(Color.white, 0.03f, 0, Tex.Noise("pinebark", new Color(0.3f, 0.2f, 0.14f), 0.2f, 64, 62));
             var needle = B.Lit(Color.white, 0.03f, 0, Tex.Noise("pineleaf", new Color(0.13f, 0.25f, 0.1f), 0.3f, 128, 63), new Vector2(3f, 3f));
-            for (float z = 1f; z > -146f; z -= 10.5f)
+            for (float z = 1f; z > HillZ0 + 6f; z -= z > -60f ? 10.5f : 21f)   // yukarida seyrek (fotograf)
             {
                 float zz = z + (Hash2(z, 2f) - 0.5f) * 4f, x = Mathf.Lerp(SideX(OffUp1, zz), DnL(zz), 0.5f + (Hash2(z, 1f) - 0.5f) * 0.25f);
                 Pine(new Vector3(x, Hill(L, zz) + 0.25f, zz), 0.9f + Hash2(z, 3f) * 0.4f, z, bark, needle);
@@ -209,7 +209,7 @@ namespace MarmaraForum
             var pillar = B.Lit(new Color(0.5f, 0.27f, 0.2f), 0.15f);
             var rail = B.Lit(new Color(0.72f, 0.73f, 0.74f), 0.4f, 0.3f);
             const float step = 5f;
-            for (float z = 14f; z > -148f; z -= step)
+            for (float z = 14f; z > AptZ1 + 3f; z -= step)
             {
                 var a = new Vector3((WalkR(z) + 0.2f), 0, z); var b = new Vector3((WalkR(z - step) + 0.2f), 0, z - step);
                 float ya = Hill(L, a.z), yb = Hill(L, b.z), lo = Mathf.Min(ya, yb) - 0.3f, hi = Mathf.Max(ya, yb) + 1.0f;
@@ -225,16 +225,12 @@ namespace MarmaraForum
 
             // ---- tepenin dogu yamaci: yukselen cimen bosta bitmesin, zemine kadar insin
             var sk = new SideMesh();
-            for (float z = 34f; z > -150f; z -= 4f)
+            for (float z = 34f; z > HillZ0; z -= 4f)
             {
-                float z1 = Mathf.Max(z - 4f, -150f), xa = HillX1, xb = HillX1, ya = Hill(L, z), yb = Hill(L, z1);
+                float z1 = Mathf.Max(z - 4f, HillZ0), xa = HillX1, xb = HillX1, ya = Hill(L, z), yb = Hill(L, z1);
                 sk.Quad(new Vector3(xa - 0.2f, ya + 0.02f, z), new Vector3(xb - 0.2f, yb + 0.02f, z1), new Vector3(xa + ya * 1.6f + 0.2f, 0f, z), new Vector3(xb + yb * 1.6f + 0.2f, 0f, z1), true);
             }
             sk.Build(stat, "HillSkirt", grass, 0.1f);
-            // yamacin arka ucundaki ucgen
-            float ex = HillX1, eh = Hill(L, -150f);
-            var tri = new SideMesh(); tri.Tri(new Vector3(ex, 0, -150f), new Vector3(ex, eh, -150f), new Vector3(ex + eh * 1.6f, 0, -150f));
-            tri.Build(stat, "HillSkirtEnd", stone, 0.1f);
         }
 
         Mesh[] pineCrowns;   // 3 farkli tepe; butun camlar bunlari paylasir

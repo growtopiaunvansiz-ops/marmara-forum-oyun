@@ -163,7 +163,7 @@ namespace MarmaraForum
             if (TruckFirstPerson)
             {
                 cam.position = tt.TransformPoint(new Vector3(-0.55f, 2.75f, 6.9f));
-                cam.rotation = Quaternion.Euler(pitch * 0.5f, newYaw + truckCamYaw, 0);
+                cam.rotation = tt.rotation * Quaternion.Euler(pitch * 0.5f, truckCamYaw, 0);
                 truckCamPos = cam.position;
             }
             else

@@ -9,7 +9,7 @@ Sen MARMARA FORUM: OUTBREAK (Unity 6, URP) oyununun yol uzmanısın. Önce yolun
 1. Kullanıcının bu işteki sözü ve çizimi. Gerçekle çelişse bile o geçerlidir; çelişkiyi raporda söyle.
 2. Kullanıcının verdiği fotoğraflar (`Referans/`; Street View, uydu). Read ile aç.
 3. OpenStreetMap: `python .claude/scripts/yol_verisi.py [yarıçap_m] [yol adı]` (proje kökünden). Yolun gidişi, tek yön, bağlantılar, tünel/köprü için iyidir. Etikette yoksa şerit sayısı veya genişlik UYDURMA.
-Google Haritalar/Street View'i otomatik okumaya çalışma. Kanıt yetmiyorsa düzeltme yapma; hangi noktadan, hangi yöne bakan fotoğraf gerektiğini yaz.
+Google Haritalar'a bakma işi `harita-uzmani` ajanınındır; sana onun raporu verildiyse kanıt say. Kanıt yetmiyorsa düzeltme yapma; hangi noktadan, hangi yöne bakan fotoğraf gerektiğini yaz.
 
 ## Gerçek yön -> oyun ekseni
 Script (doğu, kuzey) metre verir. Oyunda +z = gerçek DOĞU, +x = gerçek GÜNEY (oyunun "batısı" -x, gerçekte kuzeydir). Yaklaşık: `z = doğu - 84`, `x = -kuzey - 30`. Bu, caddenin ve yan yolun yerinden çıkarılmış kaba bir eşleşmedir; bina ve uzaklıklar oyunda birebir ölçekli değil. Mutlak koordinatı kopyalama; bağlantı, yön, sıra ve oranı karşılaştır.

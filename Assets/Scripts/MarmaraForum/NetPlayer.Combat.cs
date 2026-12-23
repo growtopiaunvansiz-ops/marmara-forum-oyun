@@ -105,6 +105,8 @@ namespace MarmaraForum
             if (!IsOwner) return;
             var pc = PlayerController.Instance;
             if (!pc) return;
+            bool sit = pc.Sitting && !IsDead && !PlayerController.InMenu;
+            if (sitting.Value != sit) sitting.Value = sit;
 
             if (IsDead)
             {
@@ -115,11 +117,12 @@ namespace MarmaraForum
 
             if (PlayerController.InMenu) { lockedSince = -1f; SetBuilding(false); return; }
             DrivingCar = pc.DrivenCar;
-            if (pc.RiddenHorse || pc.DrivenTruck) { SetBuilding(false); FuelCar = null; LookCar = null; LookHorse = null; LookTruck = null; LookTarget = null; LookNode = null; return; }   // atta: silah/esya yok
+            if (pc.RiddenHorse || pc.DrivenTruck || pc.Sitting) { LookBench = false; SetBuilding(false); FuelCar = null; LookCar = null; LookHorse = null; LookTruck = null; LookTarget = null; LookNode = null; return; }   // atta: silah/esya yok
             FindLookHorse(pc);
             FindLookTruck(pc);
             if (pc.DrivenCar) { SetBuilding(false); FuelCar = null; LookCar = null; LookTarget = null; LookNode = null; RunOverCheck(pc); return; }   // arabada: silah/esya yok
             FindLookCar(pc);   // yanimizdaki calinabilir araba (NetPlayer.Car.cs)
+            FindLookBench(pc);
             CarHitCheck(pc);
             // imleci kilitleyen ilk tiklama vurus sayilmasin
             if (!pc.Locked) lockedSince = -1f;

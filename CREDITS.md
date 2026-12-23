@@ -52,3 +52,6 @@
   Değişiklik: zemin parçaları atıldı, yapraklar saydam kesimli yapıldı, parlaklık kaldırıldı, parçalar birleştirildi, ölçeklendi.
 - **Zombi karakterleri** (Yaku J Ignite, Zombiegirl W Kurniawan, Whiteclown N Hallin) ve **zombi animasyonları**
   (Scary Zombie Pack): Adobe Mixamo (https://www.mixamo.com).
+- **Çim:** "Grass" by **Cosmic_dust** — Sketchfab, lisans: Creative Commons Attribution 4.0
+  (http://creativecommons.org/licenses/by/4.0/).
+  Değişiklik: 2400 yapraktan küçük demetler seçildi, sadeleştirildi, dokular tek resimde birleştirildi, ölçeklendi.

@@ -163,7 +163,7 @@ namespace MarmaraForum
 
         static bool UnderDriver(Transform t, Transform car)
         {
-            for (; t && t != car; t = t.parent) if (t.name == "Driver") return true;
+            for (; t && t != car; t = t.parent) if ((t.name == "Driver" || t.name == "SeatedPlayer")) return true;
             return false;
         }
 

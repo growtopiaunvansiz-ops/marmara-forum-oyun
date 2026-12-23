@@ -45,7 +45,7 @@ namespace MarmaraForum
             var car = DrivenCar;
             if (!car) return;
             DrivenCar = null;
-            car.ShowDriver(false);
+            car.ShowDriver(false); car.ShowPlayer(-1, false); car.Cabin.Headlights(false);
             car.Drive(car.transform.position, car.transform.eulerAngles.y, 0f, 0f);
             var ct = car.transform;
             // sol kapidan in; dolu ise sag kapi, sonra arka
@@ -67,7 +67,7 @@ namespace MarmaraForum
         }
 
         /// <summary>Carpisma/zemin kontrolunde sayilmayanlar: arabanin kendi parcalari ve zombiler.</summary>
-        static bool Ignore(Collider c, Transform car) => c.transform.IsChildOf(car) || c.GetComponentInParent<Zombie>() || c.GetComponent<CarDebris>();
+        static bool Ignore(Collider c, Transform car) => c.transform.IsChildOf(car) || c.GetComponentInParent<Zombie>() || c.GetComponentInParent<NPCWalker>() || c.GetComponent<CarDebris>();
 
         void DriveUpdate(Keyboard kb, Mouse ms, float dt)
         {
@@ -198,6 +198,7 @@ namespace MarmaraForum
             if (bestY > float.NegativeInfinity) groundY = bestY;
             pos.y = Mathf.Lerp(pos.y, groundY, 1f - Mathf.Exp(-12f * dt));
 
+            car.Cabin.Headlights(WorldClock.Darkness > 0.35f);   // gece farlar
             car.Drive(pos, newYaw, carSpeed, dt, carSteer * maxSteer);   // on tekerlekler direksiyonla doner
 
             // ---- hasarli motor: kaputtan duman tuter
@@ -241,8 +242,8 @@ namespace MarmaraForum
             }
             else
             {
-                cam.position = ct.TransformPoint(CarTheft.SeatLocal + new Vector3(0f, 1.25f, -0.05f));
-                cam.rotation = Quaternion.Euler(pitch * 0.5f, newYaw + carCamYaw, 0);
+                cam.position = ct.TransformPoint(car.Cabin.Eye);
+                cam.rotation = ct.rotation * Quaternion.Euler(pitch * 0.5f, carCamYaw, 0);   // yokusta araba ile egilir
                 carCamPos = cam.position;
             }
             LookingBack = false;

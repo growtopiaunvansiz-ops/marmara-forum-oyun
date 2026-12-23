@@ -96,6 +96,7 @@ namespace MarmaraForum
             BuildPeople();
             BuildWrecks();   // en sonda: ayri rastgele sayi, diger her seyin yeri degismesin
             BuildAnnex();    // yuvarlak binanin yanindaki ek bina (MallGenerator.E5.cs, kendi rastgele sayisi)
+            GrassField.Create(transform, stat);   // gercek cim (statik birlestirmeden once: yollarin yeri okunur)
             if (!runtime) return;
             SpawnPlayer();
 
@@ -642,6 +643,7 @@ namespace MarmaraForum
         void Bench(Transform parent, Vector3 p, Quaternion rot)
         {
             B.Box(parent, p + Vector3.up * 0.45f, new Vector3(2f, 0.1f, 0.6f), mWood, true, rot, "Bench");
+            BenchSpot(parent, p, rot, 0.5f);
             B.Box(parent, p + Vector3.up * 0.2f + rot * new Vector3(-0.8f, 0, 0), new Vector3(0.1f, 0.4f, 0.5f), mDark, false, rot);
             B.Box(parent, p + Vector3.up * 0.2f + rot * new Vector3(0.8f, 0, 0), new Vector3(0.1f, 0.4f, 0.5f), mDark, false, rot);
         }
@@ -1396,6 +1398,7 @@ namespace MarmaraForum
                 var ac = car.gameObject.AddComponent<AvenueCar>();
                 ac.dir = east ? 1f : -1f; ac.maxSpeed = 10f + 5f * (float)xr.NextDouble(); ac.crossingX = EX;
             }
+            BuildSideTraffic();
         }
         int carModelIdx;
         bool lightCars;   // true iken Hatchback yuksek detayli gercek modeli eklemez (otopark catisindaki cok sayida araba: GPU coküyordu)
@@ -1484,41 +1487,50 @@ namespace MarmaraForum
             DayNight.Lamps.Add(p + new Vector3(0, 9.4f, side * 2.0f));   // gece burada isik yanar (Asama 9)
         }
 
-        /// <summary>Signal pole with a long curved arm reaching over the lanes (side = +1 arm towards +z).</summary>
-        void TrafficLight(Vector3 p, float side)
+        /// <summary>Signal pole with a long curved arm reaching over the lanes (side = +1 arm towards +z).
+        /// Lambalar sadece gelen araclara bakan yuzde (cadde: AVM tarafi seritler +x'e, park tarafi -x'e gider).
+        /// face: 0 otomatik. sideRoad: yan yolun kendi isik sirasi. ped: yaya lambasi ve dugme.</summary>
+        void TrafficLight(Vector3 p, float side, float face = 0f, bool sideRoad = false, bool ped = true, float reach = 7.5f)
         {
+            if (face == 0f) face = p.z + side * 4f < (AV1 + AV2) / 2f ? -1f : 1f;
             var pole = B.Lit(new Color(0.45f, 0.47f, 0.5f), 0.5f, 0.6f);
             B.Cyl(stat, p + Vector3.up * 3.4f, 0.14f, 6.8f, pole, true, null, "SignalPole");
             // curved arm: segments bending from vertical to horizontal
             Vector3 prev = p + Vector3.up * 6.6f;
-            for (int i = 1; i <= 10; i++)
+            for (int i = 1; i <= 10 && reach > 0f; i++)
             {
                 float t = i / 10f;
-                var pt = p + new Vector3(0, 6.6f + Mathf.Sin(t * Mathf.PI * 0.5f) * 1.4f, side * (t * 7.5f));
+                var pt = p + new Vector3(0, 6.6f + Mathf.Sin(t * Mathf.PI * 0.5f) * 1.4f, side * (t * reach));
                 var d = pt - prev;
                 B.Box(stat, (pt + prev) / 2, new Vector3(0.12f, 0.12f, d.magnitude + 0.05f), pole, false, Quaternion.LookRotation(d), "SignalArm");
                 prev = pt;
             }
-            SignalHead(prev + new Vector3(0, -0.75f, 0), -side);
-            SignalHead(p + new Vector3(0, 6.6f + 0.7f * 1.4f - 0.8f, side * 3.8f), -side);
-            SignalHead(p + new Vector3(0.25f, 3.2f, 0), -side);
-            // pedestrian signal + push button, facing the crossing
-            var ped = p + new Vector3(side > 0 ? -0.25f : 0.25f, 2.4f, 0);
-            B.Box(stat, ped, new Vector3(0.3f, 0.55f, 0.28f), mDark, false, null, "PedSignal");
-            B.Box(stat, ped + new Vector3(side > 0 ? -0.16f : 0.16f, 0.12f, 0), new Vector3(0.02f, 0.18f, 0.16f), TrafficSignals.PedRedMat, false, null, "PedRed", false);
-            B.Box(stat, ped + new Vector3(side > 0 ? -0.16f : 0.16f, -0.12f, 0), new Vector3(0.02f, 0.18f, 0.16f), TrafficSignals.PedGreenMat, false, null, "PedGreen", false);
+            if (reach > 0f)
+            {
+                SignalHead(prev + new Vector3(0, -0.75f, 0), face, sideRoad);
+                SignalHead(p + new Vector3(0, 6.6f + 0.7f * 1.4f - 0.8f, side * reach * 0.507f), face, sideRoad);
+            }
+            SignalHead(p + new Vector3(face * 0.25f, 3.2f, 0), face, sideRoad);
+            if (!ped) return;
+            // pedestrian signal + push button, facing the people waiting on the other side of the crossing
+            var pd = p + new Vector3(-face * 0.25f, 2.4f, 0);
+            B.Box(stat, pd, new Vector3(0.28f, 0.55f, 0.3f), mDark, false, null, "PedSignal");
+            B.Box(stat, pd + new Vector3(0, 0.12f, side * 0.16f), new Vector3(0.16f, 0.18f, 0.02f), TrafficSignals.PedRedMat, false, null, "PedRed", false);
+            B.Box(stat, pd + new Vector3(0, -0.12f, side * 0.16f), new Vector3(0.16f, 0.18f, 0.02f), TrafficSignals.PedGreenMat, false, null, "PedGreen", false);
             B.Box(stat, p + new Vector3(0, 1.1f, -side * 0.18f), new Vector3(0.18f, 0.28f, 0.14f), B.Lit(new Color(0.9f, 0.75f, 0.1f), 0.4f), false, null, "PushButton");
         }
 
-        void SignalHead(Vector3 c, float faceZ)
+        /// <summary>Uc lambali isik kutusu: lambalar face yonunde (yerel x), ustlerinde kucuk siperlik; arkasi duz siyah.</summary>
+        void SignalHead(Vector3 c, float face, bool sideRoad = false)
         {
-            // faces traffic coming along x in both directions: lamps on the +x and -x sides
             B.Box(stat, c, new Vector3(0.4f, 1.15f, 0.42f), mDark, false, null, "SignalHead");
-            foreach (float sx in new[] { -0.21f, 0.21f })
+            float sx = face * 0.21f;
+            var mats = sideRoad ? new[] { TrafficSignals.SideRedMat, TrafficSignals.SideAmberMat, TrafficSignals.SideGreenMat } : new[] { TrafficSignals.RedMat, TrafficSignals.AmberMat, TrafficSignals.GreenMat };
+            for (int i = 0; i < 3; i++)
             {
-                B.Box(stat, c + new Vector3(sx, 0.35f, 0), new Vector3(0.02f, 0.26f, 0.26f), TrafficSignals.RedMat, false, null, "Red", false);
-                B.Box(stat, c + new Vector3(sx, 0f, 0), new Vector3(0.02f, 0.26f, 0.26f), TrafficSignals.AmberMat, false, null, "Amber", false);
-                B.Box(stat, c + new Vector3(sx, -0.35f, 0), new Vector3(0.02f, 0.26f, 0.26f), TrafficSignals.GreenMat, false, null, "Green", false);
+                float y = 0.35f - i * 0.35f;
+                B.Box(stat, c + new Vector3(sx, y, 0), new Vector3(0.02f, 0.26f, 0.26f), mats[i], false, null, i == 0 ? "Red" : i == 1 ? "Amber" : "Green", false);
+                B.Box(stat, c + new Vector3(sx + face * 0.1f, y + 0.15f, 0), new Vector3(0.2f, 0.02f, 0.3f), mDark, false, null, "SignalVisor", false);
             }
         }
 
@@ -1662,7 +1674,7 @@ namespace MarmaraForum
             var strips = new[] { OffUp0, -3.3f, 0.4f, OffUp1 };
             for (int i = 0; i < strips.Length - 1; i++) PathMesh("SideRoad", strips[i], strips[i + 1], AV0, 0.04f, mAsphalt, 0.1f);
             // caddeye inen kol: duz iner, agizda saga genis yayla acilir (kullanicinin cizimi); aradaki ucgen ada refuj
-            foreach (var (z0, z1, st) in new[] { (-150f, 20f, 1.5f), (20f, AV0, 0.4f) })
+            foreach (var (z0, z1, st) in new[] { (HillZ0, 20f, 1.5f), (20f, AV0, 0.4f) })
             {
                 RoadMesh("SideRoadGap", z => SideX(OffUp1, z), DnL, z0, z1, 0.035f, mAsphalt, 0.1f, null, st);
                 RoadMesh("SideRoadDown", DnL, DnR, z0, z1, 0.04f, mAsphalt, 0.1f, null, st);
@@ -1674,20 +1686,15 @@ namespace MarmaraForum
             // as the road bends away, a sidewalk keeps following its left kerb, with a grass verge behind it
             // (kenar = asfaltin gercek AVM tarafi kenari: yol kivrilinca kenar, orta cizgiden 7 m'nin capraz izdusumune kayar;
             //  eskiden sabit SX1+Bend kullaniliyordu ve kivrimda kaldirimla asfalt arasinda bosluk aciliyordu)
-            RoadMesh("BendWalk", z => Mathf.Max(SX1, SideRoadEdgeX(z) - 3.5f), z => SideRoadEdgeX(z) + 0.25f, -150f, 0f, 0.15f, mPaving, 0.25f);
-            RoadMesh("BendVerge", z => SX1, z => Mathf.Max(SX1 + 0.001f, SideRoadEdgeX(z) - 3.5f), -150f, 0f, 0.1f, grass, 0.1f);
+            RoadMesh("BendWalk", z => Mathf.Max(SX1, SideRoadEdgeX(z) - 3.5f), z => SideRoadEdgeX(z) + 0.25f, HillZ0, 0f, 0.15f, mPaving, 0.25f);
+            RoadMesh("BendVerge", z => SX1, z => Mathf.Max(SX1 + 0.001f, SideRoadEdgeX(z) - 3.5f), HillZ0, 0f, 0.1f, grass, 0.1f);
             // retaining wall behind the mall where the raised ground meets the flat lot
             for (float z = -150f; z < -R; z += 6f)
             {
                 float h = Hill(L, z + 3f) + 0.15f;
                 B.Box(stat, new Vector3(L - 0.25f, h / 2, z + 3f), new Vector3(0.5f, h, 6.05f), stone, true, null, "BackWall");
             }
-            // yokusun arka ucu: yukseltilmis zemin z=-150'de bosluga acilmasin; yol ve kaldirimda 1 m'lik korkuluk payi
-            {
-                float he = Hill(L, -150f), xr = HillX1;
-                B.Box(stat, new Vector3((L - 0.5f + xr) / 2, he / 2, -150.25f), new Vector3(xr - L + 0.5f, he, 0.5f), stone, true, null, "HillEndWall");
-                B.Box(stat, new Vector3((L - 0.5f + SideX(OffWalk, -150f)) / 2, he + 0.5f, -150.25f), new Vector3(SideX(OffWalk, -150f) + 0.5f - L, 1.1f, 0.5f), stone, true, null, "HillEndParapet");
-            }
+            BuildUpperRoad(grass, stone, bollard);   // yokusun yukarisi (MallGenerator.UpperRoad.cs)
             {
                 var path = SidePath();
                 for (int i = 0; i < path.Count - 1; i++)
@@ -1745,17 +1752,19 @@ namespace MarmaraForum
                 if (z > DrvZ + 2f || z < DrvZ - 12f)   // otopark giris yolunun agzinda baba yok
                     B.Sphere(stat, new Vector3(SideRoadEdgeX(z) - 0.45f, Hill(SX1, z) + 0.32f, z), new Vector3(0.42f, 0.36f, 0.42f), bollard, false, "Bollard");
             // lamps + posters along the climb
-            for (float z = 20f; z > -140f; z -= 24f)
+            for (float z = 20f; z > HillZ0 + 10f; z -= 24f)
             {
                 float y = Hill(SX2, z) + 0.15f;
                 StreetLamp(new Vector3(DnR(z) + 0.8f, y, z), -1f, B.Unlit(new Color(1f, 0.96f, 0.85f)));
             }
-            // corner traffic light where the side road meets the avenue
-            TrafficLight(new Vector3(DnCX - 5f, 0.15f, SW0 + 1.8f), 1f);
-
             // 5-6 storey apartment blocks across the side road and across the avenue (like the street view)
             for (float z = -130f; z < 20f; z += 30f)
-                Apartment(new Vector3(SX2 + 40f + Bend(z) + Rnd(-2f, 3f), Hill(SX2, z), z + Rnd(-3f, 3f)), Rnd(20f, 26f), Rnd(14f, 18f), 5 + rng.Next(2));
+            {
+                var ap = new Vector3(SX2 + 40f + Bend(z) + Rnd(-2f, 3f), Hill(SX2, z), z + Rnd(-3f, 3f));
+                float aw = Rnd(20f, 26f), ad = Rnd(14f, 18f); int fl = 5 + rng.Next(2);
+                if (z < -55f) Rnd();   // yukarida kaldirim boyunca apartman sirasi var (BuildUpperRoad); rastgele sayi sirasi ayni kalsin
+                else Apartment(ap, aw, ad, fl);
+            }
             BuildParkAcross();
         }
 
@@ -1857,14 +1866,18 @@ namespace MarmaraForum
         }
 
         // height of the hill east of the mall: flat by the avenue, climbing ~9% towards the back
-        const float HZ0 = 36f, HLEN = 112f, HTOP = 17f, HEASE = 14f;   // yokus caddenin dibinden baslar: 112 m'de 17 m, neredeyse sabit ~%17 egim
+        // yokus caddenin dibinden baslar (%17.5), otopark girisinden sonra yavasca yatisir (street view: yukarisi duze yakin) ve
+        // HillZ0'a kadar hafif egimle devam eder. HTOP: arka ek binanin hizasindaki yukseklik
+        const float HZ0 = 36f, HTOP = 17f, HEASE = 14f, HillZ0 = -340f;
         static float Hill(float x, float z)
         {
             if (x < L - 0.01f) return 0f;
-            float s = Mathf.Clamp(HZ0 - z, 0f, HLEN), g = HTOP / (HLEN - HEASE);   // iki ucta HEASE boyunca yumusak gecis
+            const float g = 0.175f, g2 = 0.02f, S1 = 66f, D = 74f;   // dik bolum S1'de biter, D boyunca yatisir
+            float s = Mathf.Clamp(HZ0 - z, 0f, HZ0 - HillZ0);
             if (s < HEASE) return g * s * s / (2f * HEASE);
-            if (s > HLEN - HEASE) return HTOP - g * (HLEN - s) * (HLEN - s) / (2f * HEASE);
-            return g * (s - HEASE / 2f);
+            float y = g * (Mathf.Min(s, S1) - HEASE / 2f); if (s <= S1) return y;
+            float u = Mathf.Min(s - S1, D);
+            return y + g * u - (g - g2) * u * u / (2f * D) + g2 * Mathf.Max(0f, s - S1 - D);
         }
         static float HillSlope(float z) => (Hill(L, z - 0.5f) - Hill(L, z + 0.5f));
         /// <summary>The side road bends to the left (+x) as it climbs (street view: Bağlar Yolu).</summary>
@@ -2046,7 +2059,7 @@ namespace MarmaraForum
                 var holder = new GameObject("CrossSignal").transform;
                 holder.SetParent(stat, false);
                 var keep = stat; stat = holder;
-                TrafficLight(Vector3.zero, 1f);
+                TrafficLight(Vector3.zero, 1f, 1f);
                 stat = keep;
                 holder.SetPositionAndRotation(new Vector3(XC1 + 1.3f, 0.15f, AV3 + 9.5f), Quaternion.Euler(0, -90f, 0));
             }
@@ -2357,7 +2370,7 @@ namespace MarmaraForum
                 var d = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
                 list.Add((new Vector2(L, 0) + d * rc, d));
             }
-            for (float z = 0f; z >= -150f; z -= 2f)
+            for (float z = 0f; z >= HillZ0; z -= 2f)
             {
                 var t = new Vector2(Bend(z - 1f) - Bend(z), -1f).normalized;
                 list.Add((new Vector2((SX1 + SX2) / 2 + Bend(z), z), new Vector2(-t.y, t.x)));
@@ -2601,6 +2614,7 @@ namespace MarmaraForum
                 var bp = c + d * 13.2f;
                 var rot = Quaternion.LookRotation(-d);
                 B.Box(stat, bp + Vector3.up * 0.45f, new Vector3(2f, 0.08f, 0.5f), wood, true, rot, "Bench");
+                BenchSpot(stat, bp, rot, 0.49f);
                 B.Box(stat, bp + Vector3.up * 0.8f + d * 0.25f, new Vector3(2f, 0.5f, 0.06f), wood, false, rot, "BenchBack");
                 B.Box(stat, bp + Vector3.up * 0.22f, new Vector3(1.8f, 0.44f, 0.4f), mDark, false, rot, "BenchLeg");
             }
@@ -2679,7 +2693,17 @@ namespace MarmaraForum
                 B.Box(bench, new Vector3(sx, 0.22f, 0), new Vector3(0.06f, 0.44f, 0.46f), iron, false, null, "BenchLeg");
                 B.Box(bench, new Vector3(sx, 0.62f, 0.02f), new Vector3(0.06f, 0.05f, 0.44f), iron, false, null, "BenchArm");
             }
+            Benches.Add(bench, 0.48f);
             return bench;
+        }
+
+        /// <summary>Kutu bankin oturma yeri (onu +z): bos bir isaret nesnesi, banka E ile oturulur (PlayerController.Sit.cs).</summary>
+        static void BenchSpot(Transform parent, Vector3 p, Quaternion rot, float top)
+        {
+            if (!Application.isPlaying) return;
+            var t = new GameObject("BenchSpot").transform;
+            t.SetParent(parent, false); t.localPosition = p; t.localRotation = rot;
+            Benches.Add(t, top);
         }
 
         /// <summary>

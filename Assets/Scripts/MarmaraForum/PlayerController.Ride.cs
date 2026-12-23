@@ -15,14 +15,14 @@ namespace MarmaraForum
         public float LastHorseExit { get; private set; } = -10f;
         /// <summary>Atta birinci sahis (binicinin gozunden) kamera: V ile degisir.</summary>
         public bool HorseFirstPerson { get; private set; }
-        float horseSpeed, horseCamYaw, horseLookIdle;
+        float horseSpeed, horseCamYaw, horseLookIdle, horseTiredAt;
         Vector3 horseCamPos;
 
         const float HorseTrot = 4.5f, HorseGallop = 14f, HorseBack = 1.8f;
 
         public void MountHorse(Horse h)
         {
-            if (!h || h.Taken || DrivenCar) return;
+            if (!h || h.Taken || DrivenCar || Sitting) return;
             RiddenHorse = h;
             h.RiddenLocally = true;
             horseSpeed = 0f; horseCamYaw = 0f; horseLookIdle = 0f;
@@ -91,7 +91,13 @@ namespace MarmaraForum
                     if (NetPlayer.Local) NetPlayer.Local.Notify("Önce yavaşla (S)");
                 }
             }
-            float target = fwd > 0f ? (gallop ? HorseGallop : HorseTrot) : fwd < 0f ? (horseSpeed > 0.5f ? 0f : -HorseBack) : 0f;
+            if (gallop && h.Exhausted)
+            {
+                gallop = false;
+                if (fwd > 0f && Time.time > horseTiredAt) { horseTiredAt = Time.time + 6f; if (NetPlayer.Local) NetPlayer.Local.Notify($"{h.Info.name} yoruldu, biraz dinlensin"); }
+            }
+            h.TickStamina(gallop && fwd > 0f && horseSpeed > HorseTrot * 0.9f, dt);
+            float target = fwd > 0f ? (gallop ? HorseGallop * h.Info.speed : HorseTrot) : fwd < 0f ? (horseSpeed > 0.5f ? 0f : -HorseBack) : 0f;
             float acc = target > horseSpeed ? (gallop ? 4f : 3f) : 7f;
             horseSpeed = Mathf.MoveTowards(horseSpeed, target, acc * dt);
 

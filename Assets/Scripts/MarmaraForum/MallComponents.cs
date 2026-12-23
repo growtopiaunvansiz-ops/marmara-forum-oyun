@@ -125,6 +125,7 @@ namespace MarmaraForum
             if (DrivenCar) ExitCar();
             if (RiddenHorse) DismountHorse();
             if (DrivenTruck) ExitTruck();
+            Sitting = false;
             cc.enabled = false;
             transform.position = spawnPos;
             yaw = spawnYaw; pitch = 0;
@@ -144,6 +145,7 @@ namespace MarmaraForum
             if (InMenu && DrivenCar) ExitCar();   // ana menuye donuldu: arabadan in
             if (InMenu && RiddenHorse) DismountHorse();
             if (InMenu && DrivenTruck) ExitTruck();
+            if (InMenu || Dead) StandUp();
             if (InMenu)
             {
                 // menu: keep the character standing and frame it from the front, slightly off-centre to the right
@@ -211,6 +213,7 @@ namespace MarmaraForum
             wasLocked = Locked;
             if (DrivenCar) { DriveUpdate(kb, ms, dt); return; }   // araba suruyor (PlayerController.Drive.cs)
             if (RiddenHorse) { RideUpdate(kb, ms, dt); return; }
+            if (Sitting) { SitUpdate(kb, ms, dt); return; }   // bankta oturuyor (PlayerController.Sit.cs)
             if (DrivenTruck) { TruckUpdate(kb, ms, dt); return; }   // tir suruyor (PlayerController.Truck.cs)   // ata biniyor (PlayerController.Ride.cs)
             if (BotInput.Active)
             {
@@ -522,6 +525,7 @@ namespace MarmaraForum
             if (Brain(calm, dt)) { Animate(dt); return; }   // kavga / kacma / yerde (People.cs)
 
             transform.position = calm;
+            if (HitByVehicle(calm)) { Animate(dt); return; }   // arac carpti (People.cs)
             Vector3 d = to - from; d.y = 0;
             if (!waiting && d.sqrMagnitude > 1e-4f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d.normalized), dt * 6);
@@ -582,7 +586,7 @@ namespace MarmaraForum
         public const float Green = 18f, Amber = 3f, Red = 15f, Cycle = Green + Amber + Red;
         public static int CarState;          // 0 green, 1 amber, 2 red
         public static bool PedGo;
-        static Material red, amber, green, pedRed, pedGreen;
+        static Material red, amber, green, pedRed, pedGreen, sideRed, sideAmber, sideGreen;
         static readonly Color RedOn = new Color(1f, 0.12f, 0.08f), AmberOn = new Color(1f, 0.7f, 0.05f), GreenOn = new Color(0.2f, 1f, 0.45f);
         static Material Make(ref Material m, Color c) { if (!m) m = B.Unlit(c, null, null, true); return m; }
         public static Material RedMat => Make(ref red, RedOn);
@@ -590,6 +594,11 @@ namespace MarmaraForum
         public static Material GreenMat => Make(ref green, GreenOn);
         public static Material PedRedMat => Make(ref pedRed, RedOn);
         public static Material PedGreenMat => Make(ref pedGreen, GreenOn);
+        public static Material SideRedMat => Make(ref sideRed, RedOn);
+        public static Material SideAmberMat => Make(ref sideAmber, AmberOn);
+        public static Material SideGreenMat => Make(ref sideGreen, GreenOn);
+        /// <summary>Yan yoldan (Ismail Erez) caddeye inenlerin isigi: cadde kirmizidayken yesil yanar.</summary>
+        public static int SideStateAt(double clock) { float t = (float)(clock % Cycle); return t >= 22.5f && t < 31f ? 0 : t >= 31f && t < 34f ? 1 : 2; }
         /// <summary>Verilen ortak saat anindaki arac isigi (0 yesil, 1 sari, 2 kirmizi). Otobus filosu kullanir.</summary>
         public static int CarStateAt(double clock) { float t = (float)(clock % Cycle); return t < Green ? 0 : t < Green + Amber ? 1 : 2; }
         static void Set(Material m, Color on, bool lit) => m.SetColor("_BaseColor", lit ? on * 1.6f : Color.Lerp(on, Color.black, 0.82f));
@@ -604,6 +613,7 @@ namespace MarmaraForum
                 bool on = clock % 1.2 < 0.6;
                 Set(RedMat, RedOn, false); Set(GreenMat, GreenOn, false); Set(AmberMat, AmberOn, on);
                 Set(PedGreenMat, GreenOn, false); Set(PedRedMat, RedOn, false);
+                Set(SideRedMat, RedOn, false); Set(SideGreenMat, GreenOn, false); Set(SideAmberMat, AmberOn, on);
                 return;
             }
             float t = (float)(clock % Cycle);
@@ -616,6 +626,8 @@ namespace MarmaraForum
             Set(GreenMat, GreenOn, CarState == 0);
             Set(PedGreenMat, GreenOn, PedGo && !pedBlink);
             Set(PedRedMat, RedOn, !PedGo);
+            int side = SideStateAt(clock);
+            Set(SideRedMat, RedOn, side == 2); Set(SideAmberMat, AmberOn, side == 1); Set(SideGreenMat, GreenOn, side == 0);
         }
     }
 
@@ -631,7 +643,7 @@ namespace MarmaraForum
         protected float speed;
         /// <summary>Anlik hiz (m/s). Carpma kontrolu kullanir: duran arac oldurmez.</summary>
         public float Speed => speed;
-        protected Transform[] wheels, spinWheels;
+        protected Transform[] wheels, spinWheels, steerParts;
         float spinAngle;
 
         /// <summary>Tekerlekleri yol kadar dondur (dist: gidilen yol, geri giderken eksi). steer: on tekerleklerin
@@ -640,10 +652,46 @@ namespace MarmaraForum
         {
             if (wheels != null) foreach (var w in wheels) w.Rotate(Vector3.up, dist * 160f, Space.Self);
             if (spinWheels == null || spinWheels.Length == 0) return;
+            foreach (var w in steerParts) if (w && w.localPosition.z > 0f) w.localRotation = Quaternion.Euler(0, steer, 0);   // fren kaliperi: yuvarlanmaz
             spinAngle = Mathf.Repeat(spinAngle + dist / 0.32f * Mathf.Rad2Deg, 360f);
             var spin = Quaternion.Euler(spinAngle, 0, 0);
             foreach (var w in spinWheels)
                 if (w) w.localRotation = w.localPosition.z > 0f && steer != 0f ? Quaternion.Euler(0, steer, 0) * spin : spin;
+        }
+
+        // ---- egime oturma: ag ve surus sadece yon (yaw) tasir; one-arkaya ve yana egim zeminden olculur
+        float tiltP, tiltR; bool tiltInit; Vector3 tiltAt; float tiltYaw;
+        static readonly RaycastHit[] groundHits = new RaycastHit[16];
+
+        bool GroundY(Vector3 p, out float y)
+        {
+            y = float.NegativeInfinity;
+            int n = Physics.RaycastNonAlloc(p + Vector3.up * 1.6f, Vector3.down, groundHits, 4.5f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var h = groundHits[i]; var c = h.collider;
+                if (h.normal.y < 0.6f || h.point.y <= y || h.point.y > p.y + 1.3f || c is CharacterController) continue;
+                if (c.GetComponentInParent<RoadVehicle>() || c.GetComponentInParent<Zombie>() || c.GetComponentInParent<NPCWalker>() || c.GetComponentInParent<Horse>() || c.GetComponent<CarDebris>()) continue;
+                y = h.point.y;
+            }
+            return y > float.NegativeInfinity;
+        }
+
+        /// <summary>Araci zemine yatirir: on/arka aks ve sol/sag tekerlek altindaki yuksekliklerden egim (yumusatilarak).</summary>
+        protected Quaternion Settle(Vector3 pos, float yaw, float axle, float track, float dt)
+        {
+            var yr = Quaternion.Euler(0, yaw, 0);
+            if (tiltInit && (pos - tiltAt).sqrMagnitude < 1e-6f && Mathf.Abs(Mathf.DeltaAngle(yaw, tiltYaw)) < 0.01f && Time.frameCount % 8 != 0)
+                return yr * Quaternion.Euler(tiltP, 0, tiltR);   // duruyor: her karede olcmeye gerek yok
+            Vector3 f = yr * Vector3.forward * axle, r = yr * Vector3.right * track;
+            float p = 0f, q = 0f;
+            if (GroundY(pos + f, out float a) && GroundY(pos - f, out float b)) p = -Mathf.Atan2(a - b, 2f * axle) * Mathf.Rad2Deg;
+            if (GroundY(pos + r, out float c) && GroundY(pos - r, out float d)) q = Mathf.Atan2(c - d, 2f * track) * Mathf.Rad2Deg;
+            p = Mathf.Clamp(p, -28f, 28f); q = Mathf.Clamp(q, -18f, 18f);
+            float k = !tiltInit || (pos - tiltAt).sqrMagnitude > 9f ? 1f : 1f - Mathf.Exp(-10f * dt);
+            tiltP = Mathf.Lerp(tiltP, p, k); tiltR = Mathf.Lerp(tiltR, q, k);
+            tiltInit = true; tiltAt = pos; tiltYaw = yaw;
+            return yr * Quaternion.Euler(tiltP, 0, tiltR);
         }
 
         protected virtual void OnEnable()
@@ -702,6 +750,8 @@ namespace MarmaraForum
             var sp = new List<Transform>();
             foreach (var t in GetComponentsInChildren<Transform>(true)) if (t.name == "WheelSpin") sp.Add(t);
             spinWheels = sp.ToArray();
+            sp.Clear(); foreach (var t in GetComponentsInChildren<Transform>(true)) if (t.name == "WheelSteer") sp.Add(t);
+            steerParts = sp.ToArray();
         }
 
         protected float TargetSpeed(float cruise)
@@ -757,7 +807,13 @@ namespace MarmaraForum
     public class AvenueCar : RoadVehicle
     {
         public float crossingX, range = 320f;
-        float x0, simX, lastX;
+        /// <summary>Doluysa araba duz cadde yerine bu yolu izler (Ismail Erez Blv.); startS: baslangictaki yeri.</summary>
+        [System.NonSerialized] public CarRoute route;
+        [System.NonSerialized] public float startS;
+        float simS, lastS;          // yol uzerindeki yer
+        bool onAve = true;          // caddenin seridinde mi (cadde arabalari ancak o zaman gorur)
+        float x0, z0, y0, simX, lastX;
+        Quaternion rot0;
         bool ready;
 
         static readonly List<AvenueCar> Fleet = new List<AvenueCar>();
@@ -796,11 +852,22 @@ namespace MarmaraForum
                     if (mf && mf.sharedMesh != orig) { var d = mf.sharedMesh; mf.sharedMesh = orig; if (d && d.name.EndsWith("(dent)")) Destroy(d); }
             Damage = 0f; HoodGone = TrunkGone = false; Exploded = false;
             Stolen = false;
-            simX += range;   // gozden uzakta yeniden belirsin (Step yolun ucunda sarar)
+            if (route != null) { simS = Mathf.Repeat(route.Total - 5f, route.Total); lastS = simS; onAve = false; }
+            else simX += range;   // gozden uzakta yeniden belirsin (Step yolun ucunda sarar)
+            if (cabin) cabin.ShowPlayer(-1, false);
             ShowDriver(true);
         }
         GameObject driver;
-        public int DriverSeed => 4099 + Mathf.RoundToInt(x0 * 10f) * 31 + Mathf.RoundToInt(transform.position.z * 10f);
+        CarCabin cabin;
+        /// <summary>Arabanin ici (direksiyon, koltuk, oturan karakter; CarCabin.cs).</summary>
+        public CarCabin Cabin => cabin ? cabin : cabin = CarCabin.Of(transform);
+        /// <summary>Koltuktaki oyuncu karakteri (-1: kimse). Yaya sofor gizlenir.</summary>
+        public void ShowPlayer(int index, bool hideHead)
+        {
+            if (index >= 0) ShowDriver(false);
+            if (index >= 0 || cabin) Cabin.ShowPlayer(index, hideHead);
+        }
+        public int DriverSeed => 4099 + Mathf.RoundToInt(x0 * 10f) * 31 + Mathf.RoundToInt(z0 * 10f);
         Vector3 followLast; bool followInit;
 
         public void ShowDriver(bool on) { if (driver && driver.activeSelf != on) driver.SetActive(on); }
@@ -808,7 +875,7 @@ namespace MarmaraForum
         /// <summary>Park edilmis calinti araba.</summary>
         public void Park(Vector3 pos, float yaw)
         {
-            transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            transform.SetPositionAndRotation(pos, Settle(pos, yaw, 1.3f, 0.75f, Time.deltaTime));
             speed = 0f; followInit = false;
         }
 
@@ -819,8 +886,10 @@ namespace MarmaraForum
             float v = followInit ? Vector3.Distance(pos, followLast) / dt : 0f;
             followLast = pos; followInit = true;
             speed = v > 40f ? 0f : Mathf.Lerp(speed, v, 1f - Mathf.Exp(-8f * dt));
-            RollWheels(speed * dt);
-            transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            float st = steerSm = Mathf.Lerp(steerSm, SteerFromTurn(Mathf.DeltaAngle(transform.eulerAngles.y, yaw), speed * dt), 1f - Mathf.Exp(-6f * dt));
+            RollWheels(speed * dt, st);
+            Cabin.Steer(st, dt);
+            transform.SetPositionAndRotation(pos, Settle(pos, yaw, 1.3f, 0.75f, Time.deltaTime));
         }
 
         /// <summary>Yerel oyuncu suruyor (PlayerController.Drive).</summary>
@@ -828,22 +897,30 @@ namespace MarmaraForum
         {
             speed = Mathf.Abs(signedSpeed);
             RollWheels(signedSpeed * dt, steer);
-            transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            Cabin.Steer(steer, dt);
+            transform.SetPositionAndRotation(pos, Settle(pos, yaw, 1.3f, 0.75f, Time.deltaTime));
         }
+
+        /// <summary>Gidilen yolda kac derece dondugunden on tekerleklerin acisi (bisiklet modeli).</summary>
+        float steerSm;   // yumusatilmis: ag ve kare farklarindan gelen titreme on tekerleklere yansimasin
+        static float SteerFromTurn(float turnDeg, float dist) =>
+            dist < 0.004f ? 0f : Mathf.Clamp(Mathf.Atan(turnDeg * Mathf.Deg2Rad / dist * 2.55f) * Mathf.Rad2Deg, -34f, 34f);
 
 
 
         void Start()
         {
             FindWheels();
-            x0 = transform.position.x; ResetState(); lastX = x0; ready = true;
+            x0 = transform.position.x; y0 = transform.position.y; z0 = transform.position.z; rot0 = transform.rotation;
+            ResetState(); lastX = x0; ready = true;
             driver = CarTheft.BuildSeated(transform, DriverSeed);
+            cabin = CarCabin.Of(transform);
             var mfs = GetComponentsInChildren<MeshFilter>(true);
             originalMeshes = new (MeshFilter, Mesh)[mfs.Length];
             for (int i = 0; i < mfs.Length; i++) originalMeshes[i] = (mfs[i], mfs[i].sharedMesh);
             Fleet.Add(this);
-            // her bilgisayarda ayni sira: once baslangic x'i, sonra serit
-            Fleet.Sort((a, b) => a.x0 != b.x0 ? a.x0.CompareTo(b.x0) : a.transform.position.z.CompareTo(b.transform.position.z));
+            // her bilgisayarda ayni sira: once caddedekiler, sonra yan yoldakiler; baslangic x'i, sonra serit
+            Fleet.Sort((a, b) => (a.route != null) != (b.route != null) ? (a.route != null ? 1 : -1) : a.x0 != b.x0 ? a.x0.CompareTo(b.x0) : a.z0.CompareTo(b.z0));
             simT = 0; foreach (var c in Fleet) c.ResetState();   // yeni araba eklendi: hepsi bastan (sadece dunya kurulurken olur)
         }
 
@@ -855,7 +932,22 @@ namespace MarmaraForum
                 if (mf.sharedMesh && mf.sharedMesh.name.EndsWith("(dent)")) Destroy(mf.sharedMesh);
         }
 
-        void ResetState() { simX = x0; speed = maxSpeed; }
+        void ResetState()
+        {
+            simX = x0; speed = maxSpeed;
+            if (route != null) { simS = lastS = startS; Locate(); }
+        }
+
+        float LaneZ => route != null ? route.laneZ : z0;
+
+        /// <summary>Yoldaki yerinden: caddenin seridinde mi, x'i ne.</summary>
+        void Locate()
+        {
+            route.Sample(simS, out var p, out _, out bool hidden);
+            simX = p.x;
+            onAve = !hidden && !float.IsNaN(route.laneZ) && p.z > 0f && Mathf.Abs(p.z - route.laneZ) < 1.6f;
+            dir = onAve ? 1f : 0f;   // otobus ve kamyonlar ayni yondeki araclara 'dir' ile bakar
+        }
 
         protected override bool IsBlocker => Stolen;
 
@@ -873,8 +965,8 @@ namespace MarmaraForum
             int n = 0;
             while (simT + Dt <= target)
             {
-                int cs = TrafficSignals.CarStateAt(simT);
-                foreach (var c in Fleet) c.Step(cs);
+                int cs = TrafficSignals.CarStateAt(simT), ss = TrafficSignals.SideStateAt(simT);
+                foreach (var c in Fleet) if (c.route != null) c.StepRoute(cs, ss); else c.Step(cs);
                 simT += Dt;
                 if (++n > 2000000) { simT = target; break; }
             }
@@ -886,17 +978,17 @@ namespace MarmaraForum
         void Step(int cs)
         {
             if (Stolen) return;
-            float target = maxSpeed, z = transform.position.z;
+            float target = maxSpeed, z = z0;
             float front = simX + dir * halfLen;
             foreach (var o in Fleet)
             {
                 // calinti arabalar her bilgisayarda farkli anda calinmis olabilir: ortak benzetimi bozmasin diye bakilmaz
-                if (o == this || o.Stolen || o.dir != dir || Mathf.Abs(o.transform.position.z - z) > 1.6f) continue;
+                if (o == this || o.Stolen || o.dir != dir || !o.onAve || Mathf.Abs(o.LaneZ - z) > 1.6f) continue;
                 float gap = (o.simX - simX) * dir - halfLen - o.halfLen;
                 if (gap > -1f && gap < 40f) target = Mathf.Min(target, Mathf.Max(0f, (gap - 2.5f) * 0.9f));
             }
             // calinti araba / kacirilmis tir yolda duruyorsa icinden gecme, arkasinda dur
-            float bg = BlockGap(new Vector3(front, transform.position.y + 0.8f, z), new Vector3(dir, 0, 0), 40f, halfWid + 0.2f, this);
+            float bg = BlockGap(new Vector3(front, y0 + 0.8f, z), new Vector3(dir, 0, 0), 40f, halfWid + 0.2f, this);
             if (bg < 40f) target = Mathf.Min(target, Mathf.Max(0f, (bg - 2.5f) * 0.9f));
             if (cs != 0)
                 foreach (float cx in dir > 0 ? StopsEast : StopsWest)
@@ -911,10 +1003,68 @@ namespace MarmaraForum
             if (simX < -range) simX += 2f * range;
         }
 
+        /// <summary>Yol izleyen arabanin bir adimi. Sadece benzetim degerlerine bakar (transform'a degil): her bilgisayarda ayni sonuc.</summary>
+        void StepRoute(int cs, int side)
+        {
+            if (Stolen) return;
+            float target = Mathf.Min(maxSpeed, route.Limit(simS));
+            foreach (var o in Fleet)
+            {
+                if (o == this || o.Stolen) continue;
+                float gap;
+                if (o.route == route) { gap = Mathf.Repeat(o.simS - simS, route.Total) - halfLen - o.halfLen; }
+                else if (onAve && o.onAve && o.dir > 0f && Mathf.Abs(o.LaneZ - route.laneZ) < 1.6f) gap = o.simX - simX - halfLen - o.halfLen;
+                else continue;
+                if (gap > -1f && gap < 40f) target = Mathf.Min(target, Mathf.Max(0f, (gap - 2.5f) * 0.9f));
+            }
+            route.Sample(simS + halfLen, out var nose, out var fwd, out bool hidden);
+            if (!hidden)
+            {
+                float bg = BlockGap(nose + Vector3.up * 0.8f, fwd, 25f, halfWid + 0.2f, this);
+                if (bg < 25f) target = Mathf.Min(target, Mathf.Max(0f, (bg - 2.5f) * 0.9f));
+            }
+            if (onAve && cs != 0)
+                foreach (float cx in StopsEast)
+                {
+                    float dist = cx - 4.5f - simX - halfLen;
+                    if (cs == 1 && dist < 6f) continue;
+                    if (dist > -0.5f && dist < 45f) target = Mathf.Min(target, Mathf.Max(0f, dist * 0.7f));
+                }
+            if (!float.IsNaN(route.StopS))
+            {
+                float dist = route.StopS - 0.6f - simS - halfLen;
+                bool hold = side == 2 || (side == 1 && dist > 5f);
+                if (!hold && dist > -0.5f && dist < 12f)   // yesil: seritten gelen varsa once o gecsin
+                    foreach (var o in Fleet)
+                        if (o != this && !o.Stolen && o.route != route && o.onAve && o.dir > 0f && Mathf.Abs(o.LaneZ - route.laneZ) < 1.6f && o.simX > route.mergeX - 34f && o.simX < route.mergeX + 5f && o.speed > 1f) { hold = true; break; }
+                if (hold && dist > -0.5f && dist < 45f) target = Mathf.Min(target, Mathf.Max(0f, dist * 0.7f));
+            }
+            speed = Mathf.MoveTowards(speed, target, Dt * (target < speed ? 9f : 3f));
+            simS = Mathf.Repeat(simS + speed * Dt, route.Total);
+            Locate();
+        }
+
+        void PresentRoute(float ahead)
+        {
+            float s = simS + speed * ahead, moved = Mathf.Repeat(s - lastS + 50f, route.Total) - 50f; lastS = Mathf.Repeat(s, route.Total);
+            route.Sample(s, out var p, out var d, out bool hidden);
+            if (hidden) { transform.position = new Vector3(p.x, -60f, p.z); return; }
+            transform.SetPositionAndRotation(p, Quaternion.LookRotation(d));
+            if (Mathf.Abs(moved) > 5f) return;
+            // direksiyon acisi kare farkindan degil yolun kendi kavisinden: titremez
+            route.Sample(s - 2f, out _, out var d0, out bool h0); route.Sample(s + 4f, out _, out var d1, out bool h1);
+            float turn = h0 || h1 ? 0f : Mathf.DeltaAngle(Mathf.Atan2(d0.x, d0.z) * Mathf.Rad2Deg, Mathf.Atan2(d1.x, d1.z) * Mathf.Rad2Deg);
+            float st = steerSm = Mathf.Lerp(steerSm, SteerFromTurn(turn, 6f), 1f - Mathf.Exp(-6f * Time.deltaTime));
+            RollWheels(moved, st);
+            if (cabin) cabin.Steer(st, Time.deltaTime);
+        }
+
         void Present(float ahead)
         {
             if (Stolen) return;
-            var p = transform.position;
+            if (route != null) { PresentRoute(ahead); return; }
+            var p = new Vector3(0, y0, z0);   // enkaz cekilip donen araba da kendi seridine oturur
+            if (transform.rotation != rot0) transform.rotation = rot0;
             float x = simX + dir * speed * ahead;
             if (x > range) x -= 2f * range;
             if (x < -range) x += 2f * range;

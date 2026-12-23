@@ -1,5 +1,6 @@
 """Marmara Forum cevresindeki gercek yollari OpenStreetMap'ten okur (ODbL, (c) OpenStreetMap contributors).
 Kullanim: python .claude/scripts/yol_verisi.py [yaricap_m=300] [ad_filtresi]
+"bina" filtresi yollar yerine binalarin sinir kutusunu yazar.
 Cikti: her yol icin etiketler + AVM merkezine gore metre (dogu, kuzey) noktalari. Veri Library/ altinda saklanir."""
 import json, math, os, sys, time, urllib.request
 
@@ -21,6 +22,15 @@ if not os.path.exists(CACHE) or time.time() - os.path.getmtime(CACHE) > 30 * 864
     open(CACHE, "wb").write(data)
 els = json.load(open(CACHE, encoding="utf-8"))["elements"]
 nodes = {e["id"]: ((e["lon"] - LON) * MX, (e["lat"] - LAT) * MY) for e in els if e["type"] == "node"}
+if flt == "bina":
+    for e in els:
+        if e["type"] != "way" or "building" not in e.get("tags", {}): continue
+        p = [nodes[i] for i in e["nodes"] if i in nodes]
+        if not p or min(math.hypot(*q) for q in p) > radius: continue
+        xs, ys = zip(*p); t = e["tags"]
+        print(f"way {e['id']} {t.get('name','')} kat={t.get('building:levels','?')} dogu {min(xs):.0f}..{max(xs):.0f} kuzey {min(ys):.0f}..{max(ys):.0f}"
+              f" -> oyun z {min(xs)-84:.0f}..{max(xs)-84:.0f}, x {-max(ys)-30:.0f}..{-min(ys)-30:.0f}")
+    sys.exit()
 for e in els:
     t = e.get("tags", {})
     if e["type"] != "way" or not (t.get("highway") or "Forum" in t.get("name", "")):

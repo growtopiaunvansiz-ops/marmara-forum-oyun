@@ -8,7 +8,7 @@ namespace MarmaraForum
     {
         /// <summary>Hayatta kalma: zombiler, aclik/susuzluk, gece dalgalari, malzemeyle insa.</summary>
         Survival = 0,
-        /// <summary>Gezinti: zombisiz serbest dolasma; yayalar, bankta oturanlar, trafik, 93T; insa ucretsiz, hep gunduz.</summary>
+        /// <summary>Gezinti: zombisiz serbest dolasma; yayalar, bankta oturanlar, trafik, 93T; insa ucretsiz, gece-gunduz doner.</summary>
         Roam = 1,
     }
 

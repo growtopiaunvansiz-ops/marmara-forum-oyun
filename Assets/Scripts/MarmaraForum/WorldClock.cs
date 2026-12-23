@@ -29,7 +29,7 @@ namespace MarmaraForum
         /// <summary>(Sunucu) Oyun kurulunca bir kez cagrilir.</summary>
         public static void ServerSpawn()
         {
-            if (Instance || !Prefab || !Outbreak.Enabled) return;
+            if (Instance || !Prefab) return;   // iki modda da gece-gunduz doner
             Instantiate(Prefab).GetComponent<NetworkObject>().Spawn(true);
         }
 

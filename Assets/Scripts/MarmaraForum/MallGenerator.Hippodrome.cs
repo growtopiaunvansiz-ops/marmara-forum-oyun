@@ -387,7 +387,7 @@ namespace MarmaraForum
             for (float z = -56.6f; z < 12f; z += 2.7f)
             {
                 if (Mathf.Abs(z) < 8f || H(z) < 0.25f) continue;
-                var wp = g.TransformPoint(new Vector3(8.2f, 0.06f, z + 1.35f));
+                var wp = g.TransformPoint(new Vector3(8.2f, 0.06f, z));
                 Hatchback(dyn, wp, carYaw, new Color(0.93f, 0.94f, 0.95f));
             }
         }

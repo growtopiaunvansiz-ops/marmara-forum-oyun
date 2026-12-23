@@ -226,27 +226,30 @@ namespace MarmaraForum
                 build.text = "";
                 var rp = PlayerController.Instance;
                 prompt.text = dead || np.DrivingCar ? ""
-                    : rp && rp.RiddenHorse ? "<color=#AAAAAA>W: ilerle  •  Shift: dörtnala  •  A/D: dön  •  V: kamera  •  E: in</color>"
+                    : rp && rp.RiddenHorse ? $"<b>{rp.RiddenHorse.Info.name}</b>   {Gauge("Güç", rp.RiddenHorse.Stamina)}{(rp.RiddenHorse.Exhausted ? "  <color=#FF5040>yorgun</color>" : "")}\n<color=#AAAAAA>W: ilerle  •  Shift: dörtnala  •  A/D: dön  •  V: kamera  •  E: in</color>"
+                    : rp && rp.Sitting ? "<color=#AAAAAA>E: kalk  •  V: kamera</color>"
                     : rp && rp.DrivenTruck ? "<color=#AAAAAA>W: gaz  •  S: fren/geri  •  A/D: direksiyon  •  Space: el freni  •  V: kamera  •  E: in</color>"
                     : np.LookTruck ? "<color=#FFB040>[E]</color> Tıra bin"
-                    : np.LookHorse ? "<color=#FFB040>[E]</color> Ata bin"
+                    : np.LookHorse ? $"<color=#FFB040>[E]</color> Ata bin   <color=#CCCCCC>{np.LookHorse.Info.name} ({np.LookHorse.Info.coatName})</color>"
                     : np.FuelCar ? (np.FuelCar.Fuel >= 1f ? "<color=#AAAAAA>Depo dolu</color>" : $"<color=#FFB040>[E basılı tut]</color> Benzin doldur   {FuelGauge(np.FuelCar.Fuel)}")
                     : t ? $"<color=#FFB040>[E]</color> {t.Label} al"
                     : ls && ls.IsDoor ? $"<color=#FFB040>[E]</color> Kapıyı {(ls.IsOpen ? "kapat" : "aç")}"
                     : ls && ls.Kind == PieceId.Bed ? BedPrompt(np, ls)
                     : ls && ls.Kind == PieceId.Campfire && Outbreak.Enabled ? "<color=#AAAAAA>Kamp ateşi: yanında dur = dinlen, TAB = yemek pişir</color>"
                     : np.LookNode != null ? NodePrompt(np)
-                    : np.LookCar ? "<color=#FFB040>[E]</color> Arabayı çal (şoförü indir)" : "";
+                    : np.LookCar ? "<color=#FFB040>[E]</color> Arabayı çal (şoförü indir)"
+                    : np.LookBench ? "<color=#FFB040>[E]</color> Banka otur" : "";
             }
             toast.text = Time.time - np.ToastTime < 2f ? np.Toast : "";
         }
 
         /// <summary>Benzin gostergesi: 10 cubuk + yuzde; azken kirmizi.</summary>
-        static string FuelGauge(float f)
+        static string FuelGauge(float f) => Gauge("Benzin", f);
+        static string Gauge(string label, float f)
         {
             int n = Mathf.CeilToInt(f * 10f - 0.001f);
             string col = f <= 0.15f ? "#FF5040" : f <= 0.35f ? "#FFB040" : "#70E070";
-            return $"<color=#CCCCCC>Benzin</color> <color={col}>{new string('|', n * 2)}</color><color=#555555>{new string('|', (10 - n) * 2)}</color> <color={col}>%{Mathf.RoundToInt(f * 100f)}</color>";
+            return $"<color=#CCCCCC>{label}</color> <color={col}>{new string('|', n * 2)}</color><color=#555555>{new string('|', (10 - n) * 2)}</color> <color={col}>%{Mathf.RoundToInt(f * 100f)}</color>";
         }
 
         static string BedPrompt(NetPlayer np, Structure bed)

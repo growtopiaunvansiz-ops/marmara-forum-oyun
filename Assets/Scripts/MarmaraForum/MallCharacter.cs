@@ -593,6 +593,14 @@ namespace MarmaraForum
                 rig.torso.localRotation = Quaternion.Euler(6f + Mathf.Clamp01(speed / 14f) * 14f, 0, 0);
                 rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop + bob, 0);
             }
+            else if (remote ? remote.Sitting : pc.Sitting)
+            {
+                // bankta oturus: uyluklar yatay, eller dizlerde, hafif arkaya yaslanmis
+                rig.legL.localRotation = Quaternion.Euler(-88f, -4f, 0); rig.legR.localRotation = Quaternion.Euler(-88f, 4f, 0);
+                rig.kneeL.localRotation = rig.kneeR.localRotation = Quaternion.Euler(86f, 0, 0);
+                rig.armL.localRotation = Quaternion.Euler(-42f, 0, -6f); rig.armR.localRotation = Quaternion.Euler(-42f, 0, 6f);
+                rig.torso.localRotation = Quaternion.Euler(-4f, 0, 0); rig.torso.localPosition = new Vector3(0, 1.0f - rig.legDrop, 0);
+            }
             else Footsteps(speed, v.y, crouching);
             float headPitch = remote ? remote.Pitch : pc.Pitch;
             rig.head.localRotation = Quaternion.Euler(Mathf.Clamp(headPitch * 0.4f, -25f, 25f), 0, 0);
@@ -654,7 +662,8 @@ namespace MarmaraForum
             deadT = Mathf.MoveTowards(deadT, np.IsDead ? 1f : 0f, Time.deltaTime * (np.IsDead ? 1.8f : 10f));
             float e = 1f - (1f - deadT) * (1f - deadT);
             transform.localRotation = Quaternion.Euler(-85f * e, 0, 0);
-            transform.localPosition = new Vector3(0, 0.12f * e - 0.4f * crouchT * (1f - e), 0);
+            bool sit = !np.IsDead && (remote ? remote.Sitting : pc.Sitting);
+            transform.localPosition = new Vector3(0, 0.12f * e - 0.4f * crouchT * (1f - e) + (sit ? PlayerController.SeatTop - 0.88f + rig.legDrop : 0f), sit ? 0.05f : 0f);
         }
     }
 }
@@ -713,7 +722,7 @@ namespace MarmaraForum
             Label(band, "FORUM  SİMÜLATÖR", new Vector2(74, -195), new Vector2(520, 50), 34, FontStyle.Bold, TextAnchor.UpperLeft);
             Label(band, "Bakırköy, İstanbul", new Vector2(76, -245), new Vector2(520, 36), 22, FontStyle.Italic, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.6f);
             // lisans geregi model yazarlari (CREDITS.md)
-            Label(band, "Araba modelleri: \"2020 Hyundai i20 N- Line\" — @ShreyanshChaurasia_12 (Sketchfab, CC BY 4.0)\n\"2022 Hyundai i20 Asta\" — Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0) • \"Mercedes-Benz E-class W124\" — OverLord (Sketchfab, CC BY 4.0) • \"Mercedes-Benz CLS 63 AMG\" — DisneyCars (Sketchfab, CC BY 4.0) • \"2022 BMW M5 CS\" — Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0) • \"Horse\" — kenchoo (Sketchfab, CC BY-NC-SA 4.0) • Tır: \"VOLVO-FH12- Intercooler\" — Alien1974555 (Sketchfab, CC BY 4.0) • Kollar: \"FPS Arm Rig\" — Miles0707 (Sketchfab, CC BY 4.0) • Polis: \"Togg T10F Fastback - CES2024\" — ef77 (Sketchfab, CC BY 4.0) • Taksi: \"Fiat Tipo / Egea\" (Sketchfab, Free Standard)\nOtobüs: \"bus\" — mamont nikita (Sketchfab, CC BY 4.0)\nAğaç: \"Maple tree\" — atrodler (Sketchfab, CC BY 4.0) • Zombiler, yayalar ve animasyonlar: Mixamo",
+            Label(band, "Araba modelleri: \"2020 Hyundai i20 N- Line\" — @ShreyanshChaurasia_12 (Sketchfab, CC BY 4.0)\n\"2022 Hyundai i20 Asta\" — Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0) • \"Mercedes-Benz E-class W124\" — OverLord (Sketchfab, CC BY 4.0) • \"Mercedes-Benz CLS 63 AMG\" — DisneyCars (Sketchfab, CC BY 4.0) • \"2022 BMW M5 CS\" — Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0) • \"Horse\" — kenchoo (Sketchfab, CC BY-NC-SA 4.0) • Tır: \"VOLVO-FH12- Intercooler\" — Alien1974555 (Sketchfab, CC BY 4.0) • Kollar: \"FPS Arm Rig\" — Miles0707 (Sketchfab, CC BY 4.0) • Polis: \"Togg T10F Fastback - CES2024\" — ef77 (Sketchfab, CC BY 4.0) • Taksi: \"Fiat Tipo / Egea\" (Sketchfab, Free Standard)\nOtobüs: \"bus\" — mamont nikita (Sketchfab, CC BY 4.0)\nAğaç: \"Maple tree\" — atrodler (Sketchfab, CC BY 4.0) • Çim: \"Grass\" — Cosmic_dust (Sketchfab, CC BY 4.0) • Zombiler, yayalar ve animasyonlar: Mixamo",
                   new Vector2(20, 14), new Vector2(620, 110), 12, FontStyle.Normal, TextAnchor.LowerLeft, new Vector2(0, 0)).color = new Color(1, 1, 1, 0.45f);
 
             mainPage = new GameObject("MainPage", typeof(RectTransform)); Stretch(mainPage.transform, band);
@@ -735,7 +744,7 @@ namespace MarmaraForum
             modePage = new GameObject("ModePage", typeof(RectTransform)); Stretch(modePage.transform, band);
             modeTitle = Label(modePage.transform, "", new Vector2(70, -300), new Vector2(520, 40), 28, FontStyle.Bold, TextAnchor.UpperLeft);
             Button(modePage.transform, "GEZİNTİ", new Vector2(70, -350), new Vector2(440, 70), true, () => StartMode(GameMode.Roam));
-            Label(modePage.transform, "Zombisiz serbest dolaşma: yayalar, trafik, 93T. Açlık yok, inşa ücretsiz, hep gündüz.", new Vector2(70, -426), new Vector2(460, 50), 16, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
+            Label(modePage.transform, "Zombisiz serbest dolaşma: yayalar, trafik, 93T. Açlık yok, inşa ücretsiz, gece ve gündüz.", new Vector2(70, -426), new Vector2(460, 50), 16, FontStyle.Normal, TextAnchor.UpperLeft).color = new Color(1, 1, 1, 0.7f);
             Button(modePage.transform, "HAYATTA KALMA", new Vector2(70, -484), new Vector2(440, 70), true, () => StartMode(GameMode.Survival));
             survivalInfo = Label(modePage.transform, "", new Vector2(70, -560), new Vector2(460, 50), 16, FontStyle.Normal, TextAnchor.UpperLeft);
             survivalInfo.color = new Color(1, 1, 1, 0.7f);
